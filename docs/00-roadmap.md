@@ -2,6 +2,13 @@
 
 > Owner: **You**. Claude proposes edits; you approve scope changes.
 
+The roadmap has two stages. Each stage has its own phases.
+
+1. **Engine (now, this is V1):** the technology, plus a dashboard to monitor, report and analyze.
+2. **Product (later):** what people could do with it. We decide this after we see what the Engine finds.
+
+# Stage 1: Engine
+
 ## Current Phase: Phase 0 — Discovery & Feasibility
 Goal: Answer the open question from the brief, and make the decisions below, **before** committing to a stack or writing pipeline code.
 
@@ -28,10 +35,15 @@ Goal: Prove the whole pipeline end-to-end on a tiny set (e.g., 5 concrete/aligne
 - [ ] Security, rate limits, auth (if exposed), audit trail, CI/CD, runbook & simulated incident postmortem
 - [ ] Human bilingual evaluation pass + map export/visualization
 
-## Before Public Release
-- [ ] A version anyone can try without signing up, with rate and cost limits (its form is decided later)
+## Dashboard
+How it is built, and in which phase, is decided later.
+- [ ] Monitor, report on and analyze the Engine
+- [ ] Anyone can view the results without signing up, with rate and cost limits. The controls stay private
 
-## Later, Not Now (Explicitly Out of Scope for V1)
-- Public UX, sharing features, social/X bot
+# Stage 2: Product
+Not planned yet. Its phases are written after we see what the Engine finds.
+
+## Later, Not Now (Explicitly Out of Scope for Stage 1)
+- Public UX beyond viewing the dashboard results, sharing features, social/X bot
 - Large-scale belief surveys (flag non-profit licensing restrictions if ever revisited commercially)
 - Expanding beyond Persian and English

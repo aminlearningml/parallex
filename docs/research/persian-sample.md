@@ -25,6 +25,24 @@ The range (95%, Wilson) covers only the luck of picking 100 texts. It does not c
    - *Looks translated:* sentences built like English, or a report that closely follows a foreign article.
    - *Can't tell:* foreign news, book pages, or mixed spam pages.
 
+## A Native Speaker's Check
+The Owner, a native Persian speaker, read one or two sentences from 6 of the texts, before seeing Claude's answers.
+
+| Text | Claude | Native speaker |
+| :--- | :--- | :--- |
+| 1. Self-help, about trauma | Looks translated | Persian |
+| 2. Self-help, about privacy | Can't tell | Translated |
+| 3. Message for Journalists' Day | Native | Persian |
+| 4. Health, about blood pressure | Looks translated | Translated |
+| 5. Literary text | Can't tell | Persian |
+| 6. Sociology book, **says it is a translation** | Clearly translated | Not sure |
+
+- **Same answer:** texts 3 and 4.
+- **Different answer:** text 1. Elsewhere on that page it talks about "the recent floods around England", which points to a translation. The native speaker did not see that part.
+- **Text 6 is a known translation, and it was not clear from one sentence.** So how a sentence sounds is not enough to find translated text. The whole page and its source matter too.
+
+Six short passages can't tell us how often Claude is right, so the numbers above stay the same.
+
 ## Other Things We Saw
 - **The half-space is gone.** Persian joins parts of a word with an invisible character (U+200C). It is in 69 of the 77 original pages and in none of the 100 FineWeb2 texts.
 - **Translated text gathers in some topics:** health, beauty, technology and self-help. Local news, official notices and shops look mostly native.
@@ -34,7 +52,7 @@ The range (95%, Wilson) covers only the luck of picking 100 texts. It does not c
 - **hmBlogs:** in 40 random texts we saw mostly personal posts, poems and quotes, and few signs of translation. We only skimmed these.
 
 ## What This Can't Show
-- **Claude, an AI, judged the texts.** A native speaker has not checked them yet.
+- **Claude, an AI, judged the texts.** A native speaker checked short parts of only 6 of them.
 - Good human translation leaves few signs, so the real share can be higher.
 - It does not say which language a text was translated from. Most signs point to English, but not all.
 - 100 texts are too few to say anything about one topic or one website.

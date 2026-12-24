@@ -35,7 +35,7 @@ The first corpus is the web in every option, because only the web is large enoug
 
 1. **Main corpus:** FineWeb2 (`fas_Arab`) for Persian and FineWeb for English. They come from the same source and the same makers, so the two sides are as alike as we can get.
 2. **Second corpus:** Persian and English Wikipedia. We remove Wikipedia pages from the main corpus, so the two don't overlap.
-3. **Translated text is tagged and kept apart** before we learn from the text. How we detect it belongs to ADR-002.
+3. **Translated text is tagged and kept apart** before we learn from the text. How we detect it belongs to ADR-002, but it can't use only how a sentence sounds: a native speaker was not sure about a known translation.
 4. **Proof sentences come from the original page** in Common Crawl, not from FineWeb2's changed copy. Every FineWeb2 text records its page address and crawl file, so we can find it.
 5. **Show little, and always link.** We show single sentences with their page address, never whole pages.
 

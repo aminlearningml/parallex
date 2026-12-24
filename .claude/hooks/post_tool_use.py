@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Gate 2: runs just after Claude writes or edits a file (the PostToolUse hook).
+"""Runs just after Claude writes or edits a file (the PostToolUse hook).
 
-The file is already saved, so this can't stop anything. It tells Claude what to fix.
-For an ADR, an RFC or the roadmap it checks all of them together, because one change
-can break a link in another file.
+The file is already saved, so this can't stop anything. It tells Claude to replace a word
+that the glossary says we stopped using.
 """
 
 import json
@@ -11,9 +10,7 @@ import re
 import sys
 from pathlib import Path
 
-import audit_log
 from glossary import confusing_words, repo_root
-from workflow_rules import check_all, is_guarded
 
 
 def retired_words(path, name, root):
@@ -34,9 +31,6 @@ def main():
     name = path.relative_to(root).as_posix()
 
     problems = retired_words(path, name, root)
-    if is_guarded(name):
-        problems += check_all(root)
-        audit_log.record(event, "gate 2", "fail" if problems else "pass", " ".join(problems))
     if problems:
         reason = "The file is saved, but this needs a fix:\n- " + "\n- ".join(problems)
         print(json.dumps({"decision": "block", "reason": reason}))  # "block" here means "Claude must read this".

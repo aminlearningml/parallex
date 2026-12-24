@@ -34,6 +34,14 @@ class HookTest(unittest.TestCase):
     def git(self, *args):
         subprocess.run(["git", "-C", self.repo, *args], check=True, capture_output=True)
 
+    def commit(self):
+        self.git("add", ".")
+        self.git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "change")
+
+    def commit_as_main(self):
+        self.commit()
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+
     def write(self, name, text):
         path = self.repo / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -172,6 +180,11 @@ class WhenTheOwnerWrites(HookTest):
         self.assertIn("Confidence score", note)
         self.assertNotIn("Snapshot", note)
 
+    def test_meanings_come_back_after_shortening(self):
+        note = self.run_script("session_start.py", source="compact")
+        self.assertIn("anchor pair", note)
+        self.assertIn("Confidence score", note)
+
     def test_other_messages_get_nothing(self):
         self.assertEqual(self.run_script("user_prompt_submit.py", prompt="Fix the typo in the README"), "")
 
@@ -181,6 +194,18 @@ class AfterAFileChange(HookTest):
         self.write(name, text)
         data = {"file_path": str(self.repo / name)}
         stdout = self.run_script("post_tool_use.py", tool_name="Write", tool_input=data)
+        return json.loads(stdout)["reason"] if stdout else ""
+
+    def test_retired_word_is_reported(self):
+        self.assertIn("anchor pair", self.feedback("docs/data/x.md", "We start from seed ideas.\n"))
+        self.assertEqual(self.feedback("docs/data/x.md", "We start from ideas and a snapshot.\n"), "")
+        self.assertEqual(self.feedback("notes.md", "seed\n"), "")
+
+
+class WhenClaudeFinishes(HookTest):
+    def feedback(self, name, text):
+        self.write(name, text)
+        stdout = self.run_script("stop.py", stop_hook_active=False)
         return json.loads(stdout)["reason"] if stdout else ""
 
     def assert_problem(self, rule, name, text):
@@ -218,10 +243,24 @@ class AfterAFileChange(HookTest):
         self.write("docs/adr/001-a.md", adr("001", "Proposed"))
         self.assert_problem("W16", "docs/00-roadmap.md", "- [x] **ADR-001:** Texts\n")
 
-    def test_retired_word_is_reported(self):
-        self.assertIn("anchor pair", self.feedback("docs/data/x.md", "We start from seed ideas.\n"))
-        self.assertEqual(self.feedback("docs/data/x.md", "We start from ideas and a snapshot.\n"), "")
-        self.assertEqual(self.feedback("notes.md", "seed\n"), "")
+    def test_only_a_changed_workflow_file_is_checked(self):
+        self.write("docs/adr/001-a.md", adr("001", "Done"))
+        self.commit_as_main()
+        self.assertEqual(self.feedback("README.md", "Hello"), "")
+        self.assert_problem("001-a.md", "docs/adr/002-b.md", adr("002", "Proposed"))
+
+    def test_change_from_the_shell_is_seen_after_a_commit(self):
+        self.write("docs/adr/001-a.md", adr("001", "Accepted"))
+        self.commit_as_main()
+        self.write("docs/adr/001-a.md", adr("001", "Proposed"))
+        self.commit()
+        self.assertIn("W13", self.run_script("stop.py", stop_hook_active=False))
+
+    def test_second_try_never_loops(self):
+        self.write("docs/adr/001-a.md", adr("001", "Done"))
+        output = json.loads(self.run_script("stop.py", stop_hook_active=True))
+        self.assertNotIn("decision", output)
+        self.assertIn("001-a.md", output["systemMessage"])
 
 
 class TheLog(HookTest):
@@ -234,10 +273,10 @@ class TheLog(HookTest):
         self.run_script("pre_tool_use.py", tool_name="Bash", tool_input=data, session_id="s1")
         self.run_script("pre_tool_use.py", tool_name="Bash", tool_input={"command": "ls"}, session_id="s1")
         self.write("docs/adr/001-a.md", adr("001", "Proposed"))
-        data = {"file_path": str(self.repo / "docs/adr/001-a.md")}
-        self.run_script("post_tool_use.py", tool_name="Write", tool_input=data, session_id="s1")
+        self.run_script("stop.py", session_id="s1")
         self.assertEqual([(x["gate"], x["result"]) for x in self.lines()], [("gate 1", "deny"), ("gate 2", "pass")])
         self.assertEqual(self.lines()[0]["session"], "s1")
+        self.assertEqual(self.lines()[1]["files"], ["docs/adr/001-a.md"])
         self.assertNotIn("secret", json.dumps(self.lines()))
 
 
@@ -251,8 +290,7 @@ class OnGitHub(HookTest):
     def test_status_that_went_back(self):
         self.assertNotEqual(self.check().returncode, 0)  # No main to compare with: fail, never skip.
         self.write("docs/adr/001-a.md", adr("001", "Accepted"))
-        self.git("add", ".")
-        self.git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "start")
+        self.commit()
         self.git("branch", "main")
         self.assertEqual(self.check().returncode, 0, self.check().stdout)
         self.write("docs/adr/001-a.md", adr("001", "Proposed"))

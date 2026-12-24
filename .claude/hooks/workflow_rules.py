@@ -2,7 +2,7 @@
 """The rules for our workflow files: ADRs, RFCs and the roadmap (W12 to W16 in docs/glossary.md).
 
 Gate 1 (pre_tool_use.py) uses check_document() before a file is saved.
-Gate 2 (post_tool_use.py) uses check_all() after a file is saved.
+Gate 2 (stop.py) uses check_all() when Claude is about to finish.
 GitHub runs this file on every pull request:  python3 .claude/hooks/workflow_rules.py --base origin/main
 """
 

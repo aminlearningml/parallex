@@ -11,14 +11,14 @@ from pathlib import Path
 from glossary import repo_root
 
 
-def record(event, gate, result, reason=""):
+def record(event, gate, result, reason="", files=None):
     folder = Path(repo_root(event["cwd"]), ".claude")
     line = {
         "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "session": event.get("session_id", ""),
         "gate": gate,
-        "tool": event["tool_name"],
-        "file": event["tool_input"].get("file_path", ""),
+        "tool": event.get("tool_name", ""),
+        "files": files or [f for f in [event.get("tool_input", {}).get("file_path")] if f],
         "result": result,
         "reason": reason,
     }

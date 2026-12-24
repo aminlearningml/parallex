@@ -26,18 +26,21 @@ This is why Gate 2 also runs on GitHub, as the check **Workflow rules**. It sees
 | | | Stops stack files, such as `package.json`, until ADR-003 is Accepted | W9 | No |
 | | | Does not save an ADR or RFC with a wrong ID or status word, or a status that goes back | W12, W13 | Yes, later, in Workflow rules |
 | | | Asks the Owner before an ADR becomes Accepted or an RFC becomes Approved | Glossary, actions | No |
-| **Gate 2:** after a file is written | `PostToolUse` | Checks all ADRs, RFCs and the roadmap together, and tells Claude what to fix | W12 to W16 | Yes, later, in Workflow rules |
-| | | Tells Claude to replace the word we stopped using | Glossary, part 1 | No |
+| After a file is written | `PostToolUse` | Tells Claude to replace the word we stopped using | Glossary, part 1 | No |
+| **Gate 2:** Claude is about to finish | `Stop` | If a workflow file changed, checks all ADRs, RFCs and the roadmap together. If a rule is broken, Claude has to go on and fix it | W12 to W16 | Yes, later, in Workflow rules |
+| A long conversation was shortened | `SessionStart` (`compact`) | Gives Claude the agreed meanings again | Glossary, part 1 | No |
 
-**Why most of them sit at `PreToolUse`:** it is the only one of the three that can stop an action before it happens. `PostToolUse` runs when the file is already saved, so it can only ask for a fix.
+**Why most of them sit at `PreToolUse`:** it is the only one here that can stop an action before it happens. `PostToolUse` runs when the file is already saved, so it can only ask for a fix.
 
 **Why `PermissionRequest` is not used:** it runs when Claude Code is already about to ask the Owner, and it can only answer for them. To *make* Claude ask, `PreToolUse` returns "ask".
 
 **Why there are two gates:** Gate 1 sees one file, before it is saved, so it can stop a mistake inside that file. Gate 2 sees all the files together, so it can find a broken link between them.
 
+**Why Gate 2 waits until Claude finishes:** halfway through a job, an RFC may link to an ADR that Claude is still going to write. Checking then would be a false alarm. Gate 2 sends Claude back only once per answer, so it can't loop. If a problem is still there, the Owner sees a message.
+
 ## The Log
 
-Each time Gate 1 stops something or asks, and each time Gate 2 checks workflow files, one line goes into `.claude/guardrails-log.jsonl`: the time, session, tool, file, result and reason.
+Each time Gate 1 stops something or asks, and each time Gate 2 checks changed workflow files, one line goes into `.claude/guardrails-log.jsonl`: the time, session, gate, tool, files, result and reason.
 
 The log stays on your computer, because this repo is public. It never holds the text of a command or a file, because those can contain a secret.
 
@@ -53,9 +56,9 @@ The log stays on your computer, because this repo is public. It never holds the 
 ## Limits
 
 - This is a seat belt, not a lock. The scripts read the text of a command, so an unusual command can get past them. The locks are on GitHub.
-- Gate 1 and Gate 2 don't see a file that is changed with a shell command. The GitHub check does.
+- Gate 1 doesn't see a file that is changed with a shell command. Gate 2 and the GitHub check do.
 - GitHub compares a status with `main` by file name, so it can't see a status go back if the file is also renamed.
-- If the `PreToolUse` script breaks, Claude's action is stopped (`onFailure: "block"`). The other two can't stop anything, so if they break, work goes on.
+- If the `PreToolUse` script breaks, Claude's action is stopped (`onFailure: "block"`). If another script breaks, work goes on, and GitHub still checks the pull request.
 - The scripts need `python3` and nothing else. This does not choose the project's stack.
 
 ## Test Them

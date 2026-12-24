@@ -1,0 +1,35 @@
+# Parallex: Project Guide
+
+Read `docs/brief/one-page-brief.md` and `docs/00-roadmap.md` before proposing work.
+
+## Core Invariants (Non-Negotiable)
+1. **No AI opinion as evidence.** Every reported semantic difference MUST cite real, native-language sentences retrieved from a versioned corpus. LLMs may help explain or summarize; they may never invent differences.
+2. **Native text only.** Do not mix translated text into monolingual corpora without explicit tagging and isolation.
+3. **Track provenance & licenses.** Every corpus source, anchor list, and snapshot must carry source, license tag, and version metadata.
+4. **No causal or stereotyping claims.** Describe observed distributional patterns in a given corpus — never claim language causes belief or that all speakers think alike.
+5. **Container-first local dev.** Once a stack is chosen in an ADR, all services, tests, and pipelines run cleanly inside local containers.
+6. **Human stays in control.** Never push directly to `main`. Never guess stack, infra, or data sources before we decide them in an ADR.
+
+## How to Work With Me (Steering & Clarity)
+- Prefer **clear, plain-language summaries** first, then link to details or offer to expand.
+- **Pause and ask before committing** to irreversible decisions (stack, data sources, architecture changes, large refactors, adding dependencies).
+- When presenting options, use a compact comparison table (pros, cons, risks, reversibility) and state your recommendation + why.
+- Avoid dumping walls of boilerplate. Break work into understandable chunks so I can follow the reasoning and steer early.
+- When building something non-trivial (e.g., Persian normalization, alignment, RAG, Jev, MCP, CQRS), briefly explain the *why* and trade-offs.
+
+## Token Discipline
+- Delegate noisy exploration (web research, large file scans, log reading) to the `researcher` subagent so the main thread stays clean.
+- Work in one focused session per milestone; recommend starting a fresh session once a milestone is merged.
+- Keep `CLAUDE.md` short — add procedures to `.claude/skills/`, facts to `docs/`, and hard guardrails to `.claude/settings.json` or CI.
+
+## Current Commands
+- Stack & container commands are **TBD** until ADR-003 (Stack & Local Containers) is accepted.
+- Update this section immediately after ADR-003 is merged.
+
+## Docs Map
+- Brief: `docs/brief/one-page-brief.md`
+- Roadmap & scope boundary: `docs/00-roadmap.md`
+- Data & licenses: `docs/data/corpora-and-licensing.md`
+- Scientific evals & non-claims: `docs/research/validation-and-claims.md`
+- Architecture & DDD boundaries: `docs/architecture/`
+- Decisions & designs: `docs/adr/` and `docs/rfcs/`

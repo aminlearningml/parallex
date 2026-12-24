@@ -1,0 +1,49 @@
+# Secrets & local env
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Claude local overrides
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+
+# OS & editors
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Data, corpora, models & artifacts (never commit raw licensed corpora)
+data/raw/
+data/processed/
+data/cache/
+artifacts/
+models/
+*.parquet
+*.arrow
+*.npy
+*.npz
+*.pkl
+*.bin
+*.sqlite
+*.db
+
+# Dependencies, caches & test output (common tools; trim after ADR-003 picks the stack)
+node_modules/
+dist/
+build/
+coverage/
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# Containers & logs
+*.log
+tmp/

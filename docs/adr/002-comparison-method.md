@@ -1,6 +1,6 @@
 # ADR-002: How We Compare the Two Languages
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-24
 - **Decision Owner:** You
 - **Related ADRs:** ADR-001

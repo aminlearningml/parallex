@@ -14,7 +14,7 @@ Goal: Answer the open question from the brief, and make the decisions below, **b
 
 - [x] **ADR-001:** Native Persian (`fa`) & English (`en`) corpora and licensing (`docs/data/corpora-and-licensing.md`)
 - [ ] **Idea list:** choose the ~100 ideas (moved out of ADR-001)
-- [ ] **ADR-002:** Analysis method (distributional representation, multi-anchor alignment, confidence scoring, proof retrieval, Persian normalization)
+- [x] **ADR-002:** Analysis method (distributional representation, multi-anchor alignment, confidence scoring, proof retrieval, Persian normalization)
 - [ ] **ADR-003:** Tech stack, service boundaries, and containerized local dev environment
 - [ ] **Baseline Evals:** Define concrete pass/fail evals in `docs/research/validation-and-claims.md` (known answers, cross-corpus stability, bilingual human check)
 

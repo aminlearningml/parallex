@@ -11,7 +11,7 @@ Every generated explanation, report, or MCP tool response must obey:
 ## 2. Evals
 ### A. Known-Answer Eval
 - Hypothesis: Concrete/universal categories (numbers, immediate family) show significantly higher cross-lingual alignment than abstract/emotion categories.
-- Metric: *TBD in ADR-002* (e.g., rank separation / mean divergence delta + confidence interval).
+- Metric: the match score from [ADR-002](../adr/002-comparison-method.md), corrected for noise, with a 95% range. The pass limit is set with the first 10 ideas, before we look at their results.
 
 ### B. Cross-Corpus Stability Eval
 - Hypothesis: Genuine lexical differences persist when swapping Source A for Source B within each language.

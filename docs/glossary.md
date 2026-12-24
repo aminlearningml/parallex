@@ -92,6 +92,7 @@ flowchart TD
 | W14 | Every ADR that an ADR or RFC links to exists, and the links never go in a circle. | Claude hooks, GitHub | Agreed |
 | W15 | An RFC is Approved only when all its related ADRs are Accepted. | Claude hooks, GitHub | Agreed |
 | W16 | The roadmap box of an ADR is ticked only when that ADR is Accepted. | Claude hooks, GitHub | Agreed |
+| W17 | Claude asks the Owner before it changes a guardrail file: `.claude/hooks/` or `.claude/settings.json`. | Claude Code settings | Agreed |
 
 ## 3. What Parallex Talks About
 

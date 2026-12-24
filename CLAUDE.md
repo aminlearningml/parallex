@@ -29,6 +29,7 @@ Read `docs/brief/one-page-brief.md` and `docs/00-roadmap.md` before proposing wo
 ## Docs Map
 - Brief: `docs/brief/one-page-brief.md`
 - Roadmap & scope boundary: `docs/00-roadmap.md`
+- Shared words & rules (use these terms): `docs/glossary.md`
 - Data & licenses: `docs/data/corpora-and-licensing.md`
 - Scientific evals & non-claims: `docs/research/validation-and-claims.md`
 - Architecture & DDD boundaries: `docs/architecture/`

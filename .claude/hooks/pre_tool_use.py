@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runs just before Claude uses a tool (the PreToolUse hook). It can stop the action.
+"""Gate 1: runs just before Claude uses a tool (the PreToolUse hook). It can stop the action.
 
 Claude Code sends the planned action as JSON. This script answers in one of three ways:
   - prints nothing: no objection, the normal permission rules decide
@@ -16,7 +16,9 @@ import shlex
 import sys
 from pathlib import Path
 
+import audit_log
 from glossary import git, repo_root, status_of
+from workflow_rules import check_document, kind_of
 
 # Files that choose a stack. W9: they need ADR-003 to be Accepted first.
 STACK_FILES = re.compile(
@@ -184,20 +186,25 @@ def check_stack_file(path, root):
 
 def check_file_change(tool, data, cwd):
     """Return (decision, reason) for a file that Claude wants to write or edit."""
-    path = Path(cwd, data["file_path"])
-    reason = check_stack_file(path, repo_root(path))
+    path = Path(cwd, data["file_path"]).resolve()
+    root = Path(repo_root(path)).resolve()
+    reason = check_stack_file(path, root)
     if reason:
         return "deny", reason
 
-    if path.suffix == ".md" and path.parent.name in {"adr", "rfcs"}:
-        before = path.read_text(encoding="utf-8") if path.is_file() else ""
-        if tool == "Write":
-            after = data["content"]
-        else:
-            count = -1 if data.get("replace_all") else 1
-            after = before.replace(data["old_string"], data["new_string"], count)
-        if status_of(after) in {"Accepted", "Approved"} and status_of(before) != status_of(after):
-            return "ask", f"Only the Owner says yes to an ADR or RFC. Mark {path.name} as {status_of(after)}?"
+    name = path.relative_to(root).as_posix()
+    if not kind_of(name):
+        return None
+    before = path.read_text(encoding="utf-8") if path.is_file() else ""
+    if tool == "Write":
+        after = data["content"]
+    else:  # Work out what the file will look like after the edit.
+        after = before.replace(data["old_string"], data["new_string"], -1 if data.get("replace_all") else 1)
+    problems = check_document(root, name, after, before)
+    if problems:
+        return "deny", f"{name} was not saved. " + " ".join(problems)
+    if status_of(after) in {"Accepted", "Approved"} and status_of(before) != status_of(after):
+        return "ask", f"Only the Owner says yes to an ADR or RFC. Mark {path.name} as {status_of(after)}?"
     return None
 
 
@@ -214,8 +221,10 @@ def decide(event):
 
 
 def main():
-    decision = decide(json.load(sys.stdin))
+    event = json.load(sys.stdin)
+    decision = decide(event)
     if decision:
+        audit_log.record(event, "gate 1", *decision)
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": "PreToolUse",
             "permissionDecision": decision[0],

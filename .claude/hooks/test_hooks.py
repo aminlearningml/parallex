@@ -11,6 +11,14 @@ HOOKS = Path(__file__).parent
 GLOSSARY = HOOKS.parent.parent / "docs/glossary.md"
 
 
+def adr(number, status, related="none"):
+    return f"# ADR-{number}: Title\n\n- **Status:** {status}\n- **Related ADRs:** {related}\n"
+
+
+def rfc(number, status, related="none"):
+    return adr(number, status, related).replace("# ADR", "# RFC")
+
+
 class HookTest(unittest.TestCase):
     """Each test runs the real scripts in a small throwaway repo, as Claude Code would."""
 
@@ -20,6 +28,7 @@ class HookTest(unittest.TestCase):
         self.repo = Path(folder.name).resolve()
         self.git("init", "-q", "-b", "work")
         self.write(".gitignore", ".env\ndata/raw/\n")
+        (self.repo / ".claude").mkdir()
         self.write("docs/glossary.md", GLOSSARY.read_text(encoding="utf-8"))
 
     def git(self, *args):
@@ -115,16 +124,40 @@ class BeforeATool(HookTest):
         self.assert_commands(None, "", ["git commit -m app"])
 
     def test_accepting_an_adr_asks_the_owner(self):
-        self.write("docs/adr/001-text.md", "# Text\n\n- **Status:** Proposed\n")
+        self.write("docs/adr/001-text.md", adr("001", "Proposed"))
         path = str(self.repo / "docs/adr/001-text.md")
         accept = {"file_path": path, "old_string": "Proposed", "new_string": "Accepted"}
         self.assertEqual(self.run_hook("Edit", **accept)[0], "ask")
-        reword = {"file_path": path, "old_string": "# Text", "new_string": "# Text sources"}
+        reword = {"file_path": path, "old_string": "Title", "new_string": "Text sources"}
         self.assertIsNone(self.run_hook("Edit", **reword)[0])
-        template = "- **Status:** Proposed | Accepted | Superseded by ADR-YYY\n"
-        self.assertIsNone(self.run_hook("Write", file_path=path, content=template)[0])
-        rfc = {"file_path": str(self.repo / "docs/rfcs/001-x.md"), "content": "- **Status:** Approved\n"}
-        self.assertEqual(self.run_hook("Write", **rfc)[0], "ask")
+        path = str(self.repo / "docs/rfcs/001-x.md")
+        self.assertEqual(self.run_hook("Write", file_path=path, content=rfc("001", "Approved"))[0], "ask")
+
+    def test_a_wrong_document_is_not_saved(self):
+        self.write("docs/adr/002-method.md", adr("002", "Accepted"))
+        for name, text, rule in [
+            ("docs/adr/text.md", adr("001", "Proposed"), "W12"),
+            ("docs/adr/0001-text.md", adr("0001", "Proposed"), "W12"),
+            ("docs/adr/001-text.md", adr("004", "Proposed"), "W12"),
+            ("docs/adr/001-text.md", adr("001", "Done"), "Proposed, Accepted, Superseded"),
+            ("docs/rfcs/001-x.md", rfc("001", "Accepted"), "Draft, Approved, Implemented"),
+            ("docs/adr/002-method.md", adr("002", "Proposed"), "W13"),
+        ]:
+            with self.subTest(name=name, rule=rule):
+                decision, reason = self.run_hook("Write", file_path=str(self.repo / name), content=text)
+                self.assertEqual(decision, "deny")
+                self.assertIn(rule, reason)
+        back = {"old_string": "Accepted", "new_string": "Proposed"}
+        path = str(self.repo / "docs/adr/002-method.md")
+        self.assertIn("W13", self.run_hook("Edit", file_path=path, **back)[1])
+
+    def test_right_documents_and_the_template_are_saved(self):
+        for name, text in [
+            ("docs/adr/001-text.md", adr("001", "Proposed")),
+            ("docs/rfcs/001-x.md", rfc("001", "Draft", "ADR-001")),
+            ("docs/adr/000-template.md", adr("XXX", "Proposed | Accepted | Superseded by ADR-YYY")),
+        ]:
+            self.assertIsNone(self.run_hook("Write", file_path=str(self.repo / name), content=text)[0], name)
 
     def test_unreadable_input_is_an_error(self):
         """settings.json sets onFailure to "block", so an error stops the action."""
@@ -150,15 +183,82 @@ class AfterAFileChange(HookTest):
         stdout = self.run_script("post_tool_use.py", tool_name="Write", tool_input=data)
         return json.loads(stdout)["reason"] if stdout else ""
 
-    def test_status_must_be_in_the_glossary(self):
-        self.assertIn("Proposed, Accepted, Superseded", self.feedback("docs/adr/001-x.md", "- **Status:** Done\n"))
-        self.assertIn("Draft, Approved, Implemented", self.feedback("docs/rfcs/001-x.md", "No status\n"))
-        self.assertEqual(self.feedback("docs/adr/001-x.md", "- **Status:** Superseded by ADR-002\n"), "")
+    def assert_problem(self, rule, name, text):
+        self.assertIn(rule, self.feedback(name, text))
+
+    def test_good_files_give_no_feedback(self):
+        self.assertEqual(self.feedback("docs/adr/001-text.md", adr("001", "Accepted")), "")
+        self.assertEqual(self.feedback("docs/adr/002-old.md", adr("002", "Superseded by ADR-001", "ADR-001")), "")
+        self.assertEqual(self.feedback("docs/rfcs/001-x.md", rfc("001", "Approved", "ADR-001")), "")
+        self.assertEqual(self.feedback("docs/00-roadmap.md", "- [x] **ADR-001:** Texts\n- [ ] **ADR-009:** Later\n"), "")
+
+    def test_wrong_status_or_number(self):
+        self.assert_problem("Proposed, Accepted, Superseded", "docs/adr/001-x.md", adr("001", "Done"))
+        self.write("docs/adr/001-x.md", adr("001", "Proposed"))
+        self.assert_problem("already used", "docs/adr/001-y.md", adr("001", "Proposed"))
+
+    def test_link_to_an_adr_that_does_not_exist(self):
+        self.assert_problem("ADR-099, which does not exist", "docs/rfcs/001-x.md", rfc("001", "Draft", "ADR-099"))
+        self.assert_problem("ADR-098, which does not exist", "docs/adr/001-x.md", adr("001", "Superseded by ADR-098"))
+
+    def test_links_in_a_circle(self):
+        self.write("docs/adr/001-a.md", adr("001", "Proposed", "ADR-003"))
+        self.write("docs/adr/002-b.md", adr("002", "Proposed", "ADR-001"))
+        self.assert_problem("circle: ADR-001 -> ADR-003 -> ADR-002 -> ADR-001",
+                            "docs/adr/003-c.md", adr("003", "Proposed", "ADR-002"))
+
+    def test_rfc_waits_for_its_adrs(self):
+        self.write("docs/adr/001-a.md", adr("001", "Accepted"))
+        self.write("docs/adr/002-b.md", adr("002", "Proposed"))
+        self.assert_problem("W15", "docs/rfcs/001-x.md", rfc("001", "Approved", "ADR-001, ADR-002"))
+        self.assertEqual(self.feedback("docs/rfcs/001-x.md", rfc("001", "Draft", "ADR-001, ADR-002")), "")
+
+    def test_roadmap_box_waits_for_its_adr(self):
+        self.assert_problem("W16", "docs/00-roadmap.md", "- [x] **ADR-001:** Texts\n")
+        self.write("docs/adr/001-a.md", adr("001", "Proposed"))
+        self.assert_problem("W16", "docs/00-roadmap.md", "- [x] **ADR-001:** Texts\n")
 
     def test_retired_word_is_reported(self):
         self.assertIn("anchor pair", self.feedback("docs/data/x.md", "We start from seed ideas.\n"))
         self.assertEqual(self.feedback("docs/data/x.md", "We start from ideas and a snapshot.\n"), "")
         self.assertEqual(self.feedback("notes.md", "seed\n"), "")
+
+
+class TheLog(HookTest):
+    def lines(self):
+        log = self.repo / ".claude/guardrails-log.jsonl"
+        return [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()] if log.exists() else []
+
+    def test_decisions_are_logged_without_the_command(self):
+        data = {"command": "TOKEN=secret gh pr merge 5"}
+        self.run_script("pre_tool_use.py", tool_name="Bash", tool_input=data, session_id="s1")
+        self.run_script("pre_tool_use.py", tool_name="Bash", tool_input={"command": "ls"}, session_id="s1")
+        self.write("docs/adr/001-a.md", adr("001", "Proposed"))
+        data = {"file_path": str(self.repo / "docs/adr/001-a.md")}
+        self.run_script("post_tool_use.py", tool_name="Write", tool_input=data, session_id="s1")
+        self.assertEqual([(x["gate"], x["result"]) for x in self.lines()], [("gate 1", "deny"), ("gate 2", "pass")])
+        self.assertEqual(self.lines()[0]["session"], "s1")
+        self.assertNotIn("secret", json.dumps(self.lines()))
+
+
+class OnGitHub(HookTest):
+    """GitHub compares the pull request with main, so a change made in the shell is seen too."""
+
+    def check(self):
+        command = [sys.executable, HOOKS / "workflow_rules.py", "--base", "main"]
+        return subprocess.run(command, cwd=self.repo, capture_output=True, text=True)
+
+    def test_status_that_went_back(self):
+        self.assertNotEqual(self.check().returncode, 0)  # No main to compare with: fail, never skip.
+        self.write("docs/adr/001-a.md", adr("001", "Accepted"))
+        self.git("add", ".")
+        self.git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "start")
+        self.git("branch", "main")
+        self.assertEqual(self.check().returncode, 0, self.check().stdout)
+        self.write("docs/adr/001-a.md", adr("001", "Proposed"))
+        result = self.check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("W13", result.stdout)
 
 
 if __name__ == "__main__":

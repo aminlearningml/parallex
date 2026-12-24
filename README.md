@@ -1,6 +1,6 @@
 # Parallex
 
-A research-first analysis pipeline measuring what gets lost when an idea moves between two languages — starting with **Persian (`fa`) and English (`en`)** across ~100 seed ideas.
+A research-first analysis pipeline measuring what gets lost when an idea moves between two languages — starting with **Persian (`fa`) and English (`en`)** across ~100 ideas.
 
 Read `docs/brief/one-page-brief.md` for the source-of-truth project brief and `docs/00-roadmap.md` for what we are (and are not) building right now.
 

@@ -13,7 +13,7 @@
 ## Key Spots to Review (`file:line`)
 - 
 
-## Verification Evidence
+## Test Output
 <!-- Paste real commands and short pass/fail summary from /verify -->
 
 ## Reviewer Subagent Verdict

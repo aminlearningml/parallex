@@ -3,7 +3,7 @@
 > Status: **Draft** — lock model/provider choices and budgets in ADR-002 / ADR-003.
 
 ## Planned AI Building Blocks
-1. **RAG (Evidence Retrieval):** Ground every semantic claim in verbatim sentences from versioned native corpora (metadata filters: language, corpus, register, license).
+1. **RAG (Proof Sentence Retrieval):** Ground every semantic claim in verbatim sentences from versioned native corpora (metadata filters: language, corpus, register, license).
 2. **Jev (System 1 Classifier):** Evaluate for low-cost, calibrated classification tasks:
    - Corpus hygiene (native vs. translated/MT/spam filtering)
    - Register/domain tagging
@@ -13,7 +13,7 @@
 
 ## Evaluation Strategy
 - Deterministic unit/property tests (normalization, provenance, verbatim citation check)
-- Scientific checks (`docs/research/validation-and-claims.md`)
+- Scientific evals (`docs/research/validation-and-claims.md`)
 - MCP tool-call evals (correct tool selection, argument validity, refusal on unsupported/out-of-scope ideas)
 - Prompt/classifier regression suite whenever prompts or thresholds change
 

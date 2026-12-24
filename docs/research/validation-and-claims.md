@@ -8,22 +8,22 @@ Every generated explanation, report, or MCP tool response must obey:
 2. **No homogenization:** Attribute patterns to the specific corpus/register/period, not "Persians think" or "English speakers believe."
 3. **Zero ungrounded claims:** Every claimed neighbor or divergence must link to >= N real proof sentences with corpus ID + license tag.
 
-## 2. Automated & Scientific Checks
-### A. Known-Answer Sanity Check
+## 2. Evals
+### A. Known-Answer Eval
 - Hypothesis: Concrete/universal categories (numbers, immediate family) show significantly higher cross-lingual alignment than abstract/emotion categories.
 - Metric: *TBD in ADR-002* (e.g., rank separation / mean divergence delta + confidence interval).
 
-### B. Cross-Corpus Stability Check
+### B. Cross-Corpus Stability Eval
 - Hypothesis: Genuine lexical differences persist when swapping Source A for Source B within each language.
 - Test: Compare divergence rankings and top unique neighbors across Corpus Pair 1 vs. Corpus Pair 2.
 
-### C. Anchor Sensitivity Check (Addresses "The Hard Part")
+### C. Anchor Sensitivity Eval (Addresses "The Hard Part")
 - Test: Bootstrap / drop random subsets of anchor word pairs and measure how much rankings and unique neighbors shift.
-- Output: Explicit **uncertainty / stability score** alongside every result.
+- Output: A **confidence score** alongside every result. Higher means more sure.
 
 ### D. Grounding & Hallucination Eval (RAG + Jev + LLM)
-- Check that every sentence cited exists verbatim in the referenced corpus snapshot.
-- Check that LLM summaries do not assert semantic differences absent from retrieved evidence.
+- Check that every sentence cited exists verbatim in the referenced corpus version.
+- Check that LLM summaries do not assert semantic differences absent from the retrieved proof sentences.
 
 ### E. Human Bilingual Evaluation (`fa` <-> `en`)
 - Small rubric with bilingual reviewers rating:

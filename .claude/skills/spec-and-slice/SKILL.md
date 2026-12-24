@@ -14,6 +14,6 @@ disable-model-invocation: true
    - Failure modes, provenance/licensing impact, and cost impact (if AI calls are involved)
 3. Define **concrete pass/fail acceptance checks** before implementation:
    - Automated tests (unit / integration inside containers)
-   - Relevant scientific or AI checks from `docs/research/validation-and-claims.md`
+   - Relevant evals from `docs/research/validation-and-claims.md`
 4. Propose a sequence of small, understandable increments (e.g., Increment 1: contracts + failing tests, Increment 2: core logic, Increment 3: wiring + verification) so the user can follow and steer easily.
 5. **Stop and wait for explicit approval** of the spec and first increment before implementing.

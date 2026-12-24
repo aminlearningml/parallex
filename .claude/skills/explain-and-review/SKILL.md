@@ -13,5 +13,5 @@ Use this after implementing an increment or when reviewing a branch/PR.
 2. **How It Flows:** A short text trace or Mermaid diagram showing data/control flow across boundaries.
 3. **Key Decisions & Trade-offs:** Any choices made during implementation (especially anything not explicitly covered in the RFC/ADR).
 4. **Where to Look Closely:** Exact `file:line` pointers for logic worth human review (boundaries, math/alignment, Persian normalization, AI prompts/guardrails, licensing, security, cost).
-5. **Verification Evidence:** Commands run and actual results (from `/verify`).
+5. **Test Output:** Commands run and actual results (from `/verify`).
 6. **Learning Note (Optional):** 2–3 lines unpacking any non-obvious engineering, NLP, or AI concept used, plus suggested questions to explore next.

@@ -10,7 +10,7 @@ Read `docs/brief/one-page-brief.md` for the source-of-truth project brief and `d
 - **One focused thread at a time**. Start fresh threads between milestones.
 
 ## Quickstart Inside Claude Desktop Projects / VS Code
-1. Leave `autoMode` / `defaultMode` in your **user** config (`~/.claude/settings.json`) or the UI mode selector — project `.claude/settings.json` only holds safe `allow`/`ask`/`deny` rules.
+1. Leave `autoMode` / `defaultMode` in your **user** config (`~/.claude/settings.json`) or the UI mode selector — project `.claude/settings.json` holds safe `allow`/`ask`/`deny` rules and the hooks from `docs/guardrails.md`.
 2. Start **Session 1 (Data Feasibility Spike)** by running `/discover` and asking to investigate Persian & English native corpora and licensing.
 3. For every milestone:
    - `/discover` -> debate options & lock an ADR

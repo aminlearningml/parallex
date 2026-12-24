@@ -13,6 +13,7 @@ The roadmap has two stages. Each stage has its own phases.
 Goal: Answer the open question from the brief, and make the decisions below, **before** committing to a stack or writing pipeline code.
 
 - [x] **ADR-001:** Native Persian (`fa`) & English (`en`) corpora and licensing (`docs/data/corpora-and-licensing.md`)
+- [x] **First 10 ideas:** chosen for Phase 1 ([list](research/first-ten-ideas.md))
 - [ ] **Idea list:** choose the ~100 ideas (moved out of ADR-001)
 - [x] **ADR-002:** Analysis method (distributional representation, multi-anchor alignment, confidence scoring, proof retrieval, Persian normalization)
 - [ ] **ADR-003:** Tech stack, service boundaries, and containerized local dev environment

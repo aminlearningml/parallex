@@ -17,5 +17,3 @@ Read `docs/brief/one-page-brief.md` for the source-of-truth project brief and `d
    - `/spec-and-slice` -> agree on design, tests/evals, and a small build plan
    - Build in a branch inside containers -> `/verify` runs before commits
    - Run the `reviewer` subagent (fresh context) + `/explain-and-review` before merging
-
-https://unreachablelink-test.dummy/somelink

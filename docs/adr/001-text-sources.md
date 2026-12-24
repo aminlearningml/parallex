@@ -22,7 +22,7 @@ We checked 100 random Persian texts from FineWeb2. Details and limits: [Persian 
 - **FineWeb2 does not keep Persian sentences exactly.** Persian uses an invisible "half-space" inside words (`می‌کند`). It is missing in all 100 texts (`میکند`), but present in 69 of the 77 original pages we could open. So a sentence from FineWeb2 is not an exact copy, and a proof sentence must be one.
 
 ## Options Considered
-The first corpus is the web in every option, because only the web is large enough. Options A to D differ in the **second** corpus. Option E adds a **third** one.
+The first corpus is the web in every option, because only the web is large enough. Options A to D differ in the **second** corpus. Options E and F add more.
 
 | Option | Pros | Cons / Risks | Reversibility |
 | :--- | :--- | :--- | :--- |
@@ -31,6 +31,7 @@ The first corpus is the web in every option, because only the web is large enoug
 | **C. Web + a second web collection (HPLT)** | Very large. Both languages. CC0 for the packaging | Partly made from the same source (Common Crawl), so it is not a truly different test | Easy |
 | **D. Web + Persian poems (Ganjoor)** | Almost all native | Mostly classical poetry. Compared with modern English, we would measure time and style, not language | Easy |
 | **E. Option A + literature** (Ganjoor and Project Gutenberg) | Shows how a word changed over time. Rich in feelings. Kept apart, so it can't mix old and new use | More work. Persian here is mostly poetry and spans about 1,100 years, while English is mostly newer prose. Rights must be checked for each work | Easy |
+| **F. Social media** (X, Telegram, Reddit, Bluesky) | The best view of how people use a word today | Rules and privacy, see [below](#social-media). Much slang and spam | Hard: a post we have shown can't be taken back |
 
 ## Decision
 **Proposed: option E.** The Owner asked for literature, because the meaning and use of a word can change.
@@ -43,11 +44,21 @@ The first corpus is the web in every option, because only the web is large enoug
    - We compare Persian with English literature only for the same period and the same kind of text.
    - It never counts as the second source that confirms a difference in today's language.
    - We add it after the first 10 ideas work with the web and Wikipedia.
-4. **Translated text is tagged and kept apart** before we learn from the text. How we detect it belongs to ADR-002, but it can't use only how a sentence sounds: a native speaker was not sure about a known translation.
-5. **Proof sentences from the web come from the original page** in Common Crawl, not from FineWeb2's changed copy. Every FineWeb2 text records its page address and crawl file, so we can find it.
-6. **Show little, and always link.** We show single sentences with their page address, never whole pages.
+4. **Everyday language of today:** we tag the blogs and forums that are already in the main corpus, so we can look at them on their own. Social media itself waits, see [below](#social-media).
+5. **Translated text is tagged and kept apart** before we learn from the text. How we detect it belongs to ADR-002, but it can't use only how a sentence sounds: a native speaker was not sure about a known translation.
+6. **Proof sentences from the web come from the original page** in Common Crawl, not from FineWeb2's changed copy. Every FineWeb2 text records its page address and crawl file, so we can find it.
+7. **Show little, and always link.** We show single sentences with their page address, never whole pages.
 
 **Why E:** the web and Wikipedia have clear licenses, a page address for every text and both languages. Literature adds what they can't show: where today's meaning came from. Blogs would be the better test for feelings, so we could ask the hmBlogs authors for a license. If they agree, blogs can become a fourth corpus in a new ADR.
+
+## Social Media
+The Owner wants social media too, because it shows how a word is used **now**. Three things must be solved first, in an ADR of its own:
+
+1. **Permission.** Telegram, which is popular for Persian, [forbids using its data for AI and machine learning](https://core.telegram.org/api/terms). Reddit reportedly needs a written agreement for most uses. X sells access and [limits how posts are shared](https://docs.x.com/developer-guidelines). Bluesky is the most open, but we don't know how much Persian it has. (Checked with a web search on 2026-12-24. Read the full terms before deciding.)
+2. **Safety of people.** Our rule is to show proof sentences with a link. For a post, that points to a real person, and for some Persian writers that could be dangerous. We may need to show only counts, not posts.
+3. **Deleted posts.** A Snapshot never changes, but a person can delete a post.
+
+Until then, blogs and forums are the closest thing we have. In our sample, about 6 of 100 texts came from one. They end in April 2024, so they show recent use, not this week's.
 
 ## Consequences & Trade-offs
 - **Good:** we can say "this meaning is old" or "this meaning is new" with real sentences.

@@ -1,6 +1,6 @@
 # ADR-001: Which Texts We Compare
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-24
 - **Decision Owner:** You
 - **Related ADRs:** none
@@ -34,7 +34,7 @@ The first corpus is the web in every option, because only the web is large enoug
 | **F. Social media** (X, Telegram, Reddit, Bluesky) | The best view of how people use a word today | Rules and privacy, see [below](#social-media). Much slang and spam | Hard: a post we have shown can't be taken back |
 
 ## Decision
-**Proposed: option E.** The Owner asked for literature, because the meaning and use of a word can change.
+**Option E.** The Owner asked for literature, because the meaning and use of a word can change.
 
 1. **Main corpus:** FineWeb2 (`fas_Arab`) for Persian and FineWeb for English. They come from the same source and the same makers, so the two sides are as alike as we can get.
 2. **Second corpus:** Persian and English Wikipedia. We remove Wikipedia pages from the main corpus, so the two don't overlap.

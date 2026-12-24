@@ -44,8 +44,8 @@ A 2020 study compared 1,010 ideas across 41 languages — it gives a score, with
 - **Scope of v1:** ~100 ideas, mixing easy (numbers, family) and hard (emotions).
 - **Amount of text:** there is enough. [FineWeb2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) has about 39.7 billion Persian words from the web under an open licence (ODC-By), and English has far more.
 
-## Open Question
-How much of the Persian text was translated from English? That would hide the differences we look for, so test a sample first.
+## Open Question, Now Tested
+How much of the Persian text was translated from English? That would hide the differences we look for. In a [sample of 100 texts](../research/persian-sample.md), about 1 in 5 looked translated, so we tag translated text and keep it apart ([ADR-001](../adr/001-text-sources.md)).
 
 ## Later, Not Now
 - How people use it, share it, or find it (including an X bot).

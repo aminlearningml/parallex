@@ -1,6 +1,6 @@
 # Corpora, Provenance & Licensing
 
-> Status: **Candidates listed, nothing chosen yet.** The choice is in [ADR-001](../adr/001-text-sources.md), which is Proposed. Checked 2026-12-24.
+> Status: **Chosen in [ADR-001](../adr/001-text-sources.md):** FineWeb2 and FineWeb, Wikipedia, and literature (Ganjoor and Project Gutenberg). The other rows are not in use. Checked 2026-12-24.
 >
 > A license here covers the **collection**. The copyright of each web page stays with its author.
 

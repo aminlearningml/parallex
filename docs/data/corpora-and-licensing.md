@@ -1,6 +1,8 @@
 # Corpora, Provenance & Licensing
 
-> Status: **Discovery TBD** (populated during ADR-001).
+> Status: **Candidates listed, nothing chosen yet.** The choice is in [ADR-001](../adr/001-text-sources.md), which is Proposed. Checked 2026-12-24.
+>
+> A license here covers the **collection**. The copyright of each web page stays with its author.
 
 ## Requirements Checklist
 - [ ] **Native-first provenance:** Confirm text was originally written in the target language, not translated/dubbed/MT-generated.
@@ -11,12 +13,17 @@
 ## Candidate Sources — Persian (`fa`)
 | Source | Genre / Register | Native? | Size Est. | License | Commercial OK? | Notes / Risks |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| *TBD* | | | | | | |
+| [FineWeb2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) `fas_Arab` | Mixed web, 2013 to 2024 | Partly. See the [sample](../research/persian-sample.md) | 39.7 billion words | ODC-By 1.0, plus Common Crawl's terms | Collection: yes. Pages: check | Removes the half-space, so it is not an exact copy |
+| [Persian Wikipedia](https://dumps.wikimedia.org/fawiki/) | Encyclopedia | Partly. Some edits are marked as translated | 1.1 million articles | CC BY-SA 4.0 | Yes, with credit and the same license | Few texts about feelings |
+| [hmBlogs](https://huggingface.co/datasets/sbunlp/hmblogs-v3) | Personal blogs | Mostly, after a quick look | 6.8 billion tokens | **None found** | **Unknown** | No page addresses, so no provenance |
+| [HPLT 3.0](https://huggingface.co/datasets/HPLT/HPLT3.0) `pes_Arab` | Mixed web, 2012 to 2024 | Not checked | 133 million texts | CC0 for the packaging | Collection: yes. Pages: check | Partly the same source as FineWeb2 |
+| [Ganjoor](https://ganjoor.net/) | Mostly classical poetry | Yes | Not checked | Not settled | Not settled | Old poetry, not like modern English |
 
 ## Candidate Sources — English (`en`)
 | Source | Genre / Register | Native? | Size Est. | License | Commercial OK? | Notes / Risks |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| *TBD* | | | | | | |
+| [FineWeb](https://huggingface.co/datasets/HuggingFaceFW/fineweb) | Mixed web | Not checked | Not checked | ODC-By 1.0, plus Common Crawl's terms | Collection: yes. Pages: check | Same makers and source as FineWeb2 |
+| [English Wikipedia](https://dumps.wikimedia.org/enwiki/) | Encyclopedia | Not checked | 26 GB, compressed | CC BY-SA 4.0 | Yes, with credit and the same license | Few texts about feelings |
 
 ## Persian-Specific Normalization Notes (Verify in Spike)
 - Arabic vs. Persian character variants (e.g., `ي`/`ی`, `ك`/`ک`)

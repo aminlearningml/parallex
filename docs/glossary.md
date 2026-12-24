@@ -20,7 +20,7 @@ Our docs already use these words in more than one way. The last column is the pr
 | **approved** | GitHub asks for 0 approvals, so a pull request never shows "approved". | For a pull request, **the Owner's merge is the approval**. |
 | **review** | Done by Claude, and also by the Owner. | **Review** = give comments. **Approve** = decide. Only the Owner approves. |
 | **evidence** | Means sentences from a corpus, and also test output in a pull request. | **Proof sentence** for the first, **test output** for the second. |
-| **seed** | "Seed ideas" and "seed pairs" are different things. | **Idea** and **anchor pair**. Drop "seed". |
+| **seed** | "Seed ideas" are the ideas we compare, like "home". "Seed pairs" are words we trust to match, like *water* and *آب*. | Say **idea** for the first and **anchor pair** for the second. Stop using "seed". |
 | **agent** | Means Claude building the project, and also AI inside the product. | **Claude** for the first, **product agent** for the second. |
 
 ## 2. How We Work
@@ -31,7 +31,8 @@ Our docs already use these words in more than one way. The last column is the pr
 | :--- | :--- | :--- | :--- | :--- |
 | **Owner** | The person who decides scope, decisions, merges and releases. | you (in docs) | | Docs |
 | **Claude** | The AI that researches, drafts, builds and reviews. It never approves. | | | Docs |
-| **Phase** | A big part of the roadmap, with one goal. | | | Docs |
+| **Stage** | The highest level of the roadmap: **Engine** (the technology), then **Product** (what people could do with it). | | | Agreed |
+| **Phase** | A big part of a stage, with one goal. | | | Docs |
 | **Milestone** | One checkbox in the roadmap. | | To do, Done | Proposed |
 | **Increment** | One small part of a milestone. It becomes one pull request. | | | Proposed |
 | **ADR** | A record of one decision and why we made it. | decision record | Proposed, Accepted, Superseded | Docs |
@@ -39,6 +40,7 @@ Our docs already use these words in more than one way. The last column is the pr
 | **Pull request** | A request to put one change into `main`. | PR | Draft, Open, Merged, Closed | Docs |
 | **Check** | An automatic test on a pull request. Today: Secret scan, Broken links. | | Running, Passed, Failed | Docs |
 | **Release** | A version the Owner tested and made public. | | | Agreed |
+| **Dashboard** | The Engine page to monitor, report and analyze. Anyone can view its results. Its controls are private. | | | Agreed |
 
 ### Actions
 
@@ -49,13 +51,14 @@ Our docs already use these words in more than one way. The last column is the pr
 | **Review** | Read a change and comment on it. | Claude or Owner | Proposed |
 | **Accept** | Say yes to an ADR. | Owner | Docs |
 | **Approve** | Say yes to an RFC or a pull request. | Owner | Docs |
-| **Merge** | Put an approved pull request into `main`. | Owner | Proposed |
+| **Merge** | Put an approved pull request into `main`. | Owner only | Agreed |
 | **Release** | Make a tested version public, by hand. | Owner | Agreed |
 
 ### Map
 
 ```mermaid
 flowchart TD
+  Stage -->|contains| Phase
   Phase -->|contains| Milestone
   Milestone -->|may need| ADR
   Milestone -->|is split into| Increment
@@ -80,9 +83,10 @@ flowchart TD
 | W5 | Tests prove the change works, and no test was made weaker. | Owner | Agreed |
 | W6 | `CLAUDE.md` and the docs are still true after the change. | Owner | Agreed |
 | W7 | A merge never starts a release. The Owner tests first. | Owner | Agreed |
-| W8 | Stack, data source and architecture choices need an Accepted ADR first. | Owner | Docs |
-| W9 | Feature code needs an Approved RFC first. | Owner | Docs |
-| W10 | A milestone is Done when its last pull request is merged and its box is ticked. | Owner | Proposed |
+| W8 | Claude may work alone up to an open pull request. Only the Owner merges. | Owner | Agreed |
+| W9 | Stack, data source and architecture choices need an Accepted ADR first. | Owner | Docs |
+| W10 | Feature code needs an Approved RFC first. | Owner | Docs |
+| W11 | A milestone is Done when its last pull request is merged and its box is ticked. | Owner | Proposed |
 
 ## 3. What Parallex Talks About
 

@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 ## Process
 1. Confirm the goal aligns with `docs/00-roadmap.md` and accepted ADRs.
-2. Draft or update an RFC using `docs/rfcs/0000-template.md`. Include:
+2. Draft or update an RFC using `docs/rfcs/000-template.md`. Include:
    - Clear **Non-Goals**
    - Boundaries & interfaces (respecting `docs/architecture/bounded-contexts.md`)
    - Failure modes, provenance/licensing impact, and cost impact (if AI calls are involved)

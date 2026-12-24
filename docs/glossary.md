@@ -87,6 +87,11 @@ flowchart TD
 | W9 | Stack, data source and architecture choices need an Accepted ADR first. | Owner | Docs |
 | W10 | Feature code needs an Approved RFC first. | Owner | Docs |
 | W11 | A milestone is Done when its last pull request is merged and its box is ticked. | Owner | Agreed |
+| W12 | An ADR or RFC has a three-digit ID, and its file name starts with the same number: `ADR-001` is `docs/adr/001-text-sources.md`. | Owner | Agreed |
+| W13 | A status only moves forward. ADR: Proposed, Accepted, Superseded. RFC: Draft, Approved, Implemented. | Owner | Agreed |
+| W14 | Every ADR that an ADR or RFC links to exists, and the links never go in a circle. | Owner | Agreed |
+| W15 | An RFC is Approved only when all its related ADRs are Accepted. | Owner | Agreed |
+| W16 | The roadmap box of an ADR is ticked only when that ADR is Accepted. | Owner | Agreed |
 
 ## 3. What Parallex Talks About
 

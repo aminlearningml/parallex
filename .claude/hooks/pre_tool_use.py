@@ -176,7 +176,7 @@ def check_github(program, args):
 def check_stack_file(path, root):
     if not STACK_FILES.fullmatch(path.name):
         return None
-    for adr in Path(root, "docs/adr").glob("0003-*.md"):
+    for adr in Path(root, "docs/adr").glob("003-*.md"):
         if status_of(adr.read_text(encoding="utf-8")) == "Accepted":
             return None
     return f"W9: {path.name} chooses a stack, and ADR-003 (stack) is not Accepted yet."

@@ -34,4 +34,4 @@ Read `docs/brief/one-page-brief.md` and `docs/00-roadmap.md` before proposing wo
 - Architecture & DDD boundaries: `docs/architecture/`
 - Decisions & designs: `docs/adr/` and `docs/rfcs/`
 
-[test](https://unreachablelink-test.dummy/somelink)
+[test](https://google.com)

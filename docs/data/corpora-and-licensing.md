@@ -17,13 +17,15 @@
 | [Persian Wikipedia](https://dumps.wikimedia.org/fawiki/) | Encyclopedia | Partly. Some edits are marked as translated | 1.1 million articles | CC BY-SA 4.0 | Yes, with credit and the same license | Few texts about feelings |
 | [hmBlogs](https://huggingface.co/datasets/sbunlp/hmblogs-v3) | Personal blogs | Mostly, after a quick look | 6.8 billion tokens | **None found** | **Unknown** | No page addresses, so no provenance |
 | [HPLT 3.0](https://huggingface.co/datasets/HPLT/HPLT3.0) `pes_Arab` | Mixed web, 2012 to 2024 | Not checked | 133 million texts | CC0 for the packaging | Collection: yes. Pages: check | Partly the same source as FineWeb2 |
-| [Ganjoor](https://ganjoor.net/) | Mostly classical poetry | Yes | Not checked | Not settled | Not settled | Old poetry, not like modern English |
+| [Ganjoor](https://ganjoor.net/) | Literature, mostly poetry, about the 9th to 20th century | Mostly | Not checked | No single license. [Its FAQ](https://ganjoor.net/faq) says to check each work | Check each work | Data can be downloaded. Modern editions may have copyright |
+| [Persian Wikisource](https://dumps.wikimedia.org/fawikisource/) | Old books and documents | Not checked | 35,040 pages | Check each work | Check each work | Small. Could add prose to Ganjoor's poetry |
 
 ## Candidate Sources — English (`en`)
 | Source | Genre / Register | Native? | Size Est. | License | Commercial OK? | Notes / Risks |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | [FineWeb](https://huggingface.co/datasets/HuggingFaceFW/fineweb) | Mixed web | Not checked | Not checked | ODC-By 1.0, plus Common Crawl's terms | Collection: yes. Pages: check | Same makers and source as FineWeb2 |
 | [English Wikipedia](https://dumps.wikimedia.org/enwiki/) | Encyclopedia | Not checked | 26 GB, compressed | CC BY-SA 4.0 | Yes, with credit and the same license | Few texts about feelings |
+| [Project Gutenberg](https://huggingface.co/datasets/common-pile/project_gutenberg) | Literature, mostly old books | Partly. Includes translated books | 71,810 books | Public domain in the US | Check in other countries | Translated books must be tagged |
 
 ## Persian-Specific Normalization Notes (Verify in Spike)
 - Arabic vs. Persian character variants (e.g., `ي`/`ی`, `ك`/`ک`)

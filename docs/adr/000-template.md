@@ -1,6 +1,6 @@
-# ADR-XXXX: [Short Decision Title]
+# ADR-XXX: [Short Decision Title]
 
-- **Status:** Proposed | Accepted | Superseded by ADR-YYYY
+- **Status:** Proposed | Accepted | Superseded by ADR-YYY
 - **Date:** YYYY-MM-DD
 - **Decision Owner:** [You]
 

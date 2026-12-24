@@ -105,25 +105,25 @@ class BeforeATool(HookTest):
     def test_stack_files_wait_for_the_stack_adr(self):
         new_file = {"file_path": str(self.repo / "app/package.json"), "content": "{}"}
         self.assertEqual(self.run_hook("Write", **new_file)[0], "deny")
-        self.write("docs/adr/0003-stack.md", "- **Status:** Proposed\n")
+        self.write("docs/adr/003-stack.md", "- **Status:** Proposed\n")
         self.assertEqual(self.run_hook("Write", **new_file)[0], "deny")
         self.write("app/package.json", "{}")
         self.git("add", ".")
         self.assert_commands("deny", "W9", ["git commit -m app"])
-        self.write("docs/adr/0003-stack.md", "- **Status:** Accepted\n")
+        self.write("docs/adr/003-stack.md", "- **Status:** Accepted\n")
         self.assertIsNone(self.run_hook("Write", **new_file)[0])
         self.assert_commands(None, "", ["git commit -m app"])
 
     def test_accepting_an_adr_asks_the_owner(self):
-        self.write("docs/adr/0001-text.md", "# Text\n\n- **Status:** Proposed\n")
-        path = str(self.repo / "docs/adr/0001-text.md")
+        self.write("docs/adr/001-text.md", "# Text\n\n- **Status:** Proposed\n")
+        path = str(self.repo / "docs/adr/001-text.md")
         accept = {"file_path": path, "old_string": "Proposed", "new_string": "Accepted"}
         self.assertEqual(self.run_hook("Edit", **accept)[0], "ask")
         reword = {"file_path": path, "old_string": "# Text", "new_string": "# Text sources"}
         self.assertIsNone(self.run_hook("Edit", **reword)[0])
-        template = "- **Status:** Proposed | Accepted | Superseded by ADR-YYYY\n"
+        template = "- **Status:** Proposed | Accepted | Superseded by ADR-YYY\n"
         self.assertIsNone(self.run_hook("Write", file_path=path, content=template)[0])
-        rfc = {"file_path": str(self.repo / "docs/rfcs/0001-x.md"), "content": "- **Status:** Approved\n"}
+        rfc = {"file_path": str(self.repo / "docs/rfcs/001-x.md"), "content": "- **Status:** Approved\n"}
         self.assertEqual(self.run_hook("Write", **rfc)[0], "ask")
 
     def test_unreadable_input_is_an_error(self):
@@ -151,9 +151,9 @@ class AfterAFileChange(HookTest):
         return json.loads(stdout)["reason"] if stdout else ""
 
     def test_status_must_be_in_the_glossary(self):
-        self.assertIn("Proposed, Accepted, Superseded", self.feedback("docs/adr/0001-x.md", "- **Status:** Done\n"))
-        self.assertIn("Draft, Approved, Implemented", self.feedback("docs/rfcs/0001-x.md", "No status\n"))
-        self.assertEqual(self.feedback("docs/adr/0001-x.md", "- **Status:** Superseded by ADR-0002\n"), "")
+        self.assertIn("Proposed, Accepted, Superseded", self.feedback("docs/adr/001-x.md", "- **Status:** Done\n"))
+        self.assertIn("Draft, Approved, Implemented", self.feedback("docs/rfcs/001-x.md", "No status\n"))
+        self.assertEqual(self.feedback("docs/adr/001-x.md", "- **Status:** Superseded by ADR-002\n"), "")
 
     def test_retired_word_is_reported(self):
         self.assertIn("anchor pair", self.feedback("docs/data/x.md", "We start from seed ideas.\n"))

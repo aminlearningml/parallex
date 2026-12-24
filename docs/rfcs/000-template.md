@@ -1,7 +1,7 @@
-# RFC-XXXX: [Feature / Component Design]
+# RFC-XXX: [Feature / Component Design]
 
 - **Status:** Draft | Approved | Implemented
-- **Related ADRs:** ADR-XXXX
+- **Related ADRs:** ADR-XXX
 
 ## Problem & Goal
 What this builds and what success looks like.

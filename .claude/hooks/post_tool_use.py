@@ -19,7 +19,7 @@ def problems_in(path, root):
     text, problems = path.read_text(encoding="utf-8"), []
 
     term = {"adr": "ADR", "rfcs": "RFC"}.get(path.parent.name)
-    if term and not path.name.startswith("0000-"):  # 0000 is the template.
+    if term and not path.name.startswith("000-"):  # 000 is the template.
         allowed = allowed_statuses(root, term)
         if allowed and status_of(text) not in allowed:
             problems.append(f"An {term} needs a Status line with one of: {', '.join(allowed)}.")

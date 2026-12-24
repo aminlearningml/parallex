@@ -35,6 +35,7 @@ It adds no new rules. The rules live in the [glossary](glossary.md), and the scr
 | :--- | :--- | :--- |
 | W2 checks passed | GitHub does it | GitHub |
 | W3 to W6, W11 | They need judgment | Owner |
+| W12 to W16 IDs, statuses and links | Not built yet. The gates for them come in the next pull request | Owner, until then |
 | W10 feature code needs an Approved RFC | There is no code yet, so a script can't tell what feature code is | Owner |
 | P1 to P7 | They are about results, so they belong in the product's code and evals | Later, with the design |
 

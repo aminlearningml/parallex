@@ -4,15 +4,15 @@
 
 One word, one meaning. If another doc disagrees with this page, fix one of them.
 
-**Where each line comes from:** **Docs** = already in this repo. **Agreed** = the Owner decided it, but it was not written down here. **Proposed** = new, suggested by Claude.
+**Where each line comes from:** **Docs** = already in this repo. **Agreed** = the Owner agreed to it, and this page is where it is written down.
 
 The page has two separate parts: **how we work** and **what Parallex talks about**.
 
-## 1. Words With Two Meanings Today
+## 1. Words That Had Two Meanings
 
-Our docs already use these words in more than one way. The last column is the proposed fix.
+Our docs used these words in more than one way. The last column is what we say now.
 
-| Word | The problem | Proposed fix |
+| Word | The problem | What we say now |
 | :--- | :--- | :--- |
 | **confidence / uncertainty / stability** | Three names for one score, and they point in opposite directions. | **Confidence score**. Higher always means more sure. |
 | **snapshot** | Means our published results, and also a copy of the text. | **Snapshot** = results only. For text, say **corpus version**. |
@@ -33,8 +33,8 @@ Our docs already use these words in more than one way. The last column is the pr
 | **Claude** | The AI that researches, drafts, builds and reviews. It never approves. | | | Docs |
 | **Stage** | The highest level of the roadmap: **Engine** (the technology), then **Product** (what people could do with it). | | | Agreed |
 | **Phase** | A big part of a stage, with one goal. | | | Docs |
-| **Milestone** | One checkbox in the roadmap. | | To do, Done | Proposed |
-| **Increment** | One small part of a milestone. It becomes one pull request. | | | Proposed |
+| **Milestone** | One checkbox in the roadmap. | | To do, Done | Agreed |
+| **Increment** | One small part of a milestone. It becomes one pull request. | | | Agreed |
 | **ADR** | A record of one decision and why we made it. | decision record | Proposed, Accepted, Superseded | Docs |
 | **RFC** | The design of one feature, written before the code. | spec | Draft, Approved, Implemented | Docs |
 | **Pull request** | A request to put one change into `main`. | PR | Draft, Open, Merged, Closed | Docs |
@@ -48,7 +48,7 @@ Our docs already use these words in more than one way. The last column is the pr
 | :--- | :--- | :--- | :--- |
 | **Propose** | Write an ADR, RFC or pull request for the Owner to judge. | Claude or Owner | Docs |
 | **Verify** | Run the checks and show the real output. | Claude or Owner | Docs |
-| **Review** | Read a change and comment on it. | Claude or Owner | Proposed |
+| **Review** | Read a change and comment on it. | Claude or Owner | Agreed |
 | **Accept** | Say yes to an ADR. | Owner | Docs |
 | **Approve** | Say yes to an RFC or a pull request. | Owner | Docs |
 | **Merge** | Put an approved pull request into `main`. | Owner only | Agreed |
@@ -86,7 +86,7 @@ flowchart TD
 | W8 | Claude may work alone up to an open pull request. Only the Owner merges. | Owner | Agreed |
 | W9 | Stack, data source and architecture choices need an Accepted ADR first. | Owner | Docs |
 | W10 | Feature code needs an Approved RFC first. | Owner | Docs |
-| W11 | A milestone is Done when its last pull request is merged and its box is ticked. | Owner | Proposed |
+| W11 | A milestone is Done when its last pull request is merged and its box is ticked. | Owner | Agreed |
 
 ## 3. What Parallex Talks About
 
@@ -97,8 +97,8 @@ These words describe what the docs say today. They do not choose a method, a dat
 | Term | Meaning | Also allowed | From |
 | :--- | :--- | :--- | :--- |
 | **Idea** | What we compare across languages, such as "surprise". It belongs to no single language. | | Docs |
-| **Word** | How one language says an idea. | | Proposed |
-| **Language code** | The short name of a language, always from the BCP 47 standard: `fa`, `en`. | | Proposed |
+| **Word** | How one language says an idea. | | Agreed |
+| **Language code** | The short name of a language, always from the BCP 47 standard: `fa`, `en`. | | Agreed |
 | **Corpus** | A collection of text in one language, from one source. Plural: corpora. | text source | Docs |
 | **Native text** | Text first written in that language, not translated into it. | | Docs |
 | **Provenance** | Where a text came from: source, license and version. | | Docs |
@@ -106,10 +106,10 @@ These words describe what the docs say today. They do not choose a method, a dat
 | **Anchor pair** | Two words, one per language, used to connect the two languages. | anchor | Docs |
 | **Difference** | A neighbor or meaning that one language has for an idea and the other does not. | divergence | Docs |
 | **Proof sentence** | A real sentence, copied exactly from a corpus, that supports a difference. | | Docs |
-| **Confidence score** | How sure we are of a result. Higher means more sure. | | Proposed |
+| **Confidence score** | How sure we are of a result. Higher means more sure. | | Agreed |
 | **Explanation** | A summary of a difference in plain words. AI may write it. | | Docs |
 | **Snapshot** | One published set of results. It never changes. | | Docs |
-| **Eval** | A test of whether our results are right, such as known answers. | | Proposed |
+| **Eval** | A test of whether our results are right, such as known answers. | | Agreed |
 
 ### Map
 
@@ -145,7 +145,7 @@ flowchart TD
 
 ## 4. Where Each Fact Lives
 
-Proposed: every fact has **one home**, and we do not copy it anywhere else.
+Every fact has **one home**, and we do not copy it anywhere else.
 
 | Fact | Home |
 | :--- | :--- |

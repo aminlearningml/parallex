@@ -11,8 +11,8 @@
 ## Key Risks & Mitigations
 | Risk | Category | Mitigation |
 | :--- | :--- | :--- |
-| LLM invents a difference or ignores proof sentences | Integrity / Hallucination | Strict RAG citation verification + Jev grounding check + refusal when evidence is weak |
-| Translated / MT text contaminates native corpus | Data Integrity | Provenance tracking + automated native-text hygiene filter + cross-corpus check |
+| LLM invents a difference or ignores proof sentences | Integrity / Hallucination | Strict RAG citation verification + Jev grounding check + refusal when proof sentences are weak |
+| Translated / MT text contaminates native corpus | Data Integrity | Provenance tracking + automated native-text hygiene filter + cross-corpus stability eval |
 | Prompt injection inside scraped corpus sentences | AI Security | Treat corpus text as untrusted data; separate instructions/data; read-only MCP tools |
 | Non-profit or restricted corpus leaked publicly | Licensing | Mandatory license tag per sentence; policy check before returning snippets |
 | Runaway LLM costs / abuse on exposed endpoints | Cost / DoS | Caching, rate limiting, per-request token caps, hard provider budget alerts |

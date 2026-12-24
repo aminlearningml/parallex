@@ -3,6 +3,7 @@
 - **Status:** Proposed | Accepted | Superseded by ADR-YYY
 - **Date:** YYYY-MM-DD
 - **Decision Owner:** [You]
+- **Related ADRs:** ADR-XXX, or none
 
 ## Context
 What problem or requirement forces this decision now? What constraints matter?

@@ -8,6 +8,7 @@
 # Claude local overrides
 .claude/settings.local.json
 .claude/worktrees/
+.claude/guardrails-log.jsonl
 CLAUDE.local.md
 
 # OS & editors

@@ -38,7 +38,7 @@ Our docs used these words in more than one way. The last column is what we say n
 | **ADR** | A record of one decision and why we made it. | decision record | Proposed, Accepted, Superseded | Docs |
 | **RFC** | The design of one feature, written before the code. | spec | Draft, Approved, Implemented | Docs |
 | **Pull request** | A request to put one change into `main`. | PR | Draft, Open, Merged, Closed | Docs |
-| **Check** | An automatic test on a pull request. Today: Secret scan, Broken links. | | Running, Passed, Failed | Docs |
+| **Check** | An automatic test on a pull request. Today: Secret scan, Broken links, Workflow rules. | | Running, Passed, Failed | Docs |
 | **Release** | A version the Owner tested and made public. | | | Agreed |
 | **Dashboard** | The Engine page to monitor, report and analyze. Anyone can view its results. Its controls are private. | | | Agreed |
 
@@ -87,11 +87,11 @@ flowchart TD
 | W9 | Stack, data source and architecture choices need an Accepted ADR first. | Owner | Docs |
 | W10 | Feature code needs an Approved RFC first. | Owner | Docs |
 | W11 | A milestone is Done when its last pull request is merged and its box is ticked. | Owner | Agreed |
-| W12 | An ADR or RFC has a three-digit ID, and its file name starts with the same number: `ADR-001` is `docs/adr/001-text-sources.md`. | Owner | Agreed |
-| W13 | A status only moves forward. ADR: Proposed, Accepted, Superseded. RFC: Draft, Approved, Implemented. | Owner | Agreed |
-| W14 | Every ADR that an ADR or RFC links to exists, and the links never go in a circle. | Owner | Agreed |
-| W15 | An RFC is Approved only when all its related ADRs are Accepted. | Owner | Agreed |
-| W16 | The roadmap box of an ADR is ticked only when that ADR is Accepted. | Owner | Agreed |
+| W12 | An ADR or RFC has a three-digit ID, and its file name starts with the same number: `ADR-001` is `docs/adr/001-text-sources.md`. | Claude hooks, GitHub | Agreed |
+| W13 | A status only moves forward. ADR: Proposed, Accepted, Superseded. RFC: Draft, Approved, Implemented. | Claude hooks, GitHub | Agreed |
+| W14 | Every ADR that an ADR or RFC links to exists, and the links never go in a circle. | Claude hooks, GitHub | Agreed |
+| W15 | An RFC is Approved only when all its related ADRs are Accepted. | Claude hooks, GitHub | Agreed |
+| W16 | The roadmap box of an ADR is ticked only when that ADR is Accepted. | Claude hooks, GitHub | Agreed |
 
 ## 3. What Parallex Talks About
 

@@ -38,6 +38,10 @@ This is why Gate 2 also runs on GitHub, as the check **Workflow rules**. It sees
 
 **Why Gate 2 waits until Claude finishes:** halfway through a job, an RFC may link to an ADR that Claude is still going to write. Checking then would be a false alarm. Gate 2 sends Claude back only once per answer, so it can't loop. If a problem is still there, the Owner sees a message.
 
+## The Guardrail Files
+
+Claude must ask the Owner before it edits `.claude/hooks/` or `.claude/settings.json` (W17), so it can't loosen its own rules unseen. This is an `ask` rule in `.claude/settings.json`, not a hook. Like the hooks, it does not work in project threads. There, the Owner sees the change in the pull request.
+
 ## The Log
 
 Each time Gate 1 stops something or asks, and each time Gate 2 checks changed workflow files, one line goes into `.claude/guardrails-log.jsonl`: the time, session, gate, tool, files, result and reason.
@@ -57,6 +61,7 @@ The log stays on your computer, because this repo is public. It never holds the 
 
 - This is a seat belt, not a lock. The scripts read the text of a command, so an unusual command can get past them. The locks are on GitHub.
 - Gate 1 doesn't see a file that is changed with a shell command. Gate 2 and the GitHub check do.
+- The `ask` rule covers Claude's edit tools and common shell commands such as `sed`. An unusual command can get past it, but the change still shows in the pull request.
 - GitHub compares a status with `main` by file name, so it can't see a status go back if the file is also renamed.
 - If the `PreToolUse` script breaks, Claude's action is stopped (`onFailure: "block"`). If another script breaks, work goes on, and GitHub still checks the pull request.
 - The scripts need `python3` and nothing else. This does not choose the project's stack.

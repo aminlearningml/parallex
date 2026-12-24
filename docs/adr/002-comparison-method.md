@@ -19,7 +19,7 @@ We tried the main options on real texts. Numbers and limits: [method trial](../r
 | :--- | :--- | :--- | :--- |
 | **A. Anchor profile.** Describe each word by how strongly it is linked to a few hundred anchor pairs, then compare the two descriptions | Every number leads back to sentences. Simple to explain. Found the right word in the top five 83% of the time | Depends on which anchor pairs we choose. Weak for rare words | Easy |
 | **B. Rotation.** Turn one language's word map to fit the other. This is the common way | Well studied. 85% in the same test | A score can't be traced to sentences. [Reported as unstable](https://aclanthology.org/2020.acl-main.51/) when used to compare word use | Easy |
-| **C. Translate the neighbors.** Compare the closest words through a dictionary, as in the [2020 study](https://doi.org/10.1038/s41562-020-0924-8) | Already used for 41 languages | One bad translation changes the result. Agreed only weakly with people (0.33 for Dutch and English) | Easy |
+| **C. Translate the neighbors.** Compare the closest words through a dictionary, as in the [2020 study](https://ideas.repec.org/a/nat/nathum/v4y2020i10d10.1038_s41562-020-0924-8.html) | Already used for 41 languages | One bad translation changes the result. Agreed only weakly with people (0.33 for Dutch and English) | Easy |
 | **D. A multilingual AI model** | Little work. Understands whole sentences | [Reported to lean toward English](https://arxiv.org/abs/2307.01370) on emotions, which could hide our differences | Easy |
 
 ## Decision

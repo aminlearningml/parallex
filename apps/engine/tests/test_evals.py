@@ -97,4 +97,4 @@ def test_the_command_refuses_it_too(tmp_path: Path):
         (folder / "report.json").write_text(json.dumps({"origin": "unchecked"}))
 
     with pytest.raises(SystemExit, match="No real run"):
-        main(["--data", str(tmp_path), "run", "--real"])
+        main(["--data", str(tmp_path), "run", "--real", "--reason", "a test"])

@@ -1,0 +1,47 @@
+{
+  "format": 1,
+  "kind": "exam",
+  "result": "not finished",
+  "expected": {
+    "share": 0.7,
+    "right": 14
+  },
+  "right": 1,
+  "counted": 2,
+  "tests": [
+    {
+      "name": "At least 14 of 20 words earn their place",
+      "result": "not finished"
+    }
+  ],
+  "answers": [
+    {
+      "part": "several words",
+      "asked": "two-jobs",
+      "kept": "کار-ب",
+      "correct": "کار-الف",
+      "place": 1,
+      "choices": 20,
+      "needed_place": 1,
+      "first": [],
+      "mark": "right",
+      "counts": true
+    },
+    {
+      "part": "several words",
+      "asked": "two-jobs",
+      "kept": "کار-الف",
+      "correct": "کار-ب",
+      "place": 4,
+      "choices": 20,
+      "needed_place": 1,
+      "first": [
+        "دیگر-الف",
+        "دیگر-ب",
+        "دیگر-پ"
+      ],
+      "mark": "wrong",
+      "counts": true
+    }
+  ]
+}

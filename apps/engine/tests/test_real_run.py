@@ -124,7 +124,7 @@ def engine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     settings = tmp_path / "settings.toml"
     settings.write_text("seed = 1\n[big_gaps]\nsize = 2.0\ndraws = 100")
     places = ["--settings", settings, "--data", tmp_path, "--word-lists", lists]
-    return lambda *words: cli.main([*map(str, places), *words])
+    return lambda *words: cli.main([*map(str, places), *words, "--reason", "a test"])
 
 
 def sheets(folder: Path) -> list[str]:

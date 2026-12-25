@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "run.json",
+  "description": "What a run depended on, why it was made, and how it ended. It holds more fields than these. The dashboard uses only the ones named here.",
+  "type": "object",
+  "required": [
+    "kind",
+    "date",
+    "reason",
+    "attributes",
+    "code",
+    "word lists",
+    "result"
+  ],
+  "properties": {
+    "kind": {
+      "enum": [
+        "practice",
+        "real",
+        "exam"
+      ],
+      "description": "'real' is the exam with everyday words. 'exam' is the one for ideas with several words."
+    },
+    "date": {
+      "type": "string",
+      "description": "When it started, with the time zone."
+    },
+    "reason": {
+      "type": "object",
+      "required": [
+        "text",
+        "added_later"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "What the run was for. null: nobody wrote it down."
+        },
+        "added_later": {
+          "type": "boolean",
+          "description": "true: written after the run, from our notes."
+        }
+      }
+    },
+    "attributes": {
+      "type": "object",
+      "description": "What can differ between two runs. null means: not saved.",
+      "required": [
+        "word_forms",
+        "origin",
+        "words_in_the_texts",
+        "several_words"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "word_forms": {
+          "enum": [
+            "counted",
+            "not counted"
+          ],
+          "description": "Does 'dogs' count as 'dog'?"
+        },
+        "origin": {
+          "type": "object",
+          "required": [
+            "en",
+            "fa"
+          ],
+          "properties": {
+            "en": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "fa": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "description": "'native': only texts that look native. 'unchecked': all texts."
+        },
+        "words_in_the_texts": {
+          "type": "object",
+          "required": [
+            "en",
+            "fa"
+          ],
+          "properties": {
+            "en": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "fa": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            }
+          }
+        },
+        "several_words": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The name of how ideas with several words are compared."
+        }
+      }
+    },
+    "code": {
+      "type": "string",
+      "description": "Changes when the code changes."
+    },
+    "word lists": {
+      "type": "string",
+      "description": "Changes when a word list changes."
+    },
+    "result": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "null: the run is not finished, or it broke halfway."
+    },
+    "seconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "exam": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Which exam for ideas with several words this is."
+    },
+    "real run": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

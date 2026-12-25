@@ -1,6 +1,6 @@
 # Validation Plan & Claim Boundaries
 
-> Status: **Draft** — concrete thresholds & datasets locked before Phase 1 completion.
+> Status: **Draft**. The limits for known answers (A) and people as judges (E) are agreed. B, C and D have no limits yet.
 
 ## 1. Hard Non-Claims (Output Guardrails)
 Every generated explanation, report, or MCP tool response must obey:

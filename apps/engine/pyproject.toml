@@ -45,7 +45,7 @@ root_package = "parallex"
 [[tool.importlinter.contracts]]
 name = "The parts are used in one direction"
 type = "layers"
-layers = ["parallex.cli", "parallex.evals", "parallex.comparison", "parallex.learning", "parallex.corpus"]
+layers = ["parallex.cli", "parallex.evals", "parallex.evidence", "parallex.comparison", "parallex.learning", "parallex.corpus"]
 
 # Files inside a part are private. Others use its front door, the __init__.py.
 [[tool.importlinter.contracts]]
@@ -65,6 +65,12 @@ name = "The inside of comparison is private"
 type = "protected"
 protected_modules = ["parallex.comparison.*"]
 allowed_importers = ["parallex.comparison"]
+
+[[tool.importlinter.contracts]]
+name = "The inside of evidence is private"
+type = "protected"
+protected_modules = ["parallex.evidence.*"]
+allowed_importers = ["parallex.evidence"]
 
 [[tool.importlinter.contracts]]
 name = "The inside of evals is private"

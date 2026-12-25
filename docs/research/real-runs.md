@@ -156,3 +156,59 @@ We found this **after** we saw the answers, so it is not a proven cause. The rul
 | :--- | :--- | :--- | ---: | ---: | :--- | :--- |
 | cup | فنجان | جام | 50 of 247 | 12 | گل, آسمان, گرم | WRONG |
 | cup | جام | فنجان | 5 of 247 | 12 | چای, قهوه, گرم | right |
+
+## Second Exam for Ideas With Several Words, 2026-12-25
+**Passed: 14 of 20 words earned their place, and we needed 14.** The rules are in [RFC-003](../rfcs/003-several-words-per-idea.md), and the words in [exam words](exam-words.md). They were new words, and the way we mark had changed after the first exam. The practice run on the same texts passed first. The exam was opened once, by the Owner.
+
+- **How sure can we be?** Not very. One word less, and it would have failed. The real share is probably between 48% and 85% (95%, Wilson). The two words of an idea can fail together, so this is less exact than it looks.
+- **What it means:** in these texts, the Engine can often tell the right words of an idea from other words. By luck, about 1 of 20 would be right.
+- **What it doesn't mean:** that a list of words is complete, or that a difference is true. About 1 in 3 words was still wrong. It says nothing about how people think.
+- **It was our second try.** The first exam failed. Two tries give more chances to pass than one.
+- **These words are used up.** We have seen their answers, so they can't show that a next fix works.
+
+*Bug* didn't count: the Engine saw too little of *bug* and باگ. So the first spare, روشن, took its place, as we had agreed before.
+
+### The Mistakes
+**Five of the six wrong words belong to three Persian words: پخش, بسته and روشن.** Before the exam we wrote down that exactly these three have [a third job](exam-words.md): پخش is also "spread", بسته is also "depending on", and روشن is also "switched on". The English side had no word for that job.
+
+We think that is why they failed: a third job that no word covers makes the other words fit worse. It is **not proven**. But it is a warning for the hard ideas: a word that is missing from our list can look like a difference between the languages.
+
+The sixth is کرسی (seat in a parliament), at place 14 where 12 was needed. We don't know why.
+
+**Settings:** seed 20261225, code `44a54878883a`, word lists `511aa3ef3399`. After the exam we marked its words `used`, so the word lists have changed since. The corpus versions are the same as in run 1.
+
+### The Words That Count
+| One word, two jobs | We kept | We tested | Place | Needed | What came first | Mark |
+| :--- | :--- | :--- | ---: | ---: | :--- | :--- |
+| nail | میخ | ناخن | 2 of 247 | 12 | پاسخ | right |
+| nail | ناخن | میخ | 6 of 247 | 12 | پاسخ, کاغذ, سوال | right |
+| port | پورت | بندر | 1 of 247 | 12 |  | right |
+| port | بندر | پورت | 4 of 247 | 12 | اینترنت, برق, دوربین | right |
+| seat | کرسی | صندلی | 1 of 247 | 12 |  | right |
+| seat | صندلی | کرسی | 14 of 247 | 12 | قانون, سوال, مجلس | WRONG |
+| penalty | پنالتی | مجازات | 1 of 247 | 12 |  | right |
+| penalty | مجازات | پنالتی | 3 of 247 | 12 | سوال, پاسخ | right |
+| سیاست | policy | politics | 1 of 191 | 9 |  | right |
+| سیاست | politics | policy | 2 of 191 | 9 | question | right |
+| حقوق | salary | rights | 1 of 191 | 9 |  | right |
+| حقوق | rights | salary | 2 of 191 | 9 | respect | right |
+| پخش | broadcast | distribution | 20 of 191 | 9 | film, question, internet | WRONG |
+| پخش | distribution | broadcast | 16 of 191 | 9 | film, music, phone | WRONG |
+| بسته | closed | package | 15 of 191 | 9 | question, fruit, answer | WRONG |
+| بسته | package | closed | 129 of 191 | 9 | phone, egg, fruit | WRONG |
+| نسخه | prescription | version | 1 of 191 | 9 |  | right |
+| نسخه | version | prescription | 1 of 191 | 9 |  | right |
+| روشن | clear | bright | 2 of 191 | 9 | color | right |
+| روشن | bright | clear | 12 of 191 | 9 | phone, question, internet | WRONG |
+
+### Spare Words
+| One word, two jobs | We kept | We tested | Place | Needed | What came first | Mark |
+| :--- | :--- | :--- | ---: | ---: | :--- | :--- |
+| mouse | موش | ماوس | 11 of 247 | 12 | حافظه, کلیه, اینترنت | right |
+| mouse | ماوس | موش | 3 of 247 | 12 | کلیه, سوال | right |
+
+### Not Enough Text
+| One word, two jobs | We kept | We tested | Place | Needed | What came first | Mark |
+| :--- | :--- | :--- | ---: | ---: | :--- | :--- |
+| bug | حشره | باگ | 17 of 247 | 12 | دما, برف, زمستان | can't tell: باگ, bug |
+| bug | باگ | حشره | 5 of 247 | 12 | دما, برف, زمستان | can't tell: باگ, bug |

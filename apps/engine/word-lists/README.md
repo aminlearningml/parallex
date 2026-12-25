@@ -9,7 +9,7 @@ The Engine reads these files. GitHub shows each one as a table.
 | [practice.csv](practice.csv) | 126 | Pairs for building and fixing. We may look at these as often as we like |
 | [everyday.csv](everyday.csv) | 59 | The main test. **For the real run only** |
 | [easy.csv](easy.csv) | 5 | The easy ideas, for the quick look. **For the real run only** |
-| [ideas.csv](ideas.csv) | 69 | Ideas with several words in a language (RFC-003). `used` means: it was in an exam, so we have seen the answers. Now the words of the first exam, which **failed**, and of the second, which are **for that exam only**. Why these: [exam words](../../../docs/research/exam-words.md) |
+| [ideas.csv](ideas.csv) | 69 | Ideas with several words in a language (RFC-003). `used` means: it was in an exam, so we have seen the answers. Now the words of the first exam, which **failed**, and of the second, which **passed**. A new exam needs new words. Why these: [exam words](../../../docs/research/exam-words.md) |
 | [forms.csv](forms.csv) | 186 | Other forms that count as an English word on the lists: *years* counts as *year*, and *colour* as *color*. The exam words in `ideas.csv` have none: we count them only in the spelling we read |
 | [translation-signs.csv](translation-signs.csv) | 9 | Signs that a text is translated, such as «مترجم:». Each has a real example, and a sentence that looks like it but isn't one. `teaches` says if the learned score may learn from it |
 | [foreign-publishers.csv](foreign-publishers.csv) | 24 | Foreign publishers that write in many languages, such as Euronews. Their texts are never `native`. `home` is where they work from |

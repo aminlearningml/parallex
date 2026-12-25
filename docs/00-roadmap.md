@@ -22,6 +22,8 @@ Goal: Answer the open question from the brief, and make the decisions below, **b
 ## Phase 1 — Thin End-to-End Vertical Slice (~10 Ideas)
 Goal: Prove the whole pipeline end-to-end on a tiny set (e.g., 5 concrete/aligned ideas like numbers/family + 5 abstract/divergent ideas like emotions).
 
+The first design is [RFC-001](rfcs/001-first-run.md): from web texts to known answers.
+
 - [ ] Reproducible containerized ingestion + Persian/English normalization + provenance manifest
 - [ ] Distributional learning + multi-anchor alignment + confidence score
 - [ ] Grounded proof sentence retrieval (RAG) + citation integrity check

@@ -115,7 +115,9 @@ A module's front door is its `__init__.py`. Other modules may only import from t
 | File | One row is | Main columns |
 | :--- | :--- | :--- |
 | `texts/fa.parquet` and `texts/en.parquet` | one text | `text_id`, `language`, `url`, `site`, `crawl_file`, `license`, `corpus_version`, `origin`, `text`, `clean_text` |
-| `links.parquet` | one word on one website, with one anchor pair | `language`, `word`, `site`, `anchor_id`, `share` (how often they stand together there) |
+| `links/fa/links.parquet` (and `links/en/`) | one word on one website, with one anchor pair | `word`, `site`, `anchor_id` (its row in `anchors.csv`, from 0), `share` (how often they stand together there) |
+| `links/fa/uses.parquet` | one word on one website | `word`, `site`, `uses` (also when no anchor was near) |
+| `links/fa/anchor_uses.parquet` | one anchor word | `anchor_id`, `word`, `uses` (how common it is, to know what is more than chance) |
 | `scores.parquet` | one English word with one Persian word | `en_word`, `fa_word`, `score`, `rank`, `self_match_en`, `self_match_fa` |
 | `run.json` | one run | Practice or real, corpus version, code version, settings, eval scores, time and cost |
 

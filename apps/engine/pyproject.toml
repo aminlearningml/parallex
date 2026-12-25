@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Reads texts in two languages and compares how they use the same idea."
 requires-python = "==3.13.*"
 dependencies = [
+    "duckdb>=2.0.1",
     "huggingface-hub>=2.8.0",
     "pyarrow>=27.0.0",
 ]

@@ -28,7 +28,7 @@
 | [Project Gutenberg](https://huggingface.co/datasets/common-pile/project_gutenberg) | Literature, mostly old books | Partly. Includes translated books | 71,810 books | Public domain in the US | Check in other countries | Translated books must be tagged |
 
 ## Labeled Sentences (Tests Only)
-These are **not** a corpus. We never learn from them or show them as proof sentences. They only test our Persian tools ([stack trial](../research/stack-trial.md)). Proposed in [ADR-003](../adr/003-tech-stack.md).
+These are **not** a corpus. We never learn from them or show them as proof sentences. They only test our Persian tools ([stack trial](../research/stack-trial.md)). Chosen in [ADR-003](../adr/003-tech-stack.md).
 
 | Source | What it is | Size | License |
 | :--- | :--- | :--- | :--- |

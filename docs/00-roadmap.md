@@ -16,7 +16,7 @@ Goal: Answer the open question from the brief, and make the decisions below, **b
 - [x] **First 10 ideas:** chosen for Phase 1 ([list](research/first-ten-ideas.md))
 - [ ] **Idea list:** choose the ~100 ideas (moved out of ADR-001)
 - [x] **ADR-002:** Analysis method (distributional representation, multi-anchor alignment, confidence scoring, proof retrieval, Persian normalization)
-- [ ] **ADR-003:** Tech stack, service boundaries, and containerized local dev environment
+- [x] **ADR-003:** Tech stack, service boundaries, and containerized local dev environment ([decision](adr/003-tech-stack.md))
 - [ ] **Baseline Evals:** Define concrete pass/fail evals in `docs/research/validation-and-claims.md` (known answers, cross-corpus stability, bilingual human check)
 
 ## Phase 1 — Thin End-to-End Vertical Slice (~10 Ideas)

@@ -66,7 +66,10 @@ def run_origin(options: argparse.Namespace) -> None:
     }
     show(find_signs(need_texts(options, "fa"), signs["fa"], folder))
     teachers = [row["sign"] for row in rows if row["teaches"] == "yes"]
-    show(mark_native(need_texts(options, "fa"), folder / "fa.parquet", teachers, settings["seed"]))
+    with open(options.word_lists / "foreign-publishers.csv", encoding="utf-8", newline="") as file:
+        foreign = [row["site"] for row in csv.DictReader(file)]
+    origins = folder / "fa.parquet"
+    show(mark_native(need_texts(options, "fa"), origins, teachers, foreign, settings["seed"]))
     # The danger is English inside Persian, not the other way around. So for English,
     # a text without a sign is good enough (RFC-002).
     show(find_signs(need_texts(options, "en"), signs["en"], folder, no_sign="native"))

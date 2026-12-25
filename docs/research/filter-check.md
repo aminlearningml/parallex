@@ -13,7 +13,8 @@ The labels for the exam in [RFC-002](../rfcs/002-translated-text.md). Every new 
 - **How:** the texts were picked by chance, each from another web address. Texts 7 and 10 turned out to be the same website, Euronews, so these are 9 websites. The Owner, a native Persian speaker, read them mixed, without knowing the filter's marks.
 - **What it allows:** building on, and the first real run. Its result must say "filter checked on 10 texts".
 - **What it does not allow:** publishing a finding. With 1 of 8, the real share of translated texts can be anywhere from almost zero to about half (95% interval: 0.3% to 53%).
-- **A doubt:** texts 7 and 10 come from a newsroom that publishes in many languages. A well translated text can sound native, so the labels can miss it.
+- **A doubt:** texts 7 and 10 come from a newsroom that publishes in many languages. A well translated text can sound native, so the labels can miss it. If one of them is translated, the check would not have passed.
+- **What we changed after it:** foreign publishers that write in many languages are now never `native`. So texts 7 and 10 are not kept any more, and the Owner will judge two new ones in their place. By the rule of RFC-002, these 10 texts can't be in the full exam.
 
 | # | Website | Filter | Owner |
 | ---: | :--- | :--- | :--- |

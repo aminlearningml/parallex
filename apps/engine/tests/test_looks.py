@@ -53,7 +53,7 @@ def marks(origins: Path) -> dict[str, set[str]]:
 
 def test_only_what_does_not_look_translated_becomes_native(tmp_path: Path):
     texts, origins = build(tmp_path)
-    mark_native(texts, origins, ["translator"], seed=1)
+    mark_native(texts, origins, ["translator"], [], seed=1)
     found = marks(origins)
 
     assert found["native"] == {"native"}
@@ -68,16 +68,30 @@ def test_a_short_text_is_never_native(tmp_path: Path):
     table = pq.read_table(texts).to_pylist()
     table[2]["clean_text"] = "این طرح اجرا شد"
     pq.write_table(pa.Table.from_pylist(table), texts)
-    mark_native(texts, origins, ["translator"], seed=1)
+    mark_native(texts, origins, ["translator"], [], seed=1)
 
     assert pq.read_table(origins).to_pylist()[2]["origin"] == "unchecked"
 
 
+def test_a_foreign_publisher_is_never_native(tmp_path: Path):
+    texts, origins = build(tmp_path)
+    table = pq.read_table(texts).to_pylist()
+    table[2]["site"] = "farsi.euronews.com"
+    table[5]["site"] = "noteuronews.com"
+    pq.write_table(pa.Table.from_pylist(table), texts)
+    report = mark_native(texts, origins, ["translator"], ["euronews.com"], seed=1)
+    marked = pq.read_table(origins).to_pylist()
+
+    assert marked[2]["origin"] == "unchecked"
+    assert marked[5]["origin"] == "native"
+    assert report["from foreign publishers"] == 1
+
+
 def test_the_same_run_gives_the_same_marks(tmp_path: Path):
     texts, origins = build(tmp_path)
-    mark_native(texts, origins, ["translator"], seed=1)
+    mark_native(texts, origins, ["translator"], [], seed=1)
     first = pq.read_table(origins).to_pylist()
-    mark_native(texts, origins, ["translator"], seed=1)
+    mark_native(texts, origins, ["translator"], [], seed=1)
 
     assert pq.read_table(origins).to_pylist() == first
 
@@ -86,12 +100,12 @@ def test_it_stops_when_there_is_too_little_to_learn_from(tmp_path: Path):
     texts, origins = build(tmp_path, short=True)
 
     with pytest.raises(ValueError, match="too few texts"):
-        mark_native(texts, origins, ["translator"], seed=1)
+        mark_native(texts, origins, ["translator"], [], seed=1)
 
 
 def test_learning_counts_only_the_native_texts(tmp_path: Path):
     texts, origins = build(tmp_path)
-    mark_native(texts, origins, ["translator"], seed=1)
+    mark_native(texts, origins, ["translator"], [], seed=1)
     folder = tmp_path / "links"
     count_neighbors(texts, ["شهر", "دستگاه"], ["مردم"], folder, origins=origins)
     sites = {row["site"] for row in pq.read_table(folder / "uses.parquet").to_pylist()}

@@ -11,6 +11,7 @@ The Engine reads these files. GitHub shows each one as a table.
 | [easy.csv](easy.csv) | 5 | The easy ideas, for the quick look. **For the real run only** |
 | [forms.csv](forms.csv) | 181 | Other forms that count as an English word on the lists: *years* counts as *year* |
 | [translation-signs.csv](translation-signs.csv) | 9 | Signs that a text is translated, such as «مترجم:». Each has a real example, and a sentence that looks like it but isn't one. `teaches` says if the learned score may learn from it |
+| [foreign-publishers.csv](foreign-publishers.csv) | 24 | Foreign publishers that write in many languages, such as Euronews. Their texts are never `native`. `home` is where they work from |
 
 - **Source** (all lists but `forms.csv`): written by Claude, an AI, for this project. The Owner, a native Persian speaker, approves them by merging. No other word list was copied.
 - **Source of `forms.csv`:** made by [make_forms.py](../tools/make_forms.py). spaCy 3.8.21 with the model `en_core_web_sm` 3.8.0 (both MIT license) read 30,000 of our FineWeb texts (ODC-By 1.0). A word that is on a list itself, such as *children*, always counts as itself.

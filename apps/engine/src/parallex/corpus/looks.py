@@ -35,21 +35,28 @@ WORDS = HashingVectorizer(n_features=2**20, ngram_range=(1, 2), token_pattern=r"
 MODELS: list = []  # Each worker keeps the programs here.
 
 
-def mark_native(texts: Path, origins: Path, teachers: list[str], seed: int) -> dict:
+def mark_native(
+    texts: Path, origins: Path, teachers: list[str], foreign: list[str], seed: int
+) -> dict:
     """Adds a score to each text in the origins file, and marks the safe ones as native.
 
     `teachers` are the names of the signs we learn from. News that quotes Reuters has a sign too,
     but it is written in the style of Persian news, so it would teach the wrong thing.
+
+    `foreign` are the websites of foreign publishers that write in many languages. Their Persian
+    can be a very good translation, and then nobody can hear it. So their texts are never native.
     """
     table = pq.read_table(origins)
     known = pq.read_table(texts, columns=["text_id", "site"])
     if not known["text_id"].equals(table["text_id"]):
         raise ValueError(f"{origins} belongs to other texts. Run this again: parallex origin")
     signs = np.array([sign or "" for sign in table["sign"].to_pylist()])
+    sites = known["site"].to_pylist()
+    from_abroad = np.array([belongs_to(site, foreign) for site in sites])
     words = count_words(texts)
     long_enough = words >= SHORTEST
     translated = np.isin(signs, teachers) & long_enough
-    others = np.flatnonzero((signs == "") & long_enough)
+    others = np.flatnonzero((signs == "") & long_enough & ~from_abroad)
     if translated.sum() < 2 * GROUPS or len(others) < 2 * GROUPS:
         raise ValueError("There are too few texts to learn from. Get more blocks.")
 
@@ -59,12 +66,12 @@ def mark_native(texts: Path, origins: Path, teachers: list[str], seed: int) -> d
 
     # We never judge a text with a program that has seen its website. Otherwise it could just
     # remember the website. So we make 5 programs, and each one judges the websites it didn't see.
-    group = np.array([zlib.crc32(site.encode()) % GROUPS for site in known["site"].to_pylist()])
+    group = np.array([zlib.crc32(site.encode()) % GROUPS for site in sites])
     models = learn(read_some(texts, lessons), translated[lessons], group[lessons], seed)
     scores = judge(texts, group, models)
 
     limit = float(np.quantile(scores[translated], SLIPS))
-    native = (signs == "") & long_enough & (scores < limit)
+    native = (signs == "") & long_enough & ~from_abroad & (scores < limit)
     origin = np.where(signs != "", "translated", np.where(native, "native", "unchecked"))
     table = table.set_column(
         table.schema.get_field_index("origin"), "origin", pa.array(origin.tolist())
@@ -77,6 +84,7 @@ def mark_native(texts: Path, origins: Path, teachers: list[str], seed: int) -> d
         "limit of the score": round(limit, 4),
         "native": int(native.sum()),
         "unchecked": int((origin == "unchecked").sum()),
+        "from foreign publishers": int(from_abroad.sum()),
         "too short to see": int(((signs == "") & ~long_enough).sum()),
         "words in native texts": int(words[native].sum()),
         "share of all words": float(words[native].sum() / words.sum()),
@@ -87,6 +95,11 @@ def mark_native(texts: Path, origins: Path, teachers: list[str], seed: int) -> d
         encoding="utf-8",
     )
     return report
+
+
+def belongs_to(site: str, websites: list[str]) -> bool:
+    """farsi.euronews.com belongs to euronews.com, but noteuronews.com doesn't."""
+    return any(site == website or site.endswith("." + website) for website in websites)
 
 
 def read_parts(texts: Path) -> Iterator[tuple[int, list[str]]]:

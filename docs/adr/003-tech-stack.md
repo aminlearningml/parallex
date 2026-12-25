@@ -129,7 +129,8 @@ These are estimates from our trial.
 - **What would make us revisit this:** a Persian tool that is clearly better in another language, a run that takes longer than a day, or an MCP server that turns out not to need a database.
 
 ## Not Decided Here
-- The dashboard's framework, and where the results and Postgres are hosted.
+- The dashboard's framework: decided later, in [ADR-004](004-dashboard.md).
+- Where the results and Postgres are hosted.
 - The grammar tool, if we need one.
 - The AI model and its budget.
 - Tools for old literature. There, the meaning must come from scholars' published work, with the source named. We decide this when we add that corpus.

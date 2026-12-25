@@ -1,5 +1,5 @@
 # Automatic checks for every pull request into main.
-# The scan, the link check and the Engine run in containers, so the same commands work on your own computer.
+# The scan, the link check, the Engine and the dashboard run in containers, so the same commands work on your own computer.
 # The workflow rules need only python3.
 # Versions are pinned to an exact fingerprint (sha), so they can't change without a pull request.
 name: Checks
@@ -65,22 +65,25 @@ jobs:
     timeout-minutes: 5
     outputs:
       engine: ${{ steps.look.outputs.engine }}
+      dashboard: ${{ steps.look.outputs.dashboard }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2 # GitHub tests main + this change. HEAD^1 is main without the change.
           persist-credentials: false
-      # A change in contracts/ or in this file tests the Engine too.
-      - name: Does the Engine need its tests?
+      # A change in contracts/ or in this file tests every part.
+      - name: Which parts need their tests?
         id: look
         run: |
           files=$(git diff --name-only HEAD^1 HEAD)
           echo "$files"
-          if echo "$files" | grep -qE '^(apps/engine/|contracts/|\.github/workflows/)'; then
-            echo "engine=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "engine=false" >> "$GITHUB_OUTPUT"
-          fi
+          for part in engine dashboard; do
+            if echo "$files" | grep -qE "^(apps/$part/|contracts/|\.github/workflows/)"; then
+              echo "$part=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$part=false" >> "$GITHUB_OUTPUT"
+            fi
+          done
 
   engine:
     name: Engine
@@ -95,18 +98,31 @@ jobs:
       - name: Build the container and run every check of the Engine
         run: docker compose -f apps/engine/compose.yaml run --rm --build engine ./check.sh
 
+  dashboard:
+    name: Dashboard
+    needs: changes
+    if: needs.changes.outputs.dashboard == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the container and run every check of the dashboard
+        run: docker compose -f apps/dashboard/compose.yaml run --rm --build dashboard ./check.sh
+
   # The one check GitHub needs to require. It always runs, also when a job above was skipped.
   all:
     name: All checks
-    needs: [secrets, links, workflow, changes, engine]
+    needs: [secrets, links, workflow, changes, engine, dashboard]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      # Only the Engine may be skipped, and only because it did not change.
+      # Only the Engine and the dashboard may be skipped, and only because they did not change.
       - name: Did any job fail?
         env:
           RESULTS: ${{ toJSON(needs) }}
         run: |
           echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
-          echo "$RESULTS" | jq -e 'to_entries | all(.value.result == "success" or (.key == "engine" and .value.result == "skipped"))'
+          echo "$RESULTS" | jq -e 'to_entries | all(.value.result == "success" or ((.key == "engine" or .key == "dashboard") and .value.result == "skipped"))'

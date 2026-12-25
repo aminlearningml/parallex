@@ -250,7 +250,8 @@ def run_exam(options: argparse.Namespace) -> None:
     write_record(folder, record | {"result": None})
 
     result = mark_exam(ideas, asked, others)
-    write_gaps(ideas, asked, SELF_MATCH, folder / "gaps.parquet")
+    big = record["big gaps"]
+    write_gaps(ideas, asked, SELF_MATCH, big["size"], big["draws"], folder / "gaps.parquet")
     sheet = folder / "answer-sheet.md"
     write_exam_sheet(result, record["texts"], number, why_again, sheet)
     finish_record(folder, record, result, started)
@@ -261,13 +262,15 @@ def start_record(options: argparse.Namespace, kind: str) -> tuple[dict, Path]:
     """What a run depends on, and the folder where its results go."""
     now = datetime.now(UTC)
     links = options.data / "links"
+    settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
     record = {
         "kind": kind,
         "date": now.isoformat(timespec="seconds"),
         "texts": {language: read_report(links / language) for language in ("en", "fa")},
         "code": fingerprint(Path(__file__).parent, "*.py"),
         "word lists": fingerprint(options.word_lists, "*.csv"),
-        "seed": tomllib.loads(options.settings.read_text(encoding="utf-8"))["seed"],
+        "seed": settings["seed"],
+        "big gaps": settings["big_gaps"],
     }
     return record, options.data / "runs" / f"{now:%Y-%m-%d-%H%M%S}-{kind}"
 

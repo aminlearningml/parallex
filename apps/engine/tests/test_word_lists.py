@@ -84,7 +84,7 @@ def test_an_exam_idea_is_one_word_with_two_jobs():
     ideas: dict[str, dict[str, list[str]]] = {}
     uses: dict[str, str] = {}
     for row in read("ideas"):
-        assert row["use"] in ("exam", "used")  # No hard ideas before we agree how big a gap counts.
+        assert row["use"] in ("exam", "used")  # No hard ideas before proof sentences work.
         ideas.setdefault(row["idea"], {"en": [], "fa": []})[row["language"]].append(row["word"])
         uses[row["idea"]] = row["use"]
 

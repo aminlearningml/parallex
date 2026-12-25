@@ -107,7 +107,7 @@ def engine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     nothing = {"made-up words": 0, "sizes": {}}
     monkeypatch.setattr(cli, "try_made_up_words", lambda ideas, pairs, seed: nothing)
     settings = tmp_path / "settings.toml"
-    settings.write_text("seed = 1")
+    settings.write_text("seed = 1\n[big_gaps]\nsize = 2.0\ndraws = 100")
     places = ["--settings", settings, "--data", tmp_path, "--word-lists", lists]
     return lambda *words: cli.main([*map(str, places), *words])
 

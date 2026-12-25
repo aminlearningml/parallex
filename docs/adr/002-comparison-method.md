@@ -38,7 +38,7 @@ We tried the main options on real texts. Numbers and limits: [method trial](../r
 **Why A:** in our trial it did about as well as B, and it is the only one where every number leads back to sentences. That is our first rule.
 
 ## How We Know It Is Wrong
-- **Known answers:** numbers and family words must match better than emotions **after** we correct for noise. The trial was too small to show this.
+- **Known answers:** the tool must find the correct Persian word for everyday words, within the limits in the [validation plan](../research/validation-and-claims.md). *Changed on 2026-12-25.* The first version said that numbers and family words must match better than emotions, but that is a question for Parallex, not an answer we already know ([evals pilot](../research/evals-pilot.md)).
 - **Hidden anchor pairs:** the method must still find the right word for pairs it has not seen.
 - **Same language:** comparing Persian with Persian must show no difference.
 - **People:** a native speaker writes down a guess first, and then we look, as we did with دل and قلب.

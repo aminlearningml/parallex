@@ -10,8 +10,29 @@ Every generated explanation, report, or MCP tool response must obey:
 
 ## 2. Evals
 ### A. Known-Answer Eval
-- Hypothesis: Concrete/universal categories (numbers, immediate family) show significantly higher cross-lingual alignment than abstract/emotion categories.
-- Metric: the match score from [ADR-002](../adr/002-comparison-method.md), corrected for noise, with a 95% range. The pass limit is set with the first 10 ideas, before we look at their results.
+**Question:** can the tool find answers we already know? If not, we can't trust what it says about hard ideas.
+
+The Owner agreed to these limits on 2026-12-25, before the Engine ran on the first 10 ideas. The reasons and numbers are in the [evals pilot](evals-pilot.md).
+
+| Step | Rule |
+| :--- | :--- |
+| **Can we see the word?** | Its self-match is 0.4 or more in both languages. If not, the answer is "not enough text". We add more text. We don't lower the limit. |
+| **What is a right answer?** | For an English word, the correct Persian word is in the top 5 of about 250 Persian words. |
+| **Main test** | At least 40 of 50 everyday word pairs are right. All 50 pass the self-match limit, none come from the first 10 ideas, and the Owner checks the pairs first. |
+| **Quick look** | At least 3 of the 5 easy ideas are right. |
+
+The tool must pass both the main test and the quick look.
+
+**Goals behind the main test:** a good tool passes at least 95% of the time, and a weak one at most 5%. If each word is a separate try, a tool that is right 92% of the time passes 99.8% of the time, and one that is right half the time almost never passes. Related words can fail together, so the real chances are less exact.
+
+**Hard ideas have no pass or fail.** If *love* and عشق don't match, that may be a finding. "Feelings match less than family words" is something we want to find out, so we report it as a result.
+
+**Not fully blind:** the [method trial](method-trial.md) already scored three, mother, water, bread, love and fear on a small sample. We chose the limits on other words.
+
+**Still open:**
+- The 50 pairs. They must not be used as anchor pairs in the same test.
+- The fixed list of about 250 Persian words. A longer list makes the test harder.
+- Phrases such as دوست داشتن need their own test. The pilot could only read single words.
 
 ### B. Cross-Corpus Stability Eval
 - Hypothesis: Genuine lexical differences persist when swapping Source A for Source B within each language.

@@ -105,7 +105,7 @@ ADR-001 says that translated text is tagged and kept apart **before** we learn f
 
 So every text has a field `origin`: `native`, `translated` or `unchecked`. In this RFC everything is `unchecked`. So practice runs are **an exception to ADR-001**, and approving this RFC approves that exception. Two rules keep it safe:
 - Runs on `unchecked` text use practice pairs only, say "practice run" on the answer sheet, and are never published as a result.
-- The program refuses a real run until the text has been checked. The filter gets its own RFC, next.
+- The program refuses a real run until the text has been checked. The filter has its own design, [RFC-002](002-translated-text.md).
 
 ### Files and Folders
 ```text

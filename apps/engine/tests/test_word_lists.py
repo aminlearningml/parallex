@@ -67,3 +67,13 @@ def test_every_word_is_spelled_the_way_we_count(name: str):
     for row in read(name):
         assert re.fullmatch("[آابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهیئ]+", row["fa"]), row
         assert re.fullmatch("[a-z]+", row.get("en", "x")), row
+
+
+def test_a_form_belongs_to_one_word_on_our_lists():
+    forms = read("forms")
+    ours = {row["en"] for name in ["anchors", "practice", "everyday", "easy"] for row in read(name)}
+
+    assert {row["en"] for row in forms} <= ours
+    assert ours.isdisjoint(row["form"] for row in forms)  # Such as «children»
+    assert len({row["form"] for row in forms}) == len(forms)
+    assert {"en": "year", "form": "years"} in forms

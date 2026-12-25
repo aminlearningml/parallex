@@ -12,7 +12,11 @@ from parallex.learning import count_neighbors
 
 
 def learn(
-    folder: Path, *texts: tuple[str, str], studied: list[str], anchors: list[str]
+    folder: Path,
+    *texts: tuple[str, str],
+    studied: list[str],
+    anchors: list[str],
+    forms: dict[str, str] | None = None,
 ) -> dict[str, list[dict]]:
     """Each text is a website and its words."""
     rows = [
@@ -26,7 +30,7 @@ def learn(
         for site, words in texts
     ]
     pq.write_table(pa.Table.from_pylist(rows), folder / "texts.parquet")
-    count_neighbors(folder / "texts.parquet", studied, anchors, folder / "links")
+    count_neighbors(folder / "texts.parquet", studied, anchors, folder / "links", forms)
     return {
         name: pq.read_table(folder / "links" / f"{name}.parquet").to_pylist()
         for name in ["links", "uses", "anchor_uses"]
@@ -111,6 +115,36 @@ def test_an_anchor_we_never_saw_is_counted_as_zero(tmp_path: Path):
         ("water", 2),
         ("moon", 0),
     ]
+
+
+def test_another_form_counts_as_the_word(tmp_path: Path):
+    found = learn(
+        tmp_path,
+        ("a.com", "mothers with a child"),
+        ("a.com", "mother and nothing"),
+        ("b.com", "a mother of kids"),
+        studied=["mother"],
+        anchors=["child"],
+        forms={"mothers": "mother", "kids": "child", "cars": "car"},
+    )
+
+    assert found["uses"] == [
+        {"word": "mother", "site": "a.com", "uses": 2},
+        {"word": "mother", "site": "b.com", "uses": 1},
+    ]
+    assert [(row["site"], row["share"]) for row in found["links"]] == [("a.com", 0.5), ("b.com", 1)]
+    assert found["anchor_uses"][0]["uses"] == 2
+
+
+def test_a_word_on_the_lists_cannot_be_a_form_too(tmp_path: Path):
+    with pytest.raises(ValueError, match="children"):
+        learn(
+            tmp_path,
+            ("a.com", "children"),
+            studied=["children"],
+            anchors=["child"],
+            forms={"children": "child"},
+        )
 
 
 def test_the_report_says_where_the_texts_came_from(tmp_path: Path):

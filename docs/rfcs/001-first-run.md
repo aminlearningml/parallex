@@ -89,6 +89,17 @@ We start in the simplest way: split at everything that is not a letter, and coun
 
 ADR-003 chose Hazm and spaCy, which can also see that *mothers* belongs to *mother*. That gives more uses per word, but it changes the counting. So we test it as its own step, on practice pairs. We keep it if more pairs get a right answer and the share of right answers doesn't fall. This is also the spaCy test that ADR-003 asks for.
 
+**What the test said (step 6, 2026-12-25).** We tried both on two different samples of texts:
+
+| Tool | More pairs right? | Share of right answers | Decision |
+| :--- | :--- | :--- | :--- |
+| spaCy, English | Yes, on both samples | Went up on both | **Keep** what it found |
+| Hazm, Persian | No. The same on one sample, fewer on the other | Not better | **Not used** for counting |
+
+- **English:** the Engine reads a small list, [forms.csv](../../apps/engine/word-lists/forms.csv), that spaCy made once. So *years* counts as *year*. The Engine doesn't need spaCy to run, and anyone can read the list.
+- **Persian:** Hazm glues some words together. رئیس جمهور became one word, so رئیس lost about a third of its uses. تخم مرغ became one word too, and تخم lost more than half. On the English side, *president* and *egg* are single words, so the pairs moved apart. Persian words are still counted by exact spelling.
+- Hazm is still our choice for phrases such as دوست داشتن, where gluing words together is what we want.
+
 ### Translated Text
 ADR-001 says that translated text is tagged and kept apart **before** we learn from the text. We don't have that filter yet. Translated text also makes this eval **easier**, because it is partly English in Persian words. A pass would look better than it is.
 
@@ -132,7 +143,7 @@ These files stay inside the Engine. They are not a Snapshot, so `contracts/` com
 | numpy | The math of profiles |
 | pytest, ruff | Tests and code style |
 | import-linter | The test that guards the module boundaries |
-| hazm, spacy | Only if the test of step 6 keeps them |
+| hazm, spacy | Not in the Engine (step 6). spaCy only runs in the small tool that makes `forms.csv` |
 
 ### What Can Go Wrong
 | Problem | What the Engine does |

@@ -27,7 +27,7 @@ The first design is [RFC-001](rfcs/001-first-run.md): from web texts to known an
 - [ ] Reproducible containerized ingestion + Persian/English normalization + provenance manifest
 - [ ] Distributional learning + multi-anchor alignment + confidence score
 - [ ] Grounded proof sentence retrieval (RAG) + citation integrity check
-- [ ] Automated run of the known-answer eval
+- [x] Automated run of the known-answer eval ([results](research/real-runs.md))
 - [ ] Observability basics (structured logs, run metrics, cost tracking)
 
 ## Phase 2 — V1 Pipeline (~100 Ideas + Production Engineering)

@@ -1,6 +1,6 @@
 # RFC-001: The First Run, From Web Texts to Known Answers
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Related ADRs:** ADR-001, ADR-002, ADR-003
 
 ## Problem & Goal

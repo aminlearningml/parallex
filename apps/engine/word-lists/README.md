@@ -9,8 +9,10 @@ The Engine reads these files. GitHub shows each one as a table.
 | [practice.csv](practice.csv) | 126 | Pairs for building and fixing. We may look at these as often as we like |
 | [everyday.csv](everyday.csv) | 59 | The main test. **For the real run only** |
 | [easy.csv](easy.csv) | 5 | The easy ideas, for the quick look. **For the real run only** |
+| [forms.csv](forms.csv) | 181 | Other forms that count as an English word on the lists: *years* counts as *year* |
 
-- **Source:** written by Claude, an AI, for this project. The Owner, a native Persian speaker, approves them by merging. No other word list was copied.
+- **Source** (all lists but `forms.csv`): written by Claude, an AI, for this project. The Owner, a native Persian speaker, approves them by merging. No other word list was copied.
+- **Source of `forms.csv`:** made by [make_forms.py](../tools/make_forms.py). spaCy 3.8.21 with the model `en_core_web_sm` 3.8.0 (both MIT license) read 30,000 of our FineWeb texts (ODC-By 1.0). A word that is on a list itself, such as *children*, always counts as itself.
 - **License:** our own work. This repo has no license yet, so the lists have none either.
 - **Version:** the Git commit. Every run writes it down.
 - **Which words may be a bridge:** see the [word check](../../../docs/research/word-check.md).

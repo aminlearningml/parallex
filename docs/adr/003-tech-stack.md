@@ -59,6 +59,8 @@ We tested the main tools. Numbers and limits: [stack trial](../research/stack-tr
 | Dashboard and other parts people use | TypeScript, reading the result files. The framework is chosen later |
 | Code | One repo, this one |
 
+**Tested since (2026-12-25):** spaCy helps with English word forms, and Hazm didn't help with counting Persian words. See [RFC-001](../rfcs/001-first-run.md#cutting-text-into-words).
+
 With these rules:
 
 1. **Modules follow our [bounded contexts](../architecture/bounded-contexts.md).** One module can't reach inside another, and a test fails if it does.

@@ -17,18 +17,19 @@ import duckdb
 WINDOW = 5  # Words we look at on each side.
 
 # Only the places of the words we need. All other words are skipped here.
+# A form counts as its word: «years» is «year».
 FIND_PLACES = """
     CREATE TEMP TABLE places AS
-    SELECT text, site, word, place
+    SELECT text, site, forms.word, place
     FROM (
         SELECT
             file_row_number AS text,
             site,
-            unnest(string_split(clean_text, ' ')) AS word,
+            unnest(string_split(clean_text, ' ')) AS form,
             generate_subscripts(string_split(clean_text, ' '), 1) AS place
         FROM read_parquet($texts, file_row_number = true)
     )
-    WHERE word IN (SELECT word FROM studied) OR word IN (SELECT word FROM anchors)
+    JOIN forms USING (form)
 """
 
 # How often we saw each word on each website.
@@ -67,8 +68,22 @@ COUNT_ANCHORS = """
 """
 
 
-def count_neighbors(texts: Path, studied: list[str], anchors: list[str], folder: Path) -> dict:
-    """Writes three tables: links, uses and anchor_uses. An anchor's id is its place in the list."""
+def count_neighbors(
+    texts: Path,
+    studied: list[str],
+    anchors: list[str],
+    folder: Path,
+    forms: dict[str, str] | None = None,
+) -> dict:
+    """Writes three tables: links, uses and anchor_uses. An anchor's id is its place in the list.
+
+    `forms` says which other forms count as a word, such as {"years": "year"}.
+    """
+    words = set(studied) | set(anchors)
+    forms = {form: word for form, word in (forms or {}).items() if word in words}
+    if both := words & forms.keys():
+        raise ValueError(f"On the lists, and also a form of another word: {sorted(both)}")
+    forms |= {word: word for word in words}
     folder.mkdir(parents=True, exist_ok=True)
     report_file = folder / "report.json"
     report_file.unlink(missing_ok=True)  # No report means: this count is not finished.
@@ -79,6 +94,9 @@ def count_neighbors(texts: Path, studied: list[str], anchors: list[str], folder:
         db.executemany("INSERT INTO studied VALUES (?)", [[word] for word in sorted(set(studied))])
         db.execute("CREATE TEMP TABLE anchors (anchor_id INTEGER, word VARCHAR)")
         db.executemany("INSERT INTO anchors VALUES (?, ?)", list(enumerate(anchors)))
+
+        db.execute("CREATE TEMP TABLE forms (form VARCHAR, word VARCHAR)")
+        db.executemany("INSERT INTO forms VALUES (?, ?)", sorted(forms.items()))
 
         db.execute(FIND_PLACES, {"texts": str(texts)})
         db.execute(COUNT_USES)
@@ -93,7 +111,7 @@ def count_neighbors(texts: Path, studied: list[str], anchors: list[str], folder:
         ]:
             db.table(table).order(order).write_parquet(str(folder / f"{table}.parquet"))
 
-        words, versions, licenses, origins = db.execute(
+        total, versions, licenses, origins = db.execute(
             """
             SELECT
                 sum(len(string_split(clean_text, ' '))),
@@ -112,8 +130,9 @@ def count_neighbors(texts: Path, studied: list[str], anchors: list[str], folder:
         "corpus version": ", ".join(versions),
         "license": ", ".join(licenses),
         "origin": ", ".join(origins),
-        "words in the texts": int(words),
+        "words in the texts": int(total),
         "words we study": len(set(studied)),
+        "other forms we count": len(forms) - len(words),
         "words we never saw": len(set(studied)) - seen,
         "uses": int(uses),
         "words on each side": WINDOW,

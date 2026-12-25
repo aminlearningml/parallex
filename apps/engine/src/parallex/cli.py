@@ -57,13 +57,25 @@ def run_learning(options: argparse.Namespace) -> None:
         "fa": read_words(options, "choices", "fa"),
         "en": read_words(options, "practice", "en"),
     }
+    # Persian has no forms yet: Hazm did not make the practice run better (RFC-001, step 6).
+    forms = {
+        "fa": {},
+        "en": dict(
+            zip(
+                read_words(options, "forms", "form"),
+                read_words(options, "forms", "en"),
+                strict=True,
+            )
+        ),
+    }
     for language, words in studied.items():
         texts = options.data / "texts" / f"{language}.parquet"
         if not texts.exists():
             raise SystemExit(f"{texts} is not there yet. Run this first: parallex corpus")
         anchors = read_words(options, "anchors", language)
         print(language)
-        show(count_neighbors(texts, words, anchors, options.data / "links" / language))
+        folder = options.data / "links" / language
+        show(count_neighbors(texts, words, anchors, folder, forms[language]))
 
 
 def run_practice(options: argparse.Namespace) -> None:

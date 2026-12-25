@@ -7,3 +7,6 @@ services:
     build: .
     volumes:
       - .:/engine # Your folder, so a change in the code works at once.
+      - ../../data:/data # Texts and results. Git ignores this folder.
+    environment:
+      PARALLEX_DATA: /data

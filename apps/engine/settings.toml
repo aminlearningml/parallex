@@ -1,0 +1,16 @@
+# What a run depends on. Same settings, same code: same answers.
+
+seed = 20261225 # Fixes which texts we pick by chance.
+blocks = 200    # Per language. One block is about 1,000 texts.
+
+[corpora.fa]
+dataset = "HuggingFaceFW/fineweb-2"
+version = "af9c13333eb981300149d5ca60a8e9d659b276b9"
+folder = "data/fas_Arab/train"
+license = "ODC-By 1.0"
+
+[corpora.en]
+dataset = "HuggingFaceFW/fineweb"
+version = "9bb295ddab0e05d785b879661af7260fed5140fc"
+folder = "data/CC-MAIN-2024-10"
+license = "ODC-By 1.0"

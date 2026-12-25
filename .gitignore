@@ -18,6 +18,7 @@ CLAUDE.local.md
 *.swp
 
 # Data, corpora, models & artifacts (never commit raw licensed corpora)
+/data/
 data/raw/
 data/processed/
 data/cache/

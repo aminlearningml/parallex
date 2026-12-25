@@ -162,6 +162,8 @@ The pages, the reasons and the sentences stay in `data/`, never in Git. No new p
 
 **How do we know a reason already?** We make the gap ourselves. We take one word away from an old exam idea, as in RFC-004. Without کابینه (the ministers), *cabinet* gets a big gap with *minister*. The page doesn't say which word is gone, and leaves out the sentences from the other language, because they sometimes contain it. If the sentences are good, a reader can tell. We have 24 such cases with enough websites, and the Engine picks 10 by chance.
 
+**Result on 2026-12-25: [passed](../research/real-runs.md#test-reasons-we-already-know-2026-12-25), 10 of 10.**
+
 **What this can't show:** the Owner knows the old exam words, so this test is a bit easy. The harder test is eval E.
 
 **Non-claims:** a proof sentence shows how some websites use a word. It doesn't show how people think.

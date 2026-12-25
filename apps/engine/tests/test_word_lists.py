@@ -83,7 +83,7 @@ def test_a_form_belongs_to_one_word_on_our_lists():
 def test_an_exam_idea_is_one_word_with_two_jobs():
     ideas: dict[str, dict[str, list[str]]] = {}
     for row in read("ideas"):
-        assert row["use"] == "exam"  # No hard ideas before we agree how big a gap counts.
+        assert row["use"] in ("exam", "used")  # No hard ideas before we agree how big a gap counts.
         ideas.setdefault(row["idea"], {"en": [], "fa": []})[row["language"]].append(row["word"])
 
     assert len(ideas) == 11  # 10, and a spare
@@ -104,7 +104,7 @@ def test_we_have_never_seen_the_words_of_the_next_exam():
 
 def test_an_exam_word_is_counted_in_the_spelling_we_read():
     """We read 20 uses of «state», not of «stated». Other forms can have another meaning."""
-    words = {row["word"] for row in read("ideas") if row["use"] == "exam"}
+    words = {row["word"] for row in read("ideas")}
 
     assert words.isdisjoint(value for row in read("forms") for value in row.values())
 

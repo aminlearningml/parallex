@@ -106,7 +106,7 @@ The bold numbers are the rule we propose. With gaps of 0.5 and 1.5 the order is 
 
 - We take the bold row. The last one is just as good, but it doesn't use our rule, so a pass would say little about the rule.
 - With 2 false gaps per word, the rule now finds 35 to 40% of the planted Persian differences. Before, it found 30 to 33%. For English nothing changes (46 to 49%).
-- The same size of gap now gives about the same number of false gaps in both directions.
+- The two directions are now closer. For 2 false gaps per word, the limit for a gap must be about a fifth higher on the Persian side. Before, it was more than half higher.
 - On the 20 words of the first exam it gets 17 right instead of 11. That is **no proof**, because we had seen those answers.
 
 ### The Options
@@ -119,7 +119,7 @@ The bold numbers are the rule we propose. With gaps of 0.5 and 1.5 the order is 
 ### Files and Parts
 | Part | What changes |
 | :--- | :--- |
-| `word-lists/ideas.csv` (new) | One row per word: `idea`, `language`, `word`, `use` (`exam` or `finding`) |
+| `word-lists/ideas.csv` (new) | One row per word: `idea`, `language`, `word`, `use` (`exam`, `finding`, or `used` after an exam) |
 | `learning` | Nothing. It only gets more words to count |
 | `comparison` | Counts words together from the links we already save. Writes `gaps.parquet`: for each idea and bridge word, how strong each word is, and what is left missing |
 | `evals` | The new exam. It refuses ideas marked `finding` until a gap is agreed |

@@ -3,7 +3,7 @@
 It stands outside, and uses the other parts only through their front door.
 """
 
-from parallex.evals.exam import mark_exam, refuse_findings, write_exam_sheet
+from parallex.evals.exam import mark_exam, refuse_findings, refuse_seen_words, write_exam_sheet
 from parallex.evals.made_up import (
     judge_made_up_words,
     table_of_made_up_words,
@@ -28,6 +28,7 @@ __all__ = [
     "refuse_findings",
     "refuse_real_run",
     "refuse_second_look",
+    "refuse_seen_words",
     "refuse_without_practice",
     "table_of_made_up_words",
     "try_made_up_words",

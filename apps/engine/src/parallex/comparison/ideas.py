@@ -4,6 +4,9 @@ The rule has two halves:
 - Something is missing in a language only if every word of the idea lacks it.
 - A language has something only if we still see it when we count its words together.
 
+Some words shout: all their links are strong. Others whisper. So first we make them the same size,
+and then we compare what stands out. The name to look up is "normalization".
+
 We never turn an idea into one score. Each word keeps its own score, as in scores.py.
 """
 
@@ -18,6 +21,7 @@ from parallex.comparison.profiles import Language, Links, make_profile, self_mat
 from parallex.comparison.scores import read
 
 OTHER = {"en": "fa", "fa": "en"}
+SIZE = 9.0  # The size every word gets before we compare: about the usual size of our words.
 
 
 @dataclass(frozen=True)
@@ -69,13 +73,13 @@ class Ideas:
     def gaps(self, idea: Idea, has: str) -> np.ndarray:
         """For each anchor: how much stronger is it in the language `has` than in the other one?
 
-        Above 0 means that every word of the other language has less of it. A hidden anchor
-        gives "not a number", which is never above any limit.
+        All words are the same size here. Above 0 means that every word of the other language has
+        less of it. A hidden anchor gives "not a number", which is never above any limit.
         """
-        lacks = OTHER[has]
-        together = self.strength(has, idea.all_parts(has))
-        best = np.max([self.strength(lacks, word) for word in idea.words(lacks)], axis=0)
-        return np.where(self.usable(idea), together - best, np.nan)
+        lacks, use = OTHER[has], self.usable(idea)
+        together = same_size(self.strength(has, idea.all_parts(has)), use)
+        words = [same_size(self.strength(lacks, word), use) for word in idea.words(lacks)]
+        return np.where(use, together - np.max(words, axis=0), np.nan)
 
     def missing(self, idea: Idea, has: str) -> float:
         """How much is missing in the other language: the average gap, where 0 means nothing.
@@ -83,6 +87,13 @@ class Ideas:
         Only for comparing two choices of words. It is never the score of an idea.
         """
         return float(np.nanmean(np.maximum(0, self.gaps(idea, has))))
+
+    def misfit(self, idea: Idea) -> float:
+        """What is missing and what is too much, added up. 0 means: the words fit perfectly.
+
+        Without the second half, a word that is linked to everything would always win.
+        """
+        return self.missing(idea, "en") + self.missing(idea, "fa")
 
     def never_counted(self, idea: Idea) -> list[str]:
         """The words that `learning` has not counted, or never saw in the texts."""
@@ -114,8 +125,20 @@ class Ideas:
         return self_match(name, together, self.seed)
 
 
+def same_size(strength: np.ndarray, use: np.ndarray) -> np.ndarray:
+    """Makes the links of a word equally long, without changing which ones stand out.
+
+    Only the anchors we use decide the size. A word without any link stays empty.
+    """
+    length = np.linalg.norm(strength[use])
+    return strength * (SIZE / length) if length > 0 else strength
+
+
 def write_gaps(ideas: Ideas, asked: dict[str, Idea], limit: float, file: Path) -> None:
     """One row for each idea with each anchor: how strong each word is, and what is left missing.
+
+    The strengths are the real ones, so we still see that a word is weak. The gaps are not: there
+    every word has the same size.
 
     An empty gap means "can't tell", or that the anchor is a word of the idea itself.
     """

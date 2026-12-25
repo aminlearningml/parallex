@@ -2,8 +2,8 @@
 
 Each idea has one word that does two jobs, and two words in the other language, one for each
 job: *orange* does the jobs of پرتقال and نارنجی. We test both of those words. We keep one,
-and swap the other for every word of its language on our lists. The right word must leave less
-missing than nearly all the others.
+and swap the other for every word of its language on our lists. The right word must fit better
+than nearly all the others: less is missing, and less is too much.
 
 It is a sealed exam, like the first real run. The words are in word-lists/ideas.csv.
 """
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from parallex.comparison import Idea, Ideas
 from parallex.evals.practice import SELF_MATCH
-from parallex.evals.real import FAILED, FILTER, NOT_FINISHED, PASSED
+from parallex.evals.real import FAILED, FILTER, NOT_FINISHED, PASSED, refuse_second_look
 
 WORDS = 20  # The first 20 clear words, in the order of the list. The last idea is a spare.
 NEEDED = 14
@@ -20,12 +20,22 @@ BEST = 5  # A word earns its place in the best 5 of 100.
 
 
 def refuse_findings(uses: dict[str, str]) -> None:
-    """Before we agree how big a gap counts, nobody may see the gaps of a hard idea."""
-    if names := [name for name, use in uses.items() if use != "exam"]:
+    """`uses` says what each idea is for. We skip the ones that were in an exam before.
+
+    Before we agree how big a gap counts, nobody may see the gaps of a hard idea."""
+    if names := [name for name, use in uses.items() if use not in ("exam", "used")]:
         raise SystemExit(
             f"No exam: these ideas are not exam words: {', '.join(names)}. "
             "First we must agree how big a gap counts as a difference (RFC-003)."
         )
+    if "exam" not in uses.values():
+        raise SystemExit("No exam: all the exam words on the list are used up. Choose new ones.")
+
+
+def refuse_seen_words(records: list[dict], words: list[str], why_again: str | None) -> int:
+    """Says how often these words were in an exam, with this one. New words are a new exam."""
+    seen = [record for record in records if set(record.get("exam words", [])) & set(words)]
+    return refuse_second_look(seen, why_again, "exam", "exam")
 
 
 def mark_exam(ideas: Ideas, asked: dict[str, Idea], others: dict[str, list[str]]) -> dict:
@@ -33,7 +43,7 @@ def mark_exam(ideas: Ideas, asked: dict[str, Idea], others: dict[str, list[str]]
     answers = []
     for name, idea in asked.items():
         one, two = ("en", "fa") if len(idea.en) == 1 else ("fa", "en")
-        # When one word is unclear, we can't tell what the others miss. So the idea doesn't count.
+        # When one word is unclear, we can't tell what is missing. So the idea doesn't count.
         unclear = ideas.unclear(idea, one, SELF_MATCH)
         for word, kept in zip(idea.words(two), reversed(idea.words(two)), strict=True):
             answers.append(
@@ -52,16 +62,16 @@ def mark_exam(ideas: Ideas, asked: dict[str, Idea], others: dict[str, list[str]]
 def find_place(
     ideas: Ideas, idea: Idea, one: str, kept: list[str], word: list[str], others: list[str]
 ) -> dict:
-    """Place 1 means: with this word, less is missing than with any other word."""
+    """Place 1 means: this word fits better than any other word."""
 
-    def missing(candidate: list[str]) -> float:
+    def misfit(candidate: list[str]) -> float:
         two = [kept, candidate]
         swapped = Idea(idea.en, two) if one == "en" else Idea(two, idea.fa)
-        return ideas.missing(swapped, one)
+        return ideas.misfit(swapped)
 
-    mine = missing(word)
+    mine = misfit(word)
     others = [other for other in others if [other] not in (kept, word)]
-    left = {other: missing([other]) for other in others}
+    left = {other: misfit([other]) for other in others}
     # With a tie, the other word wins. So equal numbers never look like a win.
     better = sorted((other for other in others if left[other] <= mine), key=left.get)
     place, limit = len(better) + 1, BEST * len(others) // 100
@@ -106,7 +116,7 @@ def write_exam_sheet(
         "difference is true. It says nothing about how people think.",
         f"- **Texts:** {corpora}. {FILTER}",
     ]
-    if number > 1:
+    if why_again:
         lines.append(f"- **Not the first look.** Why it was opened again: {why_again}")
     for title, part in [
         ("The Words That Count", clear[:WORDS]),

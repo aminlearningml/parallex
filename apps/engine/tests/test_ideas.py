@@ -78,6 +78,24 @@ def test_a_word_with_one_of_the_two_jobs_does_not_look_like_a_difference(heart: 
     assert together == pytest.approx([0, 0, 0], abs=1e-9)
 
 
+def test_a_loud_word_does_not_have_more_of_everything(tmp_path: Path):
+    """«loud» stands out for the same two anchors as «quiet», but all its links are stronger."""
+    words = {
+        "en": {"loud": ({"blood": 0.5, "love": 0.5}, 1)},
+        "fa": {"quiet": ({"خون": 0.02, "عشق": 0.02}, 1)},
+    }
+    ideas = make_ideas(tmp_path, HEART_ANCHORS, words)
+    idea = Idea([["loud"]], [["quiet"]])
+
+    assert (ideas.strength("en", ["loud"]) - ideas.strength("fa", ["quiet"]))[:2].min() > 1
+    assert ideas.gaps(idea, has="en") == pytest.approx([0, 0, 0], abs=1e-9)
+    assert ideas.misfit(idea) == pytest.approx(0, abs=1e-9)
+
+
+def test_a_word_without_links_lacks_everything(heart: Ideas):
+    assert heart.gaps(Idea([["heart"]], [["never seen"]]), has="en")[0] > 1
+
+
 def test_a_word_we_see_too_little_of_means_that_we_cannot_tell(heart: Ideas):
     idea = Idea([["heart"]], [["قلب"], ["rare"]])
 

@@ -6,12 +6,14 @@ All words here are made up. The words of the real exam are never used in a test.
 import json
 from pathlib import Path
 
+import numpy as np
 import pyarrow.parquet as pq
 import pytest
-from test_ideas import make_ideas
+from test_ideas import SITES, make_ideas
 
 from parallex import cli
 from parallex.comparison import Idea, Ideas, write_gaps
+from parallex.comparison.profiles import Links
 from parallex.evals import mark_exam
 from parallex.evals.exam import judge
 
@@ -64,6 +66,27 @@ def test_a_wrong_word_does_not_earn_its_place(tmp_path: Path):
     assert wrong["came first"][0] == "fa-other0"
     assert kept["word"] == "fa0y"
     assert kept["right"]
+
+
+def test_a_word_that_is_linked_to_everything_does_not_win(tmp_path: Path):
+    """Why the first exam failed. With this word nothing is missing, but far too much is there."""
+    ideas, asked, others = make_world(tmp_path)
+    fa = ideas.languages["fa"]
+    count = len(fa.anchors)
+    fa.words["loud"] = Links(
+        SITES,
+        site=np.repeat(np.arange(SITES), count),
+        anchor=np.tile(np.arange(count), SITES),
+        share=np.full(SITES * count, 0.9),
+        websites=fa.words["fa0x"].websites,
+        uses=np.ones(SITES),
+    )
+    idea, kept = asked["idea 0"], ["fa0y"]
+
+    answer = mark_exam(ideas, asked, others | {"fa": [*others["fa"], "loud"]})["answers"][0]
+
+    assert ideas.missing(Idea(idea.en, [kept, ["loud"]]), "en") < 0.5
+    assert answer["place"] == 1
 
 
 def test_with_a_tie_the_other_word_wins(tmp_path: Path):
@@ -169,7 +192,7 @@ def engine(tmp_path: Path):
 
 def pass_the_practice(options) -> None:
     record, folder = cli.start_record(options, "practice")
-    folder.mkdir(parents=True)
+    folder.mkdir(parents=True, exist_ok=True)
     cli.write_record(folder, record | {"result": {"tests": {"a test": True}}})
 
 
@@ -222,6 +245,28 @@ def test_the_exam_never_shows_a_hard_idea(tmp_path: Path, engine):
         engine("exam")
 
     assert not exams(tmp_path)
+
+
+def test_new_words_are_a_new_exam_and_used_words_stay_out(tmp_path: Path, engine):
+    engine.practice()
+    engine("exam")
+    first = exams(tmp_path)[0]
+    first.rename(first.with_name("2000-01-01-000000-exam"))
+    file = tmp_path / "word-lists" / "ideas.csv"
+    old = file.read_text().replace(",exam", ",used")
+    file.write_text(old)
+    engine.practice()
+    with pytest.raises(SystemExit, match="used up"):
+        engine("exam")
+
+    file.write_text(old + "\nnew,en,en-other1,exam\nnew,fa,fa-other1,exam\nnew,fa,fa-other2,exam")
+    engine.practice()
+    engine("exam")  # Without a reason: nobody has seen these words.
+    sheet = (exams(tmp_path)[-1] / "answer-sheet.md").read_text("utf-8")
+
+    assert "Exam 2" in sheet
+    assert "Not the first look" not in sheet
+    assert "fa0x" not in sheet
 
 
 def test_words_that_are_not_counted_yet_do_not_open_the_exam(tmp_path: Path, engine):

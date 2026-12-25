@@ -1,6 +1,6 @@
 # AI Components, Evals & Cost Controls
 
-> Status: **Draft** — lock model/provider choices and budgets in ADR-002 / ADR-003.
+> Status: **Draft** — the AI model and its budget are not decided yet. They need their own ADR.
 
 ## Planned AI Building Blocks
 1. **RAG (Proof Sentence Retrieval):** Ground every semantic claim in verbatim sentences from versioned native corpora (metadata filters: language, corpus, register, license).

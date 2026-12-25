@@ -23,8 +23,9 @@ Read `docs/brief/one-page-brief.md` and `docs/00-roadmap.md` before proposing wo
 - Keep `CLAUDE.md` short — add procedures to `.claude/skills/`, facts to `docs/`, and hard guardrails to `.claude/settings.json` or CI.
 
 ## Current Commands
-- Stack & container commands are **TBD** until ADR-003 (Stack & Local Containers) is accepted.
-- Update this section immediately after ADR-003 is merged.
+- Stack: `docs/adr/003-tech-stack.md`.
+- There is no code yet, so there are no container commands. Add them here in the pull request that adds the first container.
+- Workflow checks: `python3 .claude/hooks/test_hooks.py` and `python3 .claude/hooks/workflow_rules.py`
 
 ## Docs Map
 - Brief: `docs/brief/one-page-brief.md`

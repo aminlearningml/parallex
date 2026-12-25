@@ -1,6 +1,6 @@
 # ADR-003: The Tech Stack
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-25
 - **Decision Owner:** You
 - **Related ADRs:** ADR-001, ADR-002

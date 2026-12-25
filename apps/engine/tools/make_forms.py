@@ -27,6 +27,9 @@ LISTS = Path(__file__).parent.parent / "word-lists"
 TEXTS = 30_000
 SEEN = 20  # A form we saw less often is mostly a typing mistake.
 SURE = 2 / 3  # «left» can be leave or left. We only take a form that mostly means one word.
+# spaCy doesn't know that these are the same word. We looked for British spellings of every word on
+# our lists, and only found these two.
+BRITISH = {"color": "colour", "airplane": "aeroplane"}
 
 
 def main(texts: str) -> None:
@@ -52,6 +55,9 @@ def main(texts: str) -> None:
         if base in ours and form not in ours and re.fullmatch("[a-z]+", form):
             if seen >= SEEN and times / seen >= SURE:
                 rows.append((base, form))
+    for base, british in BRITISH.items():
+        forms = [base, *(form for word, form in rows if word == base)]
+        rows += [(base, form.replace(base, british)) for form in forms if base in form]
     with open(LISTS / "forms.csv", "w", encoding="utf-8", newline="") as file:
         writer = csv.writer(file, lineterminator="\n")
         writer.writerows([("en", "form"), *sorted(rows)])

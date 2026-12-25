@@ -10,14 +10,14 @@ The Engine reads these files. GitHub shows each one as a table.
 | [everyday.csv](everyday.csv) | 59 | The main test. **For the real run only** |
 | [easy.csv](easy.csv) | 5 | The easy ideas, for the quick look. **For the real run only** |
 | [ideas.csv](ideas.csv) | 33 | Ideas with several words in a language (RFC-003). Now only the words of the next exam, so **for that exam only**. Why these: [exam words](../../../docs/research/exam-words.md) |
-| [forms.csv](forms.csv) | 181 | Other forms that count as an English word on the lists: *years* counts as *year*. The exam words in `ideas.csv` have none: we count them only in the spelling we read |
+| [forms.csv](forms.csv) | 186 | Other forms that count as an English word on the lists: *years* counts as *year*, and *colour* as *color*. The exam words in `ideas.csv` have none: we count them only in the spelling we read |
 | [translation-signs.csv](translation-signs.csv) | 9 | Signs that a text is translated, such as «مترجم:». Each has a real example, and a sentence that looks like it but isn't one. `teaches` says if the learned score may learn from it |
 | [foreign-publishers.csv](foreign-publishers.csv) | 24 | Foreign publishers that write in many languages, such as Euronews. Their texts are never `native`. `home` is where they work from |
 | [left-out-topics.csv](left-out-topics.csv) | 186 | Words that show that a text is about health, or is a porn page, in both languages. Such texts are left out. No word that we study or use as a bridge is on this list |
 | [arabic-or-persian.csv](arabic-or-persian.csv) | 7,298 | Words that are common in Arabic and rare in Persian (5,000), and the other way around (2,298). They find Arabic passages, such as verses, in a Persian text |
 
 - **Source** (all lists but `forms.csv` and `arabic-or-persian.csv`): written by Claude, an AI, for this project. The Owner, a native Persian speaker, approves them by merging. No other word list was copied.
-- **Source of `forms.csv`:** made by [make_forms.py](../tools/make_forms.py). spaCy 3.8.21 with the model `en_core_web_sm` 3.8.0 (both MIT license) read 30,000 of our FineWeb texts (ODC-By 1.0). A word that is on a list itself, such as *children*, always counts as itself.
+- **Source of `forms.csv`:** made by [make_forms.py](../tools/make_forms.py). spaCy 3.8.21 with the model `en_core_web_sm` 3.8.0 (both MIT license) read 30,000 of our FineWeb texts (ODC-By 1.0). A word that is on a list itself, such as *children*, always counts as itself. The Owner noticed that British spelling was missing. We looked for it in every word on the lists, and only *colour* and *aeroplane* needed it.
 - **Source of `arabic-or-persian.csv`:** made by [make_arabic_signs.py](../tools/make_arabic_signs.py). It counted the words of about 40,000 Persian and 40,000 Arabic texts in FineWeb2 (`fas_Arab` and `arb_Arab`, ODC-By 1.0). A word is a sign of one language when it is at least 10 times as common there. For Persian words that start with «ال», such as «والیبال», 3 times is enough. The Arabic texts are used for this list only. They are not a corpus.
 - **Examples in `translation-signs.csv`:** Claude shortened most of them from pages in FineWeb2 and FineWeb (ODC-By 1.0), and wrote a few of the "not a sign" ones.
 - **License:** our own work. This repo has no license yet, so the lists have none either.

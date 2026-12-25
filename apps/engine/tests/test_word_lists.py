@@ -1,0 +1,69 @@
+"""Do the word lists follow our rules? The reasons are in word-lists/README.md."""
+
+import csv
+import re
+from pathlib import Path
+
+import pytest
+
+LISTS = Path(__file__).parent.parent / "word-lists"
+
+# The words of the first 10 ideas (docs/research/first-ten-ideas.md).
+IDEAS_EN = "three mother mom water bread night love fear sadness sad patience luck".split()
+EASY_FA = "سه مادر مامان آب نان شب".split()
+HARD_FA = "عشق ترس غم ناراحت غمگین صبر تحمل شکیبایی بردباری شانس بخت اقبال".split()
+
+
+def read(name: str) -> list[dict[str, str]]:
+    with open(LISTS / f"{name}.csv", encoding="utf-8", newline="") as file:
+        return list(csv.DictReader(file))
+
+
+def pairs(name: str) -> set[tuple[str, str]]:
+    return {(row["en"], row["fa"]) for row in read(name)}
+
+
+def test_the_lists_have_the_agreed_size():
+    sizes = {
+        name: len(read(name)) for name in ["anchors", "choices", "practice", "everyday", "easy"]
+    }
+
+    assert sizes == {"anchors": 174, "choices": 246, "practice": 126, "everyday": 59, "easy": 5}
+
+
+def test_a_word_is_an_anchor_only_once():
+    anchors = read("anchors")
+
+    assert len({row["en"] for row in anchors}) == len(anchors)
+    assert len({row["fa"] for row in anchors}) == len(anchors)
+
+
+def test_an_idea_is_not_a_bridge_to_itself():
+    for row in read("anchors"):
+        assert row["en"] not in IDEAS_EN
+        assert row["fa"] not in EASY_FA + HARD_FA
+
+
+def test_the_engine_cannot_show_us_a_hard_idea_yet():
+    words = {row["fa"] for row in read("choices")}
+
+    assert words.isdisjoint(HARD_FA)
+
+
+def test_we_never_practice_with_the_words_of_the_real_test():
+    assert pairs("practice").isdisjoint(pairs("everyday") | pairs("easy"))
+
+
+@pytest.mark.parametrize("name", ["practice", "everyday", "easy"])
+def test_the_right_answer_is_always_one_of_the_choices(name: str):
+    choices = {row["fa"] for row in read("choices")}
+
+    assert {fa for _, fa in pairs(name)} <= choices
+
+
+@pytest.mark.parametrize("name", ["anchors", "choices", "practice", "everyday", "easy"])
+def test_every_word_is_spelled_the_way_we_count(name: str):
+    """One form of ی and ک, no half-space, no capital letters. See ADR-002."""
+    for row in read(name):
+        assert re.fullmatch("[آابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهیئ]+", row["fa"]), row
+        assert re.fullmatch("[a-z]+", row.get("en", "x")), row

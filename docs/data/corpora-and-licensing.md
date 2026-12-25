@@ -44,7 +44,7 @@ These are **not** a corpus. We never learn from them or show them as proof sente
 ## Anchor Pair Sources
 | Source | Pair Count | Quality / Bias Notes | License |
 | :--- | :--- | :--- | :--- |
-| *TBD* | | | |
+| [Our own list](../../apps/engine/word-lists/README.md) | 174 | Written by Claude. Words with a strong second meaning were removed ([word check](../research/word-check.md)) | Our own work. This repo has no license yet |
 
 ## ~100 Ideas Plan
 - **Known-tight controls:** numbers, kinship/family words, basic physical terms

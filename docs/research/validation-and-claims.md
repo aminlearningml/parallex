@@ -29,8 +29,7 @@ The tool must pass both the main test and the quick look.
 
 **Not fully blind:** the [method trial](method-trial.md) already scored three, mother, water, bread, love and fear on a small sample. We chose the limits on other words.
 
-**Still open:**
-- The fixed list of about 250 Persian words. A longer list makes the test harder.
+**The fixed list** has 246 Persian words ([choices.csv](../../apps/engine/word-lists/choices.csv)). A longer list makes the test harder, so we don't change it between runs.
 
 Phrases such as دوست داشتن have their own test (F).
 

@@ -63,26 +63,26 @@ Each step saves a file, and the next step only reads that file. So we can open a
 ### A Tiny Example
 These numbers are **made up**, to show the idea. How strongly is each word linked to three anchor pairs?
 
-| | river / رودخانه | salt / نمک | father / پدر |
+| | river / رودخانه | rain / باران | father / پدر |
 | :--- | ---: | ---: | ---: |
 | **water** | 2.1 | 1.4 | 0.0 |
 | **آب** | 1.9 | 1.6 | 0.1 |
 | **مادر** | 0.0 | 0.1 | 2.5 |
 
-The row of *water* goes up and down like the row of آب, so they get a high score. مادر has another shape, so it gets a low one. The Engine does the same with about 230 columns. The name to look up is **cosine similarity**.
+The row of *water* goes up and down like the row of آب, so they get a high score. مادر has another shape, so it gets a low one. The Engine does the same with 174 columns. The name to look up is **cosine similarity**.
 
 ### The Word Lists
 All lists are files in the repo, each with its source, and they are fixed before the real run.
 
 | List | Size | What it is for |
 | :--- | ---: | :--- |
-| Anchor pairs | 231 | The columns in the example. The pilot's 239, without the 8 that are words of our 10 ideas. An idea should not be a bridge to itself |
-| Persian words to choose from | 246 | The possible answers. The pilot's 249, without عشق, ترس and غم. When the list is merged, it closes the open point in the known-answer eval |
-| Practice pairs | 183 | For building and fixing. We may look at these as often as we like |
+| Anchor pairs | 174 | The columns in the example. The pilot's 239, without the 8 that are words of our 10 ideas, and without 57 that are a weak bridge ([word check](../research/word-check.md)). An idea should not be a bridge to itself |
+| Persian words to choose from | 246 | The possible answers. The pilot's 249, without عشق, ترس and غم. A fixed list, so every run is equally hard |
+| Practice pairs | 126 | For building and fixing. We may look at these as often as we like |
 | [Everyday pairs](../research/everyday-pairs.md) | 59 | For the real run only |
 | Easy ideas | 5 | For the real run only. *Mother* is marked on mother / مادر. We also report mom / مامان, but it doesn't count |
 
-Claude wrote the anchor pairs, so **the Owner checks them first**. Claude brings only the doubtful ones, such as در (door, in) and شیر (milk, lion).
+Claude wrote the anchor pairs, so **the Owner checks them first**. The lists are in [`word-lists/`](../../apps/engine/word-lists/README.md).
 
 ### Cutting Text Into Words
 We start in the simplest way: split at everything that is not a letter, and count exact spellings. The limit of 0.4 was measured that way.

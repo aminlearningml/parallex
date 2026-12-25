@@ -102,6 +102,10 @@ def engine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         write_scores(file, marks)
 
     monkeypatch.setattr(cli, "compare", perfect)
+    # There are no links to glue words from. test_ideas.py tests the made-up words.
+    monkeypatch.setattr(cli, "Ideas", lambda links, seed: None)
+    nothing = {"made-up words": 0, "sizes": {}}
+    monkeypatch.setattr(cli, "try_made_up_words", lambda ideas, pairs, seed: nothing)
     settings = tmp_path / "settings.toml"
     settings.write_text("seed = 1")
     places = ["--settings", settings, "--data", tmp_path, "--word-lists", lists]

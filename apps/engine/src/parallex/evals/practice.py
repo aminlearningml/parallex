@@ -84,7 +84,9 @@ def share_right(answers: list[dict]) -> float | None:
     return count_right(answers) / len(answers) if answers else None
 
 
-def write_answer_sheet(result: dict, origins: dict[str, str], file: Path) -> None:
+def write_answer_sheet(
+    result: dict, origins: dict[str, str], file: Path, more: list[str] | None = None
+) -> None:
     said = {True: "passed", False: "FAILED", None: "can't tell"}
     texts = ", ".join(f"{language}: {origin}" for language, origin in origins.items())
     lines = [
@@ -102,6 +104,8 @@ def write_answer_sheet(result: dict, origins: dict[str, str], file: Path) -> Non
         "",
         *table(result["answers"]),
     ]
+    if more:
+        lines += ["", *more]
     file.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 

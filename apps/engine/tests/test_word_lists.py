@@ -101,6 +101,13 @@ def test_we_have_never_seen_the_words_of_the_next_exam():
     assert len(set(words)) == len(words)
 
 
+def test_an_exam_word_is_counted_in_the_spelling_we_read():
+    """We read 20 uses of «state», not of «stated». Other forms can have another meaning."""
+    words = {row["word"] for row in read("ideas") if row["use"] == "exam"}
+
+    assert words.isdisjoint(value for row in read("forms") for value in row.values())
+
+
 def test_the_words_of_an_idea_are_spelled_the_way_we_count():
     letters = {"en": "[a-z]+", "fa": "[آابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهیئ]+"}
     for row in read("ideas"):

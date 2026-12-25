@@ -30,6 +30,7 @@ Read `docs/brief/one-page-brief.md` and `docs/00-roadmap.md` before proposing wo
 - Count nearby words in the native texts (after `origin`): the same command with `parallex learning` at the end
 - Practice run (after the counting): the same command with `parallex run` at the end. Its numbers stay in `data/`, never in Git
 - The real run opens the exam, **once**: the same command with `parallex run --real` at the end. Only the Owner decides when. Never run it to try something out
+- The exam for ideas with several words opens **once** too: the same command with `parallex exam` at the end. Only the Owner decides when. Never run it, or score its words, to try something out
 - Every check of the Engine (style, tests, boundaries): `docker compose -f apps/engine/compose.yaml run --rm --build engine ./check.sh`
 - Fix the style of the code: the same command with `ruff format .` in place of `./check.sh`
 - Workflow checks: `python3 .claude/hooks/test_hooks.py` and `python3 .claude/hooks/workflow_rules.py`

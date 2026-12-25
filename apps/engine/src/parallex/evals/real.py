@@ -40,13 +40,15 @@ def refuse_without_practice(texts: dict, code: str, word_lists: str, records: li
     )
 
 
-def refuse_second_look(records: list[dict], why_again: str | None) -> int:
+def refuse_second_look(
+    records: list[dict], why_again: str | None, kind: str = "real", command: str = "run --real"
+) -> int:
     """Says which real run this is. A second one needs a reason, and the reason is written down."""
-    before = sum(record["kind"] == "real" for record in records)
+    before = sum(record["kind"] == kind for record in records)
     if before and not (why_again or "").strip():
         raise SystemExit(
             f"No real run: the exam was already opened ({before} before this). A second look is "
-            'not a fair test any more. If you still need it: parallex run --real --again "why"'
+            f'not a fair test any more. If you still need it: parallex {command} --again "why"'
         )
     return before + 1
 

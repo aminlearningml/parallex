@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
 
-from parallex.comparison import Ideas, compare
+from parallex.comparison import Idea, Ideas, compare, write_gaps
 from parallex.corpus import (
     Sign,
     Source,
@@ -24,15 +24,19 @@ from parallex.corpus import (
 )
 from parallex.evals import (
     ALSO_REPORTED,
+    SELF_MATCH,
     judge_made_up_words,
     mark,
+    mark_exam,
     mark_real,
+    refuse_findings,
     refuse_real_run,
     refuse_second_look,
     refuse_without_practice,
     table_of_made_up_words,
     try_made_up_words,
     write_answer_sheet,
+    write_exam_sheet,
     write_real_sheet,
 )
 from parallex.learning import count_neighbors
@@ -53,6 +57,8 @@ def main(arguments: list[str] | None = None) -> None:
     run = steps.add_parser("run", help="compare the words and mark the answers (a practice run)")
     run.add_argument("--real", action="store_true", help="open the exam: the real test, once")
     run.add_argument("--again", metavar="WHY", help="open the exam again, and write down why")
+    exam = steps.add_parser("exam", help="open the exam for ideas with several words, once")
+    exam.add_argument("--again", metavar="WHY", help="open it again, and write down why")
     options = parser.parse_args(arguments)
 
     if options.step == "corpus":
@@ -63,6 +69,8 @@ def main(arguments: list[str] | None = None) -> None:
         run_learning(options)
     elif options.step == "run":
         run_test(options)
+    elif options.step == "exam":
+        run_exam(options)
     else:
         parser.print_help()
 
@@ -127,14 +135,17 @@ def need_texts(options: argparse.Namespace, language: str) -> Path:
 
 def run_learning(options: argparse.Namespace) -> None:
     # We also count the words of the real test here. Counting shows no answers: nothing compares
-    # them with a Persian word until somebody opens the exam with `parallex run --real`.
+    # them with a Persian word until somebody opens an exam: `parallex run --real` for the first
+    # one, and `parallex exam` for the ideas with several words.
+    ideas = [idea for _, idea in read_ideas(options).values()]
     studied = {
-        "fa": [*read_words(options, "choices", "fa"), ALSO_REPORTED[1]],
+        "fa": [*read_words(options, "choices", "fa"), ALSO_REPORTED[1], *parts_of(ideas, "fa")],
         "en": [
             *read_words(options, "practice", "en"),
             *read_words(options, "everyday", "en"),
             *read_words(options, "easy", "en"),
             ALSO_REPORTED[0],
+            *parts_of(ideas, "en"),
         ],
     }
     # Persian has no forms yet: Hazm did not make the practice run better (RFC-001, step 6).
@@ -163,20 +174,9 @@ def run_test(options: argparse.Namespace) -> None:
     """Scores the words, marks the answers, and writes down what the run depended on."""
     started = time.monotonic()
     links = options.data / "links"
-    settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
     choices = read_words(options, "choices", "fa")
-    now = datetime.now(UTC)
-    kind = "real" if options.real else "practice"
-    record = {
-        "kind": kind,
-        "date": now.isoformat(timespec="seconds"),
-        "texts": {language: read_report(links / language) for language in ("en", "fa")},
-        "code": fingerprint(Path(__file__).parent, "*.py"),
-        "word lists": fingerprint(options.word_lists, "*.csv"),
-        "seed": settings["seed"],
-    }
+    record, folder = start_record(options, "real" if options.real else "practice")
     origins = {language: report["origin"] for language, report in record["texts"].items()}
-    folder = options.data / "runs" / f"{now:%Y-%m-%d-%H%M%S}-{kind}"
     scores, sheet = folder / "scores.parquet", folder / "answer-sheet.md"
 
     if options.real:
@@ -192,26 +192,83 @@ def run_test(options: argparse.Namespace) -> None:
         write_record(folder, record | {"result": None})
 
         everyday, easy = read_pairs(options, "everyday"), read_pairs(options, "easy")
-        compare(links, [en for en, _ in everyday + easy], choices, settings["seed"], scores)
+        compare(links, [en for en, _ in everyday + easy], choices, record["seed"], scores)
         also_scores = folder / "also-scores.parquet"
         mom, maman = ALSO_REPORTED
-        compare(links, [mom], [*choices, maman], settings["seed"], also_scores)
+        compare(links, [mom], [*choices, maman], record["seed"], also_scores)
         result = mark_real(scores, also_scores, everyday, easy)
         write_real_sheet(result, record["texts"], number, options.again, sheet)
     else:
         pairs = read_pairs(options, "practice")
-        compare(links, [en for en, _ in pairs], choices, settings["seed"], scores)
+        compare(links, [en for en, _ in pairs], choices, record["seed"], scores)
         result = mark(scores, pairs)
         known = [
             (answer["en"], answer["fa"])
             for answer in result["answers"]
             if answer["clear"] and answer["right"]
         ]
-        made_up = try_made_up_words(Ideas(links, settings["seed"]), known, settings["seed"])
+        made_up = try_made_up_words(Ideas(links, record["seed"]), known, record["seed"])
         result["tests"] |= judge_made_up_words(made_up)
         write_answer_sheet(result, origins, sheet, more=table_of_made_up_words(made_up))
         record["made-up words"] = made_up
 
+    finish_record(folder, record, result, started)
+    print(f"The answer sheet: {sheet}")
+
+
+def run_exam(options: argparse.Namespace) -> None:
+    """The exam for ideas with several words (RFC-003): does each word earn its place?"""
+    started = time.monotonic()
+    links = options.data / "links"
+    record, folder = start_record(options, "exam")
+    listed = read_ideas(options)
+    refuse_findings({name: use for name, (use, _) in listed.items()})
+    asked = {name: idea for name, (_, idea) in listed.items()}
+    others = {
+        "en": [
+            en for name in ("practice", "everyday", "easy") for en, _ in read_pairs(options, name)
+        ],
+        "fa": read_words(options, "choices", "fa"),
+    }
+
+    refuse_real_run({language: report["origin"] for language, report in record["texts"].items()})
+    earlier = read_records(options.data / "runs")
+    refuse_without_practice(record["texts"], record["code"], record["word lists"], earlier)
+    number = refuse_second_look(earlier, options.again, "exam", "exam")
+    ideas = Ideas(links, record["seed"])
+    if words := [word for idea in asked.values() for word in ideas.never_counted(idea)]:
+        # Otherwise we would open the exam for nothing.
+        raise SystemExit(f"No exam: not counted yet: {', '.join(words)}. Run: parallex learning")
+    record |= {"exam": number, "why again": options.again if number > 1 else None}
+
+    # As in the real run: we write this down before we look.
+    folder.mkdir(parents=True)
+    write_record(folder, record | {"result": None})
+
+    result = mark_exam(ideas, asked, others)
+    write_gaps(ideas, asked, SELF_MATCH, folder / "gaps.parquet")
+    sheet = folder / "answer-sheet.md"
+    write_exam_sheet(result, record["texts"], number, options.again, sheet)
+    finish_record(folder, record, result, started)
+    print(f"The answer sheet: {sheet}")
+
+
+def start_record(options: argparse.Namespace, kind: str) -> tuple[dict, Path]:
+    """What a run depends on, and the folder where its results go."""
+    now = datetime.now(UTC)
+    links = options.data / "links"
+    record = {
+        "kind": kind,
+        "date": now.isoformat(timespec="seconds"),
+        "texts": {language: read_report(links / language) for language in ("en", "fa")},
+        "code": fingerprint(Path(__file__).parent, "*.py"),
+        "word lists": fingerprint(options.word_lists, "*.csv"),
+        "seed": tomllib.loads(options.settings.read_text(encoding="utf-8"))["seed"],
+    }
+    return record, options.data / "runs" / f"{now:%Y-%m-%d-%H%M%S}-{kind}"
+
+
+def finish_record(folder: Path, record: dict, result: dict, started: float) -> None:
     record |= {
         "result": {name: value for name, value in result.items() if name != "answers"},
         "seconds": round(time.monotonic() - started, 1),
@@ -223,7 +280,6 @@ def run_test(options: argparse.Namespace) -> None:
     )
     if "tests" in result:
         show(result["tests"])
-    print(f"The answer sheet: {sheet}")
 
 
 def write_record(folder: Path, record: dict) -> None:
@@ -237,6 +293,22 @@ def read_records(runs: Path) -> list[dict]:
 
 def read_pairs(options: argparse.Namespace, name: str) -> list[tuple[str, str]]:
     return list(zip(read_words(options, name, "en"), read_words(options, name, "fa"), strict=True))
+
+
+def read_ideas(options: argparse.Namespace) -> dict[str, tuple[str, Idea]]:
+    """The ideas with several words, in the order of the list. With each one: what it is for."""
+    ideas: dict[str, tuple[str, Idea]] = {}
+    with open(options.word_lists / "ideas.csv", encoding="utf-8", newline="") as file:
+        for row in csv.DictReader(file):
+            use, idea = ideas.setdefault(row["idea"], (row["use"], Idea([], [])))
+            if row["use"] != use:
+                raise ValueError(f"'{row['idea']}' has two uses on the list: {use}, {row['use']}")
+            idea.words(row["language"]).append([row["word"]])
+    return ideas
+
+
+def parts_of(ideas: list[Idea], language: str) -> list[str]:
+    return [part for idea in ideas for part in idea.all_parts(language)]
 
 
 def read_report(folder: Path) -> dict:

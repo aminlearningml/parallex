@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+import pyarrow as pa
+import pyarrow.parquet as pq
 
 from parallex.comparison.profiles import Language, Links, make_profile, self_match, similarity
 from parallex.comparison.scores import read
@@ -44,11 +46,14 @@ class Ideas:
         if len(en) != len(fa):
             raise ValueError("The two languages were counted with different anchor lists.")
         self.anchors = list(zip(en, fa, strict=True))
+        self.known: dict[tuple[str, ...], np.ndarray] = {}  # So we count nothing twice.
 
     def strength(self, language: str, parts: list[str]) -> np.ndarray:
         """How strongly these words are linked to each anchor, counted as if they were one word."""
-        one = self.languages[language]
-        return make_profile(count_together(one, parts), one.by_chance)
+        if (key := (language, *parts)) not in self.known:
+            one = self.languages[language]
+            self.known[key] = make_profile(count_together(one, parts), one.by_chance)
+        return self.known[key]
 
     def usable(self, idea: Idea) -> np.ndarray:
         """Which anchors count. We hide the words of the idea: they can't be a bridge to it."""
@@ -72,6 +77,22 @@ class Ideas:
         best = np.max([self.strength(lacks, word) for word in idea.words(lacks)], axis=0)
         return np.where(self.usable(idea), together - best, np.nan)
 
+    def missing(self, idea: Idea, has: str) -> float:
+        """How much is missing in the other language: the average gap, where 0 means nothing.
+
+        Only for comparing two choices of words. It is never the score of an idea.
+        """
+        return float(np.nanmean(np.maximum(0, self.gaps(idea, has))))
+
+    def never_counted(self, idea: Idea) -> list[str]:
+        """The words that `learning` has not counted, or never saw in the texts."""
+        return [
+            part
+            for language, one in self.languages.items()
+            for part in idea.all_parts(language)
+            if part not in one.words
+        ]
+
     def unclear(self, idea: Idea, has: str, limit: float) -> list[str]:
         """The words we see too little of. With any of them, `gaps` can't be trusted: "can't tell".
 
@@ -91,6 +112,35 @@ class Ideas:
         name = "+".join(parts)
         together = Language({name: count_together(one, parts)}, one.anchors, one.by_chance)
         return self_match(name, together, self.seed)
+
+
+def write_gaps(ideas: Ideas, asked: dict[str, Idea], limit: float, file: Path) -> None:
+    """One row for each idea with each anchor: how strong each word is, and what is left missing.
+
+    An empty gap means "can't tell", or that the anchor is a word of the idea itself.
+    """
+    rows = []
+    for name, idea in asked.items():
+        strong = {
+            language: {
+                " + ".join(word): ideas.strength(language, word) for word in idea.words(language)
+            }
+            for language in OTHER
+        }
+        unclear = {has: ideas.unclear(idea, has, limit) for has in OTHER}
+        gaps = {has: ideas.gaps(idea, has) for has in OTHER}
+        for place, anchor in enumerate(ideas.anchors):
+            row = {"idea": name, "anchor_en": anchor[0], "anchor_fa": anchor[1]}
+            for language in OTHER:
+                row[f"{language}_words"] = list(strong[language])
+                row[f"{language}_strengths"] = [float(s[place]) for s in strong[language].values()]
+            for has in OTHER:
+                gap = float(gaps[has][place])
+                row[f"only_{has}"] = None if unclear[has] or np.isnan(gap) else gap
+                row[f"only_{has}_unclear_words"] = unclear[has]
+            rows.append(row)
+    file.parent.mkdir(parents=True, exist_ok=True)
+    pq.write_table(pa.Table.from_pylist(rows), file)
 
 
 def count_together(language: Language, parts: list[str]) -> Links:

@@ -145,7 +145,7 @@ flowchart TD
 
 | # | Rule | From |
 | :--- | :--- | :--- |
-| P1 | Every difference cites proof sentences. How many is not decided yet. | Docs |
+| P1 | Every difference cites proof sentences: at least 8 of 10 new ones show the reason that we wrote down before ([RFC-005](rfcs/005-proof-sentences.md)). | Agreed |
 | P2 | Every proof sentence can be traced to its corpus and license. | Docs |
 | P3 | A corpus holds native text only. Translated text is tagged and kept apart. | Docs |
 | P4 | An explanation uses only proof sentences. AI opinion is never proof. | Docs |

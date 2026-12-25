@@ -38,7 +38,7 @@ Our docs used these words in more than one way. The last column is what we say n
 | **ADR** | A record of one decision and why we made it. | decision record | Proposed, Accepted, Superseded | Docs |
 | **RFC** | The design of one feature, written before the code. | spec | Draft, Approved, Implemented | Docs |
 | **Pull request** | A request to put one change into `main`. | PR | Draft, Open, Merged, Closed | Docs |
-| **Check** | An automatic test on a pull request. Today: Secret scan, Broken links, Workflow rules. | | Running, Passed, Failed | Docs |
+| **Check** | An automatic test on a pull request. Today: Secret scan, Broken links, Workflow rules, Engine, and All checks, which passes only if the others did. | | Running, Passed, Failed | Docs |
 | **Release** | A version the Owner tested and made public. | | | Agreed |
 | **Dashboard** | The Engine page to monitor, report and analyze. Anyone can view its results. Its controls are private. | | | Agreed |
 

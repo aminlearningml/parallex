@@ -100,6 +100,7 @@ So every text has a field `origin`: `native`, `translated` or `unchecked`. In th
 ```text
 apps/engine/
   Dockerfile  compose.yaml  pyproject.toml  uv.lock
+  check.sh                 every check in one command
   settings.toml            dataset versions, seed, number of blocks, limits
   word-lists/              anchors, choices, practice, everyday, easy ideas
   src/parallex/

@@ -1,0 +1,9 @@
+# From the main folder of the repo:
+#   docker compose -f apps/engine/compose.yaml run --rm --build engine            starts the Engine
+#   docker compose -f apps/engine/compose.yaml run --rm --build engine ./check.sh runs every check
+name: parallex
+services:
+  engine:
+    build: .
+    volumes:
+      - .:/engine # Your folder, so a change in the code works at once.

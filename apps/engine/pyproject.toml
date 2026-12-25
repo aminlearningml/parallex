@@ -1,0 +1,67 @@
+[project]
+name = "parallex-engine"
+version = "0.1.0"
+description = "Reads texts in two languages and compares how they use the same idea."
+requires-python = "==3.13.*"
+dependencies = []
+
+# "parallex" on the command line runs the function main() in cli.py.
+[project.scripts]
+parallex = "parallex.cli:main"
+
+# Tools for us. The Engine itself does not need them.
+[dependency-groups]
+dev = ["import-linter", "pytest", "ruff"]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "parallex"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+# E, F: mistakes. I: order of imports. B: common traps. UP: old ways of writing Python.
+select = ["E", "F", "I", "B", "UP"]
+
+# The boundaries between the parts of the Engine (ADR-003). tests/test_boundaries.py runs these.
+[tool.importlinter]
+root_package = "parallex"
+
+# Each part may use only the parts below it, so the data flows one way.
+[[tool.importlinter.contracts]]
+name = "The parts are used in one direction"
+type = "layers"
+layers = ["parallex.cli", "parallex.evals", "parallex.comparison", "parallex.learning", "parallex.corpus"]
+
+# Files inside a part are private. Others use its front door, the __init__.py.
+[[tool.importlinter.contracts]]
+name = "The inside of corpus is private"
+type = "protected"
+protected_modules = ["parallex.corpus.*"]
+allowed_importers = ["parallex.corpus"]
+
+[[tool.importlinter.contracts]]
+name = "The inside of learning is private"
+type = "protected"
+protected_modules = ["parallex.learning.*"]
+allowed_importers = ["parallex.learning"]
+
+[[tool.importlinter.contracts]]
+name = "The inside of comparison is private"
+type = "protected"
+protected_modules = ["parallex.comparison.*"]
+allowed_importers = ["parallex.comparison"]
+
+[[tool.importlinter.contracts]]
+name = "The inside of evals is private"
+type = "protected"
+protected_modules = ["parallex.evals.*"]
+allowed_importers = ["parallex.evals"]

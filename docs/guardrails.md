@@ -54,7 +54,7 @@ The log stays on your computer, because this repo is public. It never holds the 
 | :--- | :--- | :--- |
 | W2 checks passed | GitHub does it | GitHub |
 | W3 to W6, W11 | They need judgment | Owner |
-| W10 feature code needs an Approved RFC | There is no code yet, so a script can't tell what feature code is | Owner |
+| W10 feature code needs an Approved RFC | A script can't tell which RFC a piece of code belongs to | Owner |
 | P1 to P7 | They are about results, so they belong in the product's code and evals | Later, with the design |
 
 ## Limits

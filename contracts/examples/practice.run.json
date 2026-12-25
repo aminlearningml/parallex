@@ -1,0 +1,24 @@
+{
+  "kind": "practice",
+  "date": "2026-01-02T03:04:05+00:00",
+  "reason": {
+    "text": "A made-up example",
+    "added_later": false
+  },
+  "attributes": {
+    "word_forms": "counted",
+    "origin": {
+      "en": "native",
+      "fa": "native"
+    },
+    "words_in_the_texts": {
+      "en": 1000,
+      "fa": 1200
+    },
+    "several_words": "every word counts equally"
+  },
+  "code": "aaaaaaaaaaaa",
+  "word lists": "bbbbbbbbbbbb",
+  "result": {},
+  "seconds": 1.5
+}

@@ -8,5 +8,7 @@ services:
     volumes:
       - .:/engine # Your folder, so a change in the code works at once.
       - ../../data:/data # Texts and results. Git ignores this folder.
+      - ../../contracts:/contracts:ro # The formats of the files we share. The tests use them.
     environment:
       PARALLEX_DATA: /data
+      PARALLEX_CONTRACTS: /contracts

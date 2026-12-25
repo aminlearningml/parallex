@@ -1,0 +1,76 @@
+{
+  "format": 1,
+  "kind": "practice",
+  "result": "failed",
+  "expected": {
+    "share": 0.8,
+    "right": null
+  },
+  "right": 2,
+  "counted": 3,
+  "tests": [
+    {
+      "name": "Practice pairs: at least 80% right",
+      "result": "failed"
+    }
+  ],
+  "answers": [
+    {
+      "part": "practice",
+      "asked": "one-a",
+      "kept": null,
+      "correct": "یک-الف",
+      "place": 1,
+      "choices": 20,
+      "needed_place": 5,
+      "first": [
+        "یک-الف",
+        "یک-ب"
+      ],
+      "mark": "right",
+      "counts": true
+    },
+    {
+      "part": "practice",
+      "asked": "one-b",
+      "kept": null,
+      "correct": "یک-ب",
+      "place": 3,
+      "choices": 20,
+      "needed_place": 5,
+      "first": [
+        "یک-پ",
+        "یک-الف",
+        "یک-ب"
+      ],
+      "mark": "right",
+      "counts": true
+    },
+    {
+      "part": "practice",
+      "asked": "one-c",
+      "kept": null,
+      "correct": "یک-پ",
+      "place": 9,
+      "choices": 20,
+      "needed_place": 5,
+      "first": null,
+      "mark": "wrong",
+      "counts": true
+    },
+    {
+      "part": "practice",
+      "asked": "one-d",
+      "kept": null,
+      "correct": "یک-ت",
+      "place": 1,
+      "choices": 20,
+      "needed_place": 5,
+      "first": [
+        "یک-ت"
+      ],
+      "mark": "not enough text",
+      "counts": false
+    }
+  ]
+}

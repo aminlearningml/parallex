@@ -1,0 +1,25 @@
+{
+  "kind": "exam",
+  "date": "2026-01-02T03:04:05+00:00",
+  "reason": {
+    "text": null,
+    "added_later": true
+  },
+  "attributes": {
+    "word_forms": "counted",
+    "origin": {
+      "en": "native",
+      "fa": "native"
+    },
+    "words_in_the_texts": {
+      "en": 1000,
+      "fa": 1200
+    },
+    "several_words": "every word counts equally"
+  },
+  "code": "aaaaaaaaaaaa",
+  "word lists": "bbbbbbbbbbbb",
+  "exam": 1,
+  "result": {},
+  "seconds": 1.5
+}

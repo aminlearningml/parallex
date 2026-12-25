@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "answers.json",
+  "description": "Every answer of a finished run, as the Engine marked it. The dashboard shows it and never marks again.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "kind",
+    "result",
+    "expected",
+    "right",
+    "counted",
+    "tests",
+    "answers"
+  ],
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "kind": {
+      "enum": [
+        "practice",
+        "real",
+        "exam"
+      ]
+    },
+    "result": {
+      "enum": [
+        "passed",
+        "failed",
+        "not finished"
+      ],
+      "description": "'not finished': there was not enough text to decide."
+    },
+    "expected": {
+      "type": "object",
+      "required": [
+        "share",
+        "right"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "right": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "For an exam: how many must be right. null: only the share matters."
+        }
+      }
+    },
+    "right": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "counted": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many answers count. 'right' is a part of these."
+    },
+    "tests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "result"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "result": {
+            "enum": [
+              "passed",
+              "failed",
+              "not finished",
+              "can't tell"
+            ]
+          }
+        }
+      }
+    },
+    "answers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "part",
+          "asked",
+          "kept",
+          "correct",
+          "place",
+          "choices",
+          "needed_place",
+          "first",
+          "mark",
+          "counts"
+        ],
+        "properties": {
+          "part": {
+            "enum": [
+              "practice",
+              "everyday",
+              "easy",
+              "not used",
+              "several words"
+            ]
+          },
+          "asked": {
+            "type": "string",
+            "description": "The word we started from."
+          },
+          "kept": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only for ideas with several words: the translation that we did not hide."
+          },
+          "correct": {
+            "type": "string",
+            "description": "The word the Engine had to find."
+          },
+          "place": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Where the correct word came. 1 is best."
+          },
+          "choices": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "How many words it could choose from. null: not saved."
+          },
+          "needed_place": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The answer is right at this place or better."
+          },
+          "first": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5,
+            "description": "The words that came first, best first. For ideas with several words: at most 3 words that came before the correct one. null: not saved."
+          },
+          "mark": {
+            "enum": [
+              "right",
+              "wrong",
+              "not enough text"
+            ]
+          },
+          "counts": {
+            "type": "boolean",
+            "description": "Is it part of 'counted'?"
+          }
+        }
+      }
+    }
+  }
+}

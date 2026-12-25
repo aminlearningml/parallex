@@ -32,6 +32,10 @@ from parallex.comparison.profiles import (
 )
 from parallex.comparison.scores import read
 
+# The name of how we compare ideas with several words. The dashboard shows it for each run, so
+# change it when you change how `misfit` works.
+METHOD = "every word counts equally"
+
 OTHER = {"en": "fa", "fa": "en"}
 SIZE = 9.0  # The size every word gets before we compare: about the usual size of our words.
 STILL_THERE = 0.95  # A gap is not luck when we still see it in 95 of 100 draws (RFC-004).

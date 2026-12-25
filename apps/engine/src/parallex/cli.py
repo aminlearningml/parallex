@@ -14,7 +14,7 @@ from importlib.metadata import version
 from math import isnan
 from pathlib import Path
 
-from parallex.comparison import Idea, Ideas, compare, write_gaps
+from parallex.comparison import METHOD, Idea, Ideas, compare, write_gaps
 from parallex.corpus import (
     Sign,
     Source,
@@ -29,14 +29,19 @@ from parallex.corpus import (
 from parallex.evals import (
     ALSO_REPORTED,
     SELF_MATCH,
+    exam_answers,
     find_known_reasons,
     judge_big_gaps,
     judge_made_up_words,
     mark,
     mark_exam,
     mark_real,
+    old_answers,
     ordinary,
     pick_known_reasons,
+    practice_answers,
+    read_first,
+    real_answers,
     refuse_findings,
     refuse_real_run,
     refuse_second_look,
@@ -85,6 +90,9 @@ def main(arguments: list[str] | None = None) -> None:
     run.add_argument("--again", metavar="WHY", help="open the exam again, and write down why")
     exam = steps.add_parser("exam", help="open the exam for ideas with several words, once")
     exam.add_argument("--again", metavar="WHY", help="open it again, and write down why")
+    for step in (run, exam):
+        step.add_argument("--reason", metavar="WHY", help="one sentence: what is this run for?")
+    steps.add_parser("history", help="prepare old runs for the dashboard")
     proof = steps.add_parser("proof", help="real sentences to read, for the big gaps of an idea")
     proof.add_argument("idea", nargs="?", help="without it: 10 gaps with a reason we know")
     reason = steps.add_parser("reason", help="save the reason you see, and get new sentences")
@@ -115,6 +123,8 @@ def main(arguments: list[str] | None = None) -> None:
         run_test(options)
     elif options.step == "exam":
         run_exam(options)
+    elif options.step == "history":
+        run_history(options)
     elif options.step == "proof":
         run_proof(options)
     elif options.step == "reason":
@@ -237,10 +247,11 @@ def read_forms(options: argparse.Namespace) -> dict[str, dict[str, str]]:
 
 def run_test(options: argparse.Namespace) -> None:
     """Scores the words, marks the answers, and writes down what the run depended on."""
+    reason = need_reason(options)
     started = time.monotonic()
     links = options.data / "links"
     choices = read_words(options, "choices", "fa")
-    record, folder = start_record(options, "real" if options.real else "practice")
+    record, folder = start_record(options, "real" if options.real else "practice", reason)
     origins = {language: report["origin"] for language, report in record["texts"].items()}
     scores, sheet = folder / "scores.parquet", folder / "answer-sheet.md"
 
@@ -263,6 +274,7 @@ def run_test(options: argparse.Namespace) -> None:
         compare(links, [mom], [*choices, maman], record["seed"], also_scores)
         result = mark_real(scores, also_scores, everyday, easy)
         write_real_sheet(result, record["texts"], number, options.again, sheet)
+        answers = real_answers(result, *read_first(scores))
     else:
         pairs = read_pairs(options, "practice")
         compare(links, [en for en, _ in pairs], choices, record["seed"], scores)
@@ -282,16 +294,19 @@ def run_test(options: argparse.Namespace) -> None:
         more = [*table_of_big_gaps(big), "", *table_of_made_up_words(made_up)]
         write_answer_sheet(result, origins, sheet, more=more)
         record |= {"made-up words": made_up, "big gaps found": big}
+        answers = practice_answers(result, *read_first(scores))
 
+    write_json(folder / "answers.json", answers)
     finish_record(folder, record, result, started)
     print(f"The answer sheet: {sheet}")
 
 
 def run_exam(options: argparse.Namespace) -> None:
     """The exam for ideas with several words (RFC-003): does each word earn its place?"""
+    reason = need_reason(options)
     started = time.monotonic()
     links = options.data / "links"
-    record, folder = start_record(options, "exam")
+    record, folder = start_record(options, "exam", reason)
     listed = read_ideas(options)
     refuse_findings({name: use for name, (use, _) in listed.items()})
     asked = {name: idea for name, (use, idea) in listed.items() if use == "exam"}
@@ -324,8 +339,40 @@ def run_exam(options: argparse.Namespace) -> None:
     write_gaps(ideas, asked, SELF_MATCH, big["size"], big["draws"], folder / "gaps.parquet")
     sheet = folder / "answer-sheet.md"
     write_exam_sheet(result, record["texts"], number, why_again, sheet)
+    write_json(folder / "answers.json", exam_answers(result))
     finish_record(folder, record, result, started)
     print(f"The answer sheet: {sheet}")
+
+
+def need_reason(options: argparse.Namespace) -> str:
+    """Nobody can look up later why a run was made, so we ask before it starts (ADR-004)."""
+    if reason := (options.reason or "").strip():
+        return reason
+    raise SystemExit(
+        f'What is this run for? Say it in one sentence: parallex {options.step} --reason "..."'
+    )
+
+
+def run_history(options: argparse.Namespace) -> None:
+    """Makes the files of the dashboard for runs from before RFC-007. It marks nothing again.
+
+    What the runs did not save can be added by hand, in data/history.json:
+    {"<folder of the run>": {"reason": "...", "attributes": {"several_words": "..."}}}
+    """
+    file = options.data / "history.json"
+    notes = json.loads(file.read_text(encoding="utf-8")) if file.exists() else {}
+    for path in sorted((options.data / "runs").glob("*/run.json")):
+        folder, record = path.parent, json.loads(path.read_text(encoding="utf-8"))
+        if (folder / "answers.json").exists() or record["result"] is None:
+            continue
+        sheet = (folder / "answer-sheet.md").read_text(encoding="utf-8")
+        answers = old_answers(record, sheet, folder / "scores.parquet")
+        note = notes.get(folder.name, {})
+        record["reason"] = {"text": note.get("reason"), "added_later": True}
+        record["attributes"] = attributes_of(record["texts"], None) | note.get("attributes", {})
+        write_record(folder, record)
+        write_json(folder / "answers.json", answers)  # Last: with this file, the run is ready.
+        print(f"{folder.name}: {answers['right']} of {answers['counted']} right")
 
 
 def run_proof(options: argparse.Namespace) -> None:
@@ -746,21 +793,39 @@ def save_sentences(options: argparse.Namespace, gaps: list[Gap], folder: Path) -
         )
 
 
-def start_record(options: argparse.Namespace, kind: str) -> tuple[dict, Path]:
+def start_record(
+    options: argparse.Namespace, kind: str, reason: str | None = None
+) -> tuple[dict, Path]:
     """What a run depends on, and the folder where its results go."""
     now = datetime.now(UTC)
     links = options.data / "links"
     settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
+    texts = {language: read_report(links / language) for language in ("en", "fa")}
     record = {
         "kind": kind,
         "date": now.isoformat(timespec="seconds"),
-        "texts": {language: read_report(links / language) for language in ("en", "fa")},
+        "reason": {"text": reason, "added_later": False},
+        "attributes": attributes_of(texts, METHOD),
+        "texts": texts,
         "code": fingerprint(Path(__file__).parent, "*.py"),
         "word lists": fingerprint(options.word_lists, "*.csv"),
         "seed": settings["seed"],
         "big gaps": settings["big_gaps"],
     }
     return record, options.data / "runs" / f"{now:%Y-%m-%d-%H%M%S}-{kind}"
+
+
+def attributes_of(texts: dict, method: str | None) -> dict:
+    """What can differ between two runs, in words for the dashboard. None means: we don't know."""
+    forms = sum(report.get("other forms we count", 0) for report in texts.values())
+    return {
+        "word_forms": "counted" if forms else "not counted",
+        "origin": {language: report["origin"] for language, report in texts.items()},
+        "words_in_the_texts": {
+            language: report.get("words in the texts") for language, report in texts.items()
+        },
+        "several_words": method,
+    }
 
 
 def finish_record(folder: Path, record: dict, result: dict, started: float) -> None:
@@ -778,8 +843,14 @@ def finish_record(folder: Path, record: dict, result: dict, started: float) -> N
 
 
 def write_record(folder: Path, record: dict) -> None:
-    text = json.dumps(record, indent=2, ensure_ascii=False)
-    (folder / "run.json").write_text(text, encoding="utf-8")
+    write_json(folder / "run.json", record)
+
+
+def write_json(file: Path, content: dict) -> None:
+    """Writes a whole file or nothing, so the dashboard never reads half of one."""
+    half = file.with_suffix(".half")
+    half.write_text(json.dumps(content, indent=2, ensure_ascii=False), encoding="utf-8")
+    half.replace(file)
 
 
 def read_records(runs: Path) -> list[dict]:

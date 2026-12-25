@@ -183,7 +183,7 @@ def engine(tmp_path: Path):
     places = ["--settings", settings, "--data", tmp_path, "--word-lists", lists]
 
     def run(*words: str) -> None:
-        cli.main([*map(str, places), *words])
+        cli.main([*map(str, places), *words, "--reason", "a test"])
 
     options = cli.argparse.Namespace(settings=settings, data=tmp_path, word_lists=lists)
     run.practice = lambda: pass_the_practice(options)

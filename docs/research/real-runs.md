@@ -118,11 +118,12 @@ The first two have a clear cause, but we have not proven it by fixing them. **If
 - **These words are used up.** We have seen their answers, so they can't show that a fix works. That needs new words.
 
 ### What We Think Happened
-**The way we marked the swaps likes words with many strong links.** It only asks "what is still missing?", and never "what does this word have too much of?". A word such as درخت (tree) is strongly linked to many bridge words, so it fills many gaps by luck. In the rows marked WRONG, half of the words that came first have stronger links than 85% of the words on their list.
+**The way we marked the swaps likes words with strong links.** Some words, such as درخت (tree), are strongly linked to many bridge words. Others, such as *plan*, stand near everything, so all their links are weak. We only asked "what is still missing?". A strong word fills many gaps by luck, and a weak word fills few, even when it is the right one.
+- In the rows marked WRONG, half of the words that came first have stronger links than 85% of the words on their list.
+- *Plan* has weaker links than every other English word on our lists, and وضعیت than 94% of the Persian ones.
+- With practice words we see the same: weak words lose their place more often. When we compare one word with one word, as in run 1, weak words do almost as well as the others. So a weak word is not a bad word. Our marking was unfair to it.
 
-**Words with a general meaning have weak links.** *Plan* has weaker links than every other English word on our lists, and وضعیت than 94% of the Persian ones. Our bridge words are mostly things you can touch, such as food and family. Such words say little about a *plan*.
-
-We found these reasons **after** we saw the answers. So they are ideas to test with practice words and a new exam, not proven causes. The rule itself, "missing only if every word lacks it", also asks only what is missing. So we must check if it has the same weak spot.
+We found this **after** we saw the answers, so it is not a proven cause. The rule itself, "missing only if every word lacks it", has the same weak spot: a language whose words have stronger links seems to have more of everything. A fix needs a new design, and a new exam.
 
 **Settings:** seed 20261225, code `1567e644c1b2`, word lists `93fb7e4c5813`. The corpus versions are the same as in run 1.
 

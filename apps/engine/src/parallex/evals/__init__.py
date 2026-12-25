@@ -3,6 +3,7 @@
 It stands outside, and uses the other parts only through their front door.
 """
 
+from parallex.evals.big_gaps import judge_big_gaps, table_of_big_gaps, try_big_gaps
 from parallex.evals.exam import mark_exam, refuse_findings, refuse_seen_words, write_exam_sheet
 from parallex.evals.made_up import (
     judge_made_up_words,
@@ -21,6 +22,7 @@ from parallex.evals.real import (
 __all__ = [
     "SELF_MATCH",
     "ALSO_REPORTED",
+    "judge_big_gaps",
     "judge_made_up_words",
     "mark",
     "mark_exam",
@@ -30,7 +32,9 @@ __all__ = [
     "refuse_second_look",
     "refuse_seen_words",
     "refuse_without_practice",
+    "table_of_big_gaps",
     "table_of_made_up_words",
+    "try_big_gaps",
     "try_made_up_words",
     "write_answer_sheet",
     "write_exam_sheet",

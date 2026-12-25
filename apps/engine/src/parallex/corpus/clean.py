@@ -4,6 +4,8 @@ This version is only for counting. We always keep the original text next to it.
 """
 
 import re
+from collections.abc import Iterable
+from functools import cache
 
 # Letters that look the same to a reader, but not to a computer.
 ONE_FORM = str.maketrans(
@@ -35,3 +37,37 @@ def clean(text: str, language: str) -> str:
     else:
         text = text.lower()
     return " ".join(WORD[language].findall(text[:LONGEST]))
+
+
+def find_words(
+    text: str, language: str, left_out: Iterable[tuple[int, int]] = ()
+) -> list[tuple[str, int, int]]:
+    """The same words as `clean`, each with the place in the original where it starts and ends.
+
+    `left_out` are the passages that we don't count, such as Arabic in a Persian text.
+    """
+    letters, places = [], []
+
+    def add(start: int, end: int) -> None:
+        for place in range(start, end):
+            # One letter can become nothing (the half-space), or two (a Turkish İ in small letters).
+            for letter in one_form(text[place], language):
+                letters.append(letter)
+                places.append(place)
+
+    after = 0
+    for start, end in left_out:
+        add(after, start)
+        letters.append("\n")  # As in `leave_out`: words on both sides stay apart.
+        places.append(start)
+        after = end
+    add(after, len(text))
+    words = WORD[language].finditer("".join(letters[:LONGEST]))
+    return [(word[0], places[word.start()], places[word.end() - 1] + 1) for word in words]
+
+
+@cache  # A language has few letters, and they come back all the time.
+def one_form(letter: str, language: str) -> str:
+    if language == "fa":
+        return VOWEL_SIGNS.sub("", letter.translate(ONE_FORM))
+    return letter.lower()

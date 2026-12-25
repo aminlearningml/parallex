@@ -111,7 +111,7 @@ Trial on 2026-12-25, on the same texts as the second exam. We took all 263 big g
 
 | Question | Answer |
 | :--- | :--- |
-| Can we find the place in the original text again? | Yes, in all 38,029 Persian texts and all but 21 of 29,173 English ones. We skip those 21 |
+| Can we find the place in the original text again? | Yes, in all 38,029 Persian texts and all but 21 of 29,173 English ones. Step 1 fixed those 21, so now the Engine stops if it can't find a place |
 | Are the two words in the same sentence? | In 95% of Persian and 93% of English cases. We skip the others |
 | Are there many copies? | No, fewer than 1 in 100 |
 | Do we have enough websites? | 74 of the 263 gaps have fewer than 23. Some big gaps stand on only 3 websites |
@@ -169,7 +169,7 @@ The pages, the reasons and the sentences stay in `data/`, never in Git. No new p
 ## Step-by-Step Build Plan
 Each step is one pull request, with its tests.
 
-1. **Find and pick:** the new part `evidence`, with the check against the corpus.
+1. **Find and pick:** the new part `evidence`, with the check against the corpus. *Built on 2026-12-25.*
 2. **The pages:** `parallex proof`, first for the 10 known reasons. **We stop here and read them together.**
 3. **The rest of the path:** save the reason, show the second 10, and count again with a forgotten word.
 

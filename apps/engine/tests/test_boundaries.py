@@ -46,7 +46,7 @@ def test_using_the_front_door_is_allowed(copy: Path):
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-@pytest.mark.parametrize("part", ["corpus", "learning", "comparison"])
+@pytest.mark.parametrize("part", ["corpus", "learning", "comparison", "evidence"])
 def test_reaching_inside_another_part_fails(copy: Path, part: str):
     (copy / f"src/parallex/{part}/secret.py").write_text("")
     (copy / "src/parallex/evals/peek.py").write_text(f"import parallex.{part}.secret\n")

@@ -133,6 +133,6 @@ Each step is one pull request, with its tests.
 
 1. **The exam words:** Claude suggests, the Owner chooses and checks.
 2. **The rule** in `comparison`, with the made-up words in the practice run. **We stop here and look at it together.**
-3. **The exam.**
+3. **The exam.** Only now the Engine counts the words in `ideas.csv` and writes `gaps.parquet`.
 
 Then two more designs before the first hard idea: how big a gap counts, and proof sentences. Fear and luck can go first. Phrases open the door for the other three.

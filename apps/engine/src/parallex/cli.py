@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
 
-from parallex.comparison import compare
+from parallex.comparison import Ideas, compare
 from parallex.corpus import (
     Sign,
     Source,
@@ -24,11 +24,14 @@ from parallex.corpus import (
 )
 from parallex.evals import (
     ALSO_REPORTED,
+    judge_made_up_words,
     mark,
     mark_real,
     refuse_real_run,
     refuse_second_look,
     refuse_without_practice,
+    table_of_made_up_words,
+    try_made_up_words,
     write_answer_sheet,
     write_real_sheet,
 )
@@ -199,7 +202,15 @@ def run_test(options: argparse.Namespace) -> None:
         pairs = read_pairs(options, "practice")
         compare(links, [en for en, _ in pairs], choices, settings["seed"], scores)
         result = mark(scores, pairs)
-        write_answer_sheet(result, origins, sheet)
+        known = [
+            (answer["en"], answer["fa"])
+            for answer in result["answers"]
+            if answer["clear"] and answer["right"]
+        ]
+        made_up = try_made_up_words(Ideas(links, settings["seed"]), known, settings["seed"])
+        result["tests"] |= judge_made_up_words(made_up)
+        write_answer_sheet(result, origins, sheet, more=table_of_made_up_words(made_up))
+        record["made-up words"] = made_up
 
     record |= {
         "result": {name: value for name, value in result.items() if name != "answers"},

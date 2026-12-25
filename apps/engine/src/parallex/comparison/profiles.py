@@ -5,7 +5,7 @@ near every word, so it says little. «برنج» is rare, so seeing it near «ن
 """
 
 import zlib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import duckdb
@@ -22,6 +22,10 @@ class Links:
     site: np.ndarray  # One row per link: the website (a number from 0),
     anchor: np.ndarray  # the anchor,
     share: np.ndarray  # and in what share of the uses the anchor was near.
+    # To count two words together, we must know which websites they share, and how often each
+    # website uses them. One row per website.
+    websites: np.ndarray = field(default_factory=lambda: np.array([], int))
+    uses: np.ndarray = field(default_factory=lambda: np.array([], int))
 
 
 @dataclass(frozen=True)
@@ -38,9 +42,13 @@ def read_language(folder: Path, words_in_texts: int, window: int) -> Language:
             {"file": str(folder / "anchor_uses.parquet")},
         ).fetchall()
         sites = db.execute(
-            "SELECT word, count(*) FROM read_parquet($file) GROUP BY word ORDER BY word",
+            """
+            SELECT word, dense_rank() OVER (ORDER BY site) AS website, uses
+            FROM read_parquet($file)
+            ORDER BY word, site
+            """,
             {"file": str(folder / "uses.parquet")},
-        ).fetchall()
+        ).fetchnumpy()
         links = db.execute(
             """
             SELECT word, uses.place AS site, anchor_id AS anchor, share
@@ -55,16 +63,28 @@ def read_language(folder: Path, words_in_texts: int, window: int) -> Language:
         ).fetchnumpy()
 
     words = {}
-    for word, count in sites:
-        rows = slice(
-            np.searchsorted(links["word"], word, side="left"),
-            np.searchsorted(links["word"], word, side="right"),
+    for word in np.unique(sites["word"]):
+        rows, places = rows_of(word, links["word"]), rows_of(word, sites["word"])
+        words[str(word)] = Links(
+            places.stop - places.start,
+            links["site"][rows],
+            links["anchor"][rows],
+            links["share"][rows],
+            sites["website"][places],
+            sites["uses"][places],
         )
-        words[word] = Links(count, links["site"][rows], links["anchor"][rows], links["share"][rows])
 
     places = 2 * window  # 5 words before and 5 words after are 10 places to see an anchor.
     by_chance = np.array([uses for _, uses in anchors]) / words_in_texts * places
     return Language(words, [word for word, _ in anchors], by_chance)
+
+
+def rows_of(word: str, column: np.ndarray) -> slice:
+    """Where a word stands in a sorted column."""
+    return slice(
+        int(np.searchsorted(column, word, side="left")),
+        int(np.searchsorted(column, word, side="right")),
+    )
 
 
 def make_profile(links: Links, by_chance: np.ndarray, sites: np.ndarray | None = None):

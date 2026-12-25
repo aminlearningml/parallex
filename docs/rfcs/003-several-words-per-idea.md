@@ -124,6 +124,9 @@ No new packages, no AI model, no cost.
 - None of these words was in a test before. The everyday and easy words can't be used, because we have seen their answers.
 - The Owner chooses and checks them before any score exists.
 - **Why 14:** if a word is right 80% of the time, as in the trial, we pass about 91% of the time. A tool that is right half the time passes about 6% of the time. This counts every word as a separate try.
+- **How we swap:** for *orange* we keep پرتقال, and try نارنجی and every other Persian word next to it. The right word must leave less missing than nearly all the others. "Less missing" is the average gap for that pair of words.
+- **When one word of an idea is unclear, the whole idea doesn't count.** We can't tell what an unclear word lacks. *Added on 2026-12-25, before any score.*
+- **We count exam words only in the spelling we read.** So *state*, but not *stated*, which means "said". Other English words also count their other forms. *Added on 2026-12-25, before any score.*
 - We take the first 20 clear words, in the order of the list. With fewer than 20 the result is "not finished". So the last idea on the list is a spare.
 
 **What a pass doesn't show:** that the list of a hard idea is complete, or that a difference is true. It says nothing about how people think.
@@ -133,6 +136,6 @@ Each step is one pull request, with its tests.
 
 1. **The exam words:** Claude suggests, the Owner chooses and checks.
 2. **The rule** in `comparison`, with the made-up words in the practice run. **We stop here and look at it together.**
-3. **The exam.** Only now the Engine counts the words in `ideas.csv` and writes `gaps.parquet`.
+3. **The exam.** Only now the Engine counts the words in `ideas.csv` and writes `gaps.parquet`. The command is `parallex exam`. Like the first real run, it opens once, after a passed practice run.
 
 Then two more designs before the first hard idea: how big a gap counts, and proof sentences. Fear and luck can go first. Phrases open the door for the other three.

@@ -10,7 +10,7 @@ The Engine reads these files. GitHub shows each one as a table.
 | [everyday.csv](everyday.csv) | 59 | The main test. **For the real run only** |
 | [easy.csv](easy.csv) | 5 | The easy ideas, for the quick look. **For the real run only** |
 | [ideas.csv](ideas.csv) | 33 | Ideas with several words in a language (RFC-003). Now only the words of the next exam, so **for that exam only**. Why these: [exam words](../../../docs/research/exam-words.md) |
-| [forms.csv](forms.csv) | 181 | Other forms that count as an English word on the lists: *years* counts as *year* |
+| [forms.csv](forms.csv) | 181 | Other forms that count as an English word on the lists: *years* counts as *year*. The exam words in `ideas.csv` have none: we count them only in the spelling we read |
 | [translation-signs.csv](translation-signs.csv) | 9 | Signs that a text is translated, such as «مترجم:». Each has a real example, and a sentence that looks like it but isn't one. `teaches` says if the learned score may learn from it |
 | [foreign-publishers.csv](foreign-publishers.csv) | 24 | Foreign publishers that write in many languages, such as Euronews. Their texts are never `native`. `home` is where they work from |
 | [left-out-topics.csv](left-out-topics.csv) | 186 | Words that show that a text is about health, or is a porn page, in both languages. Such texts are left out. No word that we study or use as a bridge is on this list |

@@ -7,6 +7,8 @@ We read 20 random uses of each word, each from a different website, in texts tha
 - A word that does **one** job must have that meaning in at least 15 of 20.
 - A word that does **two** jobs must show each job at least 3 times.
 
+We read each word in exactly this spelling, so the Engine counts only this spelling. For example, *states* and *stated* don't count as *state*.
+
 ## The Words
 The number is how many of the 20 uses had that meaning. The last idea is a spare.
 

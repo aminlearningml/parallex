@@ -38,8 +38,14 @@ We tested the main tools. Numbers and limits: [stack trial](../research/stack-tr
 | **A. One program, separate modules** | Easy to run, test and change. The boundaries are still real | Needs a test that guards the boundaries | Easy: a module can become a service |
 | **B. Several services** | Each part can grow alone | Network errors, more deployments and more cost, with no need for it yet | Hard |
 
+### Where the code lives
+| Option | Pros | Cons / Risks | Reversibility |
+| :--- | :--- | :--- | :--- |
+| **A. One repo for everything (monorepo)** | One pull request can change the Engine and the dashboard together. One set of rules and checks. Everything is easy to find | The checks must handle Python and TypeScript, and get slower as the repo grows | Medium: a folder can move to its own repo |
+| **B. One repo for each part** | Each part has its own rules and its own speed. Good when different teams own the parts | A change to the result files needs several pull requests, in the right order. The rules and checks are copied and drift apart | Medium |
+
 ## Decision
-**Python, DuckDB now with Postgres in Phase 2 (option C), and one program with separate modules.**
+**Python, DuckDB now with Postgres in Phase 2 (option C), one program with separate modules, and one repo for everything.**
 
 | Part | Choice |
 | :--- | :--- |
@@ -51,6 +57,7 @@ We tested the main tools. Numbers and limits: [stack trial](../research/stack-tr
 | Packages and tests | uv, pytest, Ruff |
 | Runs in | One Docker container, the same on the Owner's computer and on GitHub |
 | Dashboard and other parts people use | TypeScript, reading the result files. The framework is chosen later |
+| Code | One repo, this one |
 
 With these rules:
 
@@ -63,6 +70,25 @@ With these rules:
 **Why:** Python has the Persian tools. Files and one program are the smallest setup that does the job, and each can be replaced alone.
 
 **Why two databases:** they do opposite jobs. The Engine reads millions of rows to make one count, and DuckDB is made for that. An MCP server answers many small questions, such as "give me five proof sentences for this idea, with their license". Postgres is made for that. The Engine fills Postgres from a finished Snapshot, so Postgres can always be built again.
+
+## How the Repo Is Organized
+**Monolith** is about how a program runs. **Monorepo** is about where the code lives. The Engine is one program (a modular monolith). The dashboard and the MCP server are separate programs in the same repo.
+
+```text
+apps/engine/       Python. The first code goes here
+apps/dashboard/    TypeScript, later
+apps/mcp-server/   Phase 2
+contracts/         The format of the Snapshot files
+docs/              Decisions, designs and rules
+```
+
+We make a folder when its first code arrives, not before.
+
+1. **Each part stands alone.** It has its own packages, lock file, tests and container.
+2. **Parts share only the Snapshot format,** never each other's code. The format is written down once in `contracts/`, and both sides are tested against it. So a change that breaks the dashboard fails in the same pull request.
+3. **Only the part that changed is tested,** and a change in `contracts/` tests every part. We skip single jobs, not whole workflows, because GitHub [keeps a skipped workflow "Pending"](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks) and that blocks the merge. One last job always runs, and it fails if any other job failed. That is the check GitHub requires.
+4. **Each part is released on its own,** by hand (W7).
+5. **No monorepo tool yet,** such as Nx, Turborepo or Bazel. We add one when the checks are too slow without it.
 
 ## What We Leave Out, and When It Comes Back
 | Not now | We add it when |
@@ -94,7 +120,7 @@ These are estimates from our trial.
 - **Good:** nothing to keep running, and nothing to pay, while we find out if the method works.
 - **Good:** Snapshots are plain files, so they are easy to keep, compare and publish.
 - **Costs / risks accepted:**
-  - Two languages in one repo, once the dashboard starts.
+  - Two languages in one repo, once the dashboard starts. The checks need more care than in a repo with one language.
   - Two databases from Phase 2. The Snapshot files stay the only source of truth, so they can't disagree for long.
   - Compound verbs will not be perfect. In the trial, the rule for دل گرفتن was wrong as often as it was right.
   - One program on one machine has a limit. We are far from it.

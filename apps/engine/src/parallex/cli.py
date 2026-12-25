@@ -225,9 +225,14 @@ def run_learning(options: argparse.Namespace) -> None:
 
 
 def read_forms(options: argparse.Namespace) -> dict[str, dict[str, str]]:
-    # Persian has no forms yet: Hazm did not make the practice run better (RFC-001, step 6).
+    # Only the hard ideas have Persian forms. For the other words, Hazm did not make the practice
+    # run better (RFC-001, step 6).
     forms, words = (read_words(options, "forms", column) for column in ("form", "en"))
-    return {"fa": {}, "en": dict(zip(forms, words, strict=True))}
+    found = {"fa": {}, "en": dict(zip(forms, words, strict=True))}
+    with open(options.word_lists / "idea-forms.csv", encoding="utf-8", newline="") as file:
+        for row in csv.DictReader(file):
+            found[row["language"]][row["form"]] = row["word"]
+    return found
 
 
 def run_test(options: argparse.Namespace) -> None:
@@ -695,7 +700,7 @@ def how_we_counted(options: argparse.Namespace) -> dict[str, dict]:
     """What `pick_sentences` must know to find the same words as `learning`."""
     return {
         "en": {"forms": read_forms(options)["en"]},
-        "fa": {"find_foreign": read_arabic_finder(options)},
+        "fa": {"forms": read_forms(options)["fa"], "find_foreign": read_arabic_finder(options)},
     }
 
 

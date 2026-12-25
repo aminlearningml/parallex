@@ -228,6 +228,7 @@ def engine(corpus, tmp_path: Path, monkeypatch):
     )
     (lists / "anchors.csv").write_text("en,fa\nfire,آتش\nwater,آب\nsky,آسمان\n")
     (lists / "forms.csv").write_text("en,form\n")
+    (lists / "idea-forms.csv").write_text("language,word,form\n")
     (lists / "arabic-or-persian.csv").write_text("language,word\n")
     (tmp_path / "settings.toml").write_text(SETTINGS)
     monkeypatch.setattr(cli, "Ideas", MadeUpIdeas)

@@ -80,11 +80,35 @@ def test_a_form_belongs_to_one_word_on_our_lists():
     assert {"en": "color", "form": "colours"} in forms  # British spelling
 
 
+def exam_words() -> list[dict[str, str]]:
+    return [row for row in read("ideas") if row["use"] != "finding"]
+
+
+def test_the_hard_ideas_that_are_open():
+    fear = [row["word"] for row in read("ideas") if row["use"] == "finding"]
+
+    assert fear == ["fear", "scared", "ترس", "وحشت", "هراس"]
+
+
+def test_a_form_of_an_idea_belongs_to_one_word():
+    ideas = {(row["language"], row["word"]) for row in read("ideas") if row["use"] == "finding"}
+    others = {value for row in read("forms") for value in row.values()}
+    for name in ["anchors", "choices", "practice", "everyday", "easy"]:
+        others |= {value for row in read(name) for value in row.values()}
+    rows = read("idea-forms")
+    forms = {row["form"] for row in rows}
+
+    assert {(row["language"], row["word"]) for row in rows} <= ideas
+    assert len(forms) == len(rows)
+    assert forms.isdisjoint(others | {row["word"] for row in read("ideas")})
+    assert "میترسم" in forms  # می‌ترسم, without its half-space
+    assert "ترسیم" not in forms  # It looks like "we fear", but it means "drawing".
+
+
 def test_an_exam_idea_is_one_word_with_two_jobs():
     ideas: dict[str, dict[str, list[str]]] = {}
     uses: dict[str, str] = {}
-    for row in read("ideas"):
-        assert row["use"] in ("exam", "used")  # No hard ideas before proof sentences work.
+    for row in exam_words():
         ideas.setdefault(row["idea"], {"en": [], "fa": []})[row["language"]].append(row["word"])
         uses[row["idea"]] = row["use"]
 
@@ -98,7 +122,7 @@ def test_we_have_never_seen_the_words_of_the_next_exam():
     for name in ["anchors", "choices", "practice", "everyday", "easy"]:
         for row in read(name):
             seen |= {row.get("en"), row["fa"]}
-    words = [row["word"] for row in read("ideas")]
+    words = [row["word"] for row in exam_words()]
 
     assert seen.isdisjoint(words)
     assert len(set(words)) == len(words)
@@ -106,21 +130,24 @@ def test_we_have_never_seen_the_words_of_the_next_exam():
 
 def test_an_exam_word_is_counted_in_the_spelling_we_read():
     """We read 20 uses of «state», not of «stated». Other forms can have another meaning."""
-    words = {row["word"] for row in read("ideas")}
+    words = {row["word"] for row in exam_words()}
+    forms = read("forms") + read("idea-forms")
 
-    assert words.isdisjoint(value for row in read("forms") for value in row.values())
+    assert words.isdisjoint(value for row in forms for value in row.values())
 
 
 def test_the_words_of_an_idea_are_spelled_the_way_we_count():
     letters = {"en": "[a-z]+", "fa": "[آابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهیئ]+"}
     for row in read("ideas"):
         assert re.fullmatch(letters[row["language"]], row["word"]), row
+    for row in read("idea-forms"):
+        assert re.fullmatch(letters[row["language"]], row["form"]), row
 
 
 def test_a_word_of_a_left_out_topic_is_never_a_word_we_count():
     # Otherwise we would throw away exactly the texts that show how the word is used.
     counted = set(IDEAS_EN + EASY_FA + HARD_FA)
-    for name in ["anchors", "choices", "practice", "everyday", "easy", "forms"]:
+    for name in ["anchors", "choices", "practice", "everyday", "easy", "forms", "idea-forms"]:
         for row in read(name):
             counted |= set(row.values())
     counted |= {row["word"] for row in read("ideas")}

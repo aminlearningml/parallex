@@ -16,6 +16,26 @@ import duckdb
 
 WINDOW = 5  # Words we look at on each side.
 
+# Only texts that look native (RFC-002). Without a file with origins, we take all texts.
+CHOOSE_TEXTS = """
+    CREATE TEMP VIEW chosen AS
+    SELECT
+        texts.file_row_number AS text,
+        site,
+        clean_text,
+        corpus_version,
+        license,
+        origins.origin
+    FROM read_parquet({texts}, file_row_number = true) AS texts
+    JOIN read_parquet({origins}) AS origins USING (text_id)
+    WHERE origins.origin = 'native'
+"""
+CHOOSE_ALL = """
+    CREATE TEMP VIEW chosen AS
+    SELECT file_row_number AS text, site, clean_text, corpus_version, license, origin
+    FROM read_parquet({texts}, file_row_number = true)
+"""
+
 # Only the places of the words we need. All other words are skipped here.
 # A form counts as its word: «years» is «year».
 FIND_PLACES = """
@@ -23,11 +43,11 @@ FIND_PLACES = """
     SELECT text, site, forms.word, place
     FROM (
         SELECT
-            file_row_number AS text,
+            text,
             site,
             unnest(string_split(clean_text, ' ')) AS form,
             generate_subscripts(string_split(clean_text, ' '), 1) AS place
-        FROM read_parquet($texts, file_row_number = true)
+        FROM chosen
     )
     JOIN forms USING (form)
 """
@@ -74,10 +94,12 @@ def count_neighbors(
     anchors: list[str],
     folder: Path,
     forms: dict[str, str] | None = None,
+    origins: Path | None = None,
 ) -> dict:
     """Writes three tables: links, uses and anchor_uses. An anchor's id is its place in the list.
 
     `forms` says which other forms count as a word, such as {"years": "year"}.
+    With `origins`, we only count the texts that are marked as native there.
     """
     words = set(studied) | set(anchors)
     forms = {form: word for form, word in (forms or {}).items() if word in words}
@@ -98,7 +120,8 @@ def count_neighbors(
         db.execute("CREATE TEMP TABLE forms (form VARCHAR, word VARCHAR)")
         db.executemany("INSERT INTO forms VALUES (?, ?)", sorted(forms.items()))
 
-        db.execute(FIND_PLACES, {"texts": str(texts)})
+        choose_texts(db, texts, origins)
+        db.execute(FIND_PLACES)
         db.execute(COUNT_USES)
         db.execute(COUNT_LINKS, {"window": WINDOW})
         db.execute(COUNT_ANCHORS)
@@ -118,9 +141,8 @@ def count_neighbors(
                 list_sort(list(DISTINCT corpus_version)),
                 list_sort(list(DISTINCT license)),
                 list_sort(list(DISTINCT origin))
-            FROM read_parquet($texts)
-            """,
-            {"texts": str(texts)},
+            FROM chosen
+            """
         ).fetchone()
         seen, uses = db.execute(
             "SELECT count(DISTINCT word), coalesce(sum(uses), 0) FROM uses"
@@ -139,3 +161,22 @@ def count_neighbors(
     }
     report_file.write_text(json.dumps(report, indent=2), encoding="utf-8")
     return report
+
+
+def choose_texts(db: duckdb.DuckDBPyConnection, texts: Path, origins: Path | None) -> None:
+    # A view can't take $parameters, so we write the names of the files into it.
+    names = {"texts": quote(texts), "origins": quote(origins) if origins else ""}
+    if origins is None:
+        db.execute(CHOOSE_ALL.format(**names))
+        return
+    missing = db.execute(
+        "SELECT count(*) FROM read_parquet({texts}) AS texts "
+        "ANTI JOIN read_parquet({origins}) AS origins USING (text_id)".format(**names)
+    ).fetchone()[0]
+    if missing:
+        raise ValueError(f"{origins} misses {missing} texts. Run this again: parallex origin")
+    db.execute(CHOOSE_TEXTS.format(**names))
+
+
+def quote(file: Path) -> str:
+    return "'" + str(file).replace("'", "''") + "'"

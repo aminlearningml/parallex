@@ -63,8 +63,8 @@ flowchart LR
 ```
 
 1. **Signs.** A list of patterns in a file, each with an example, so a native speaker can check it. We look only at the first and last 300 letters. That is where a page names its translator. In the middle, it is often the translator of a book that the page talks about.
-2. **The learned score.** The program learns which words and word pairs are common in texts with a sign. The name to look up is **logistic regression**. A score near 0 means "not like the translated ones".
-3. **The limit.** Only texts under a limit become `native`. We choose the limit so that most texts with a clear sign fall above it. The labeled texts are only for the exam.
+2. **The learned score.** The program learns which words and word pairs are common in texts with a sign. The name to look up is **logistic regression**. A score near 0 means "not like the translated ones". It learns only from texts that name a translator or a foreign website. News that quotes Reuters is kept out too, but it doesn't teach: the Owner pointed out that it follows the style of Persian journalism.
+3. **The limit.** Only texts under a limit become `native`. We choose it so that at most 1 in 10 of the texts with a clear sign would slip through. A text of fewer than 60 words has too little to see, so it stays `unchecked`. The labeled texts are only for the exam.
 4. **The reason stays with the text.** A small file, `origins/fa.parquet`, holds for each text its mark, the sign that was found and its score. The texts themselves don't change.
 
 The filter is part of `corpus`, because that is where a text gets its source. It is a separate step, `parallex origin`, so we can change it without downloading again.
@@ -87,7 +87,7 @@ The filter is part of `corpus`, because that is where a text gets its source. It
 ### What Can Go Wrong
 | Problem | What we do |
 | :--- | :--- |
-| Topics such as health and technology almost disappear | The report shows how much text each anchor word loses. An anchor that gets too rare says little, and we see it |
+| Topics such as health and technology almost disappear | This is real. In the first full run we kept about half of the words, but only about a quarter of the uses of words such as خون (blood) and حقیقت (truth). `anchor_uses.parquet` shows it for each anchor word. More blocks bring the amount back, but not the mix of topics |
 | The filter keeps many translated texts | The first check or the full exam fails, and we fix the filter first |
 | We fit the filter to the texts we labeled | Those texts leave the exam, and new ones take their place |
 | A finding only appears because of the filter | We run it on the kept texts and on all texts. If the answer changes, we report that |

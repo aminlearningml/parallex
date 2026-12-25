@@ -77,6 +77,7 @@ def test_a_form_belongs_to_one_word_on_our_lists():
     assert ours.isdisjoint(row["form"] for row in forms)  # Such as «children»
     assert len({row["form"] for row in forms}) == len(forms)
     assert {"en": "year", "form": "years"} in forms
+    assert {"en": "color", "form": "colours"} in forms  # British spelling
 
 
 def test_an_exam_idea_is_one_word_with_two_jobs():

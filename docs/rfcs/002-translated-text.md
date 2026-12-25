@@ -62,10 +62,10 @@ flowchart LR
   C --> L[learning]
 ```
 
-1. **Signs.** A list of patterns in a file, each with an example, so a native speaker can check it.
+1. **Signs.** A list of patterns in a file, each with an example, so a native speaker can check it. We look only at the first and last 300 letters. That is where a page names its translator. In the middle, it is often the translator of a book that the page talks about.
 2. **The learned score.** The program learns which words and word pairs are common in texts with a sign. The name to look up is **logistic regression**. A score near 0 means "not like the translated ones".
 3. **The limit.** Only texts under a limit become `native`. We choose the limit so that most texts with a clear sign fall above it. The labeled texts are only for the exam.
-4. **The reason stays with the text.** Each text keeps its mark, the sign that was found and its score.
+4. **The reason stays with the text.** A small file, `origins/fa.parquet`, holds for each text its mark, the sign that was found and its score. The texts themselves don't change.
 
 The filter is part of `corpus`, because that is where a text gets its source. It is a separate step, `parallex origin`, so we can change it without downloading again.
 

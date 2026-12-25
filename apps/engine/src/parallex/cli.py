@@ -12,7 +12,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 from parallex.comparison import compare
-from parallex.corpus import Source, build_corpus, read_blocks
+from parallex.corpus import Sign, Source, build_corpus, find_signs, read_blocks
 from parallex.evals import mark, refuse_real_run, write_answer_sheet
 from parallex.learning import count_neighbors
 
@@ -26,6 +26,7 @@ def main(arguments: list[str] | None = None) -> None:
     steps = parser.add_subparsers(title="steps", dest="step")
     corpus = steps.add_parser("corpus", help="get and clean the texts")
     corpus.add_argument("--blocks", type=int, help="read fewer blocks, for a quick try")
+    steps.add_parser("origin", help="find the texts that say they are translated")
     steps.add_parser("learning", help="count which words stand near each other")
     run = steps.add_parser("run", help="compare the words and mark the answers (a practice run)")
     run.add_argument("--real", action="store_true", help="the real test, only on checked texts")
@@ -33,6 +34,8 @@ def main(arguments: list[str] | None = None) -> None:
 
     if options.step == "corpus":
         run_corpus(options)
+    elif options.step == "origin":
+        run_origin(options)
     elif options.step == "learning":
         run_learning(options)
     elif options.step == "run":
@@ -49,6 +52,21 @@ def run_corpus(options: argparse.Namespace) -> None:
         texts = read_blocks(source, blocks, settings["seed"])
         report = build_corpus(language, source, texts, options.data / "texts")
         show(report)
+
+
+def run_origin(options: argparse.Namespace) -> None:
+    with open(options.word_lists / "translation-signs.csv", encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    for language in ("fa", "en"):
+        signs = [Sign(row["sign"], row["pattern"]) for row in rows if row["language"] == language]
+        show(find_signs(need_texts(options, language), signs, options.data / "origins"))
+
+
+def need_texts(options: argparse.Namespace, language: str) -> Path:
+    texts = options.data / "texts" / f"{language}.parquet"
+    if not texts.exists():
+        raise SystemExit(f"{texts} is not there yet. Run this first: parallex corpus")
+    return texts
 
 
 def run_learning(options: argparse.Namespace) -> None:
@@ -69,9 +87,7 @@ def run_learning(options: argparse.Namespace) -> None:
         ),
     }
     for language, words in studied.items():
-        texts = options.data / "texts" / f"{language}.parquet"
-        if not texts.exists():
-            raise SystemExit(f"{texts} is not there yet. Run this first: parallex corpus")
+        texts = need_texts(options, language)
         anchors = read_words(options, "anchors", language)
         print(language)
         folder = options.data / "links" / language

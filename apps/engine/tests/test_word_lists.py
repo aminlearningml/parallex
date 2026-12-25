@@ -85,9 +85,15 @@ def exam_words() -> list[dict[str, str]]:
 
 
 def test_the_hard_ideas_that_are_open():
-    fear = [row["word"] for row in read("ideas") if row["use"] == "finding"]
+    ideas: dict[str, list[str]] = {}
+    for row in read("ideas"):
+        if row["use"] == "finding":
+            ideas.setdefault(row["idea"], []).append(row["word"])
 
-    assert fear == ["fear", "scared", "ترس", "وحشت", "هراس"]
+    assert ideas == {
+        "fear": ["fear", "scared", "ترس", "وحشت", "هراس"],
+        "worry": ["worry", "worried", "نگرانی", "نگران"],
+    }
 
 
 def test_a_form_of_an_idea_belongs_to_one_word():

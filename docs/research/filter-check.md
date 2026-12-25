@@ -2,19 +2,21 @@
 
 The labels for the exam in [RFC-002](../rfcs/002-translated-text.md). Every new group of texts is added here.
 
-## First Check: 10 Texts, 2026-12-25
-**Passed.** Of the 8 texts that the filter keeps, 1 is translated. The limit was 1.
+## First Check, 2026-12-25
+**Failed.** Of 8 kept texts, 3 are translated. The limit was 1.
+
+The Owner, a native Persian speaker, judged them in two rounds:
 
 | | Written in Persian | Translated | Can't tell |
 | :--- | ---: | ---: | ---: |
-| 8 texts marked `native` | 7 | 1 | 0 |
-| 2 texts not kept (`unchecked`) | 0 | 0 | 2 |
+| Round 1: 8 texts marked `native` | 7 | 1 | 0 |
+| Round 1: 2 texts not kept (`unchecked`) | 0 | 0 | 2 |
+| Round 2: 2 new texts marked `native` | 0 | 2 | 0 |
 
-- **How:** the texts were picked by chance, each from another web address. Texts 7 and 10 turned out to be the same website, Euronews, so these are 9 websites. The Owner, a native Persian speaker, read them mixed, without knowing the filter's marks.
-- **What it allows:** building on, and the first real run. Its result must say "filter checked on 10 texts".
-- **What it does not allow:** publishing a finding. With 1 of 8, the real share of translated texts can be anywhere from almost zero to about half (95% interval: 0.3% to 53%).
-- **A doubt:** texts 7 and 10 come from a newsroom that publishes in many languages. A well translated text can sound native, so the labels can miss it. If one of them is translated, the check would not have passed.
-- **What we changed after it:** foreign publishers that write in many languages are now never `native`. So texts 7 and 10 are not kept any more, and the Owner will judge two new ones in their place. By the rule of RFC-002, these 10 texts can't be in the full exam.
+- **Round 1** was blind: 10 texts, mixed, without the filter's marks. It passed, with 1 of 8. But texts 7 and 10 are both from Euronews, which writes in many languages, and very good translations can sound native. So we took out all foreign publishers of that kind.
+- **Round 2** gave two new texts in place of 7 and 10. It was not blind: the Owner knew that the filter had kept them. Both are translated, so 3 of the 8 that count (1 to 6, 11 and 12).
+- **All three translated texts are about health or beauty.** The Owner says that medical and academic texts in Persian are often translated and copied between websites.
+- **What it means:** the filter was not good enough. We change it, and check it again with new texts. These 12 can't be in a later exam, because we learned from them.
 
 | # | Website | Filter | Owner |
 | ---: | :--- | :--- | :--- |
@@ -28,6 +30,8 @@ The labels for the exam in [RFC-002](../rfcs/002-translated-text.md). Every new 
 | 8 | hafezstudies.ir | `unchecked` | can't tell |
 | 9 | zoomit.ir | `unchecked` | can't tell |
 | 10 | fa.euronews.com | `native` | written in Persian |
+| 11 | dreshraghi.ir | `native` | translated |
+| 12 | behtiam.com | `native` | translated |
 
 **Source of the texts:** FineWeb2, license ODC-By 1.0, corpus version `HuggingFaceFW/fineweb-2@af9c13333eb981300149d5ca60a8e9d659b276b9`. The texts themselves are not in Git. Their ids, in the same order:
 
@@ -41,3 +45,5 @@ The labels for the exam in [RFC-002](../rfcs/002-translated-text.md). Every new 
 8. `<urn:uuid:b5c5dc07-ec90-47fb-9736-ef1f8882763f>`
 9. `<urn:uuid:473d674d-87de-46a0-ac7f-be48bbae016f>`
 10. `<urn:uuid:cfc86089-5fb2-4116-bece-3fa7720cd0aa>`
+11. `<urn:uuid:86e65f74-5a09-4e17-95a9-66f45d8266e2>`
+12. `<urn:uuid:1596dc20-36ee-4593-8be6-f1f629acf498>`

@@ -2,7 +2,7 @@
 
 import json
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -31,8 +31,18 @@ COLUMNS = pa.schema(
 )
 
 
-def build_corpus(language: str, source: Source, blocks: Iterable[list[dict]], folder: Path) -> dict:
-    """Writes <language>.parquet with the texts, and <language>.json with where they came from."""
+def build_corpus(
+    language: str,
+    source: Source,
+    blocks: Iterable[list[dict]],
+    folder: Path,
+    find_foreign: Callable[[str], list[tuple[int, int]]] = lambda text: [],
+) -> dict:
+    """Writes <language>.parquet with the texts, and <language>.json with where they came from.
+
+    `find_foreign` says which passages are in another language. They stay in `text`, but not in
+    `clean_text`, so nobody counts them.
+    """
     counts = Counter()
     sites = set()
     seen = set()
@@ -45,7 +55,8 @@ def build_corpus(language: str, source: Source, blocks: Iterable[list[dict]], fo
             for raw in block:
                 counts["texts read"] += 1
                 site = site_of(raw["url"])
-                clean_text = clean(raw["text"], language)
+                foreign = find_foreign(raw["text"])
+                clean_text = clean(leave_out(raw["text"], foreign), language)
                 start = clean_text[:200]
                 if not site:
                     counts["dropped: no address"] += 1
@@ -60,6 +71,9 @@ def build_corpus(language: str, source: Source, blocks: Iterable[list[dict]], fo
                     sites.add(site)
                     counts["texts kept"] += 1
                     counts["words"] += clean_text.count(" ") + 1
+                    if foreign:
+                        counts["texts with foreign passages"] += 1
+                        counts["foreign passages left out"] += len(foreign)
                     kept.append(
                         {
                             "text_id": raw["id"],
@@ -81,6 +95,16 @@ def build_corpus(language: str, source: Source, blocks: Iterable[list[dict]], fo
     report = {"language": language, **vars(source), **counts, "websites": len(sites)}
     (folder / f"{language}.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     return report
+
+
+def leave_out(text: str, passages: list[tuple[int, int]]) -> str:
+    """The text without these passages. Each one becomes a new line."""
+    kept = []
+    after = 0
+    for start, end in passages:
+        kept.append(text[after:start])
+        after = end
+    return "\n".join([*kept, text[after:]])
 
 
 def site_of(url: str | None) -> str:

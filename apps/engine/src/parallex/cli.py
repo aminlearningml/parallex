@@ -12,7 +12,15 @@ from importlib.metadata import version
 from pathlib import Path
 
 from parallex.comparison import compare
-from parallex.corpus import Sign, Source, build_corpus, find_signs, mark_native, read_blocks
+from parallex.corpus import (
+    Sign,
+    Source,
+    arabic_finder,
+    build_corpus,
+    find_signs,
+    mark_native,
+    read_blocks,
+)
 from parallex.evals import mark, refuse_real_run, write_answer_sheet
 from parallex.learning import count_neighbors
 
@@ -48,10 +56,19 @@ def main(arguments: list[str] | None = None) -> None:
 def run_corpus(options: argparse.Namespace) -> None:
     settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
     blocks = options.blocks or settings["blocks"]
+    # Persian pages quote Arabic, such as verses. English pages need nothing: another alphabet.
+    signs = {"arabic": set(), "persian": set()}
+    with open(options.word_lists / "arabic-or-persian.csv", encoding="utf-8", newline="") as file:
+        for row in csv.DictReader(file):
+            signs[row["language"]].add(row["word"])
+    find_arabic = arabic_finder(**signs)
+    finders = {"fa": {"find_foreign": find_arabic}}
     for language, details in settings["corpora"].items():
         source = Source(**details)
         texts = read_blocks(source, blocks, settings["seed"])
-        report = build_corpus(language, source, texts, options.data / "texts")
+        report = build_corpus(
+            language, source, texts, options.data / "texts", **finders.get(language, {})
+        )
         show(report)
 
 

@@ -127,7 +127,7 @@ Each step is one pull request, with its tests.
 
 1. **The signs:** the list, the `parallex origin` step, and the `translated` mark.
 2. **The learned score** and the `native` mark, with a first limit.
-3. **The first check:** the Owner labels 10 texts. **We stop here and look at it together.** Done: [passed, 1 of 8](../research/filter-check.md).
+3. **The first check:** the Owner labels 10 texts. **We stop here and look at it together.** The first try [failed, 3 of 8](../research/filter-check.md).
 4. **More blocks,** until the kept texts are as many as we have now. Then the practice run again.
 
 After that, the Engine is ready for the first real run. The full exam comes before we publish any finding.

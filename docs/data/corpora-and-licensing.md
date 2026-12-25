@@ -37,6 +37,10 @@ These are **not** a corpus. We never learn from them or show them as proof sente
 
 ## Persian-Specific Normalization Notes (Verify in Spike)
 - Arabic vs. Persian character variants (e.g., `ي`/`ی`, `ك`/`ک`)
+- **Arabic passages in Persian texts**, such as verses, prayers and advertisements. About 3 in 100 texts have one, and they hold about 0.2% of all words (40,000 texts, 2026-12-25). We don't count them, but the original text keeps them. Persian words that came from Arabic, such as «کتاب», stay. How: [arabic.py](../../apps/engine/src/parallex/corpus/arabic.py)
+  - A passage is a row of Arabic words with no Persian between them. At least three of them must be clearly Arabic.
+  - Known limit: a short verse is easy to miss. In a test with Arabic sentences put into Persian texts, we removed 89% of the words of long ones (13 words or more), 78% of 7 to 12 words, and 54% of 4 to 6 words
+  - Known limit: Arabic names and book titles inside Persian sentences are sometimes removed too
 - Zero-width non-joiner / half-space (`ZWNJ`, U+200C) consistency
 - Formal written vs. colloquial spoken register mismatch
 - Diacritics, digits (`۰-۹` vs `0-9`), punctuation, and compound verbs / morphology

@@ -30,7 +30,7 @@ The guess is how one native speaker feels the words. We write it down first, so 
 | :--- | :--- | :--- | :--- |
 | Love | love | عشق | For one special person you make a family with. Not for a mother |
 | | | دوست داشتن | Wider and closer to "like": a mother, or pizza |
-| Fear | fear | ترس | No guess: there is only one word |
+| Fear | fear | ترس | No guess: there is only one word. *Later we added more words: [Words for Fear](fear-words.md)* |
 | Sadness | sadness, sad | ناراحت | Casual, everyday |
 | | | غمگین | More formal and literary |
 | | | دلم گرفته | Something you might say when you are sad |

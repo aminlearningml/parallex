@@ -26,6 +26,7 @@ Read `docs/brief/one-page-brief.md` and `docs/00-roadmap.md` before proposing wo
 - Stack: `docs/adr/003-tech-stack.md`.
 - Start the Engine: `docker compose -f apps/engine/compose.yaml run --rm --build engine`
 - Get the texts (add `--blocks 8` for a quick try): the same command with `parallex corpus` at the end
+- Mark the texts that say they are translated (after the texts are there): the same command with `parallex origin` at the end
 - Count nearby words (after the texts are there): the same command with `parallex learning` at the end
 - Practice run (after the counting): the same command with `parallex run` at the end. Its numbers stay in `data/`, never in Git
 - Every check of the Engine (style, tests, boundaries): `docker compose -f apps/engine/compose.yaml run --rm --build engine ./check.sh`

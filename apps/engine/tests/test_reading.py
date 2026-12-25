@@ -22,6 +22,8 @@ test = 10
 right = 8
 bad = 3
 judges = 3
+meaning = 20
+belongs = 15
 other_language = 5
 longest = 60
 """
@@ -92,6 +94,96 @@ def test_counting_again_keeps_the_first_count(reading: Reading):
     assert [one["right"] for one in counts] == [1, 9]
 
 
+def with_clear_reason(folder: Path, *has: str) -> Reading:
+    """A reading where every gap has a clear reason."""
+    gaps = [{"has": one, "bridge": ["water", "آب"], "enough sentences": True} for one in has]
+    words = {"en": ["bread"], "fa": ["نان"]}
+    reading = Reading.start(folder / "clear", {"idea": "bread", "words": words}, gaps)
+    for number in range(1, len(has) + 1):
+        reading.write_reason(number, "wet bread")
+        reading.count(number, right=9, bad=0, read=10, limits=LIMITS)
+    return reading
+
+
+def test_other_words_need_a_clear_reason(reading: Reading):
+    reading.write_reason(1, "wet bread")
+    reading.count(1, right=7, bad=0, read=10, limits=LIMITS)
+
+    with pytest.raises(SystemExit, match="no clear reason"):
+        reading.write_other_words(1, ["لواش"])
+
+
+def test_a_word_is_checked_once_also_when_two_gaps_need_it(tmp_path: Path):
+    reading = with_clear_reason(tmp_path, "en", "en")
+
+    assert reading.write_other_words(1, ["لواش", "لواش"]) == ["لواش"]
+    assert reading.write_other_words(2, ["لواش", "نون"]) == ["نون"]
+
+
+def test_other_words_cannot_change_and_are_new(tmp_path: Path):
+    reading = with_clear_reason(tmp_path, "en")
+
+    with pytest.raises(SystemExit, match="Already a word"):
+        reading.write_other_words(1, ["نان"])
+    reading.write_other_words(1, [])
+    with pytest.raises(SystemExit, match="already has an answer: none"):
+        reading.write_other_words(1, ["لواش"])
+    with pytest.raises(SystemExit, match="count can't change"):
+        reading.count(1, right=2, bad=0, read=10, limits=LIMITS)
+
+
+@pytest.mark.parametrize(("right", "belongs"), [(15, True), (14, False)])
+def test_a_new_word_must_mean_the_idea(tmp_path: Path, right: int, belongs: bool):
+    reading = with_clear_reason(tmp_path, "en")
+    reading.write_other_words(1, ["لواش"])
+
+    assert reading.judge_word("لواش", right, of=20, needed=15) is belongs
+    assert reading.new_words("fa") == (["لواش"] if belongs else [])
+    assert reading.new_words("en") == []
+
+
+def test_we_only_count_again_when_every_word_is_checked(tmp_path: Path):
+    reading = with_clear_reason(tmp_path, "en", "en")
+    assert reading.ready_to_count() == []
+    reading.write_other_words(1, ["لواش"])
+    assert reading.ready_to_count() == []
+    reading.judge_word("لواش", 18, of=20, needed=15)
+
+    # Gap 2 has no answer about other words yet, so its new number must stay hidden.
+    assert reading.ready_to_count() == [reading.gap(1)]
+
+
+def test_after_counting_again_a_word_cannot_be_dropped(tmp_path: Path):
+    reading = with_clear_reason(tmp_path, "en")
+    reading.write_other_words(1, ["لواش"])
+    reading.judge_word("لواش", 18, of=20, needed=15)
+    reading.gap(1)["counted again"] = {"size": 0.5, "big": False}
+
+    with pytest.raises(SystemExit, match="can't change"):
+        reading.judge_word("لواش", 0, of=20, needed=15)
+
+
+@pytest.mark.parametrize(
+    ("big", "kind", "says"),
+    [
+        (True, "use", "a difference, in these texts"),
+        (True, "expression", "a name or fixed expression, so not a difference"),
+        (False, "use", "we had missed a word, so not a difference"),
+        (None, "use", "we can't tell anymore, so we claim nothing"),
+    ],
+)
+def test_what_we_may_say(tmp_path: Path, big: bool | None, kind: str, says: str):
+    reading = with_clear_reason(tmp_path, "en")
+    with pytest.raises(SystemExit, match="with another word"):
+        reading.choose_kind(1, kind)
+    reading.write_other_words(1, [])
+    with pytest.raises(SystemExit, match="check the new words"):
+        reading.choose_kind(1, kind)
+    reading.gap(1)["counted again"] = {"size": 2.5, "big": big}
+
+    assert reading.choose_kind(1, kind) == says
+
+
 class MadeUpIdeas:
     """Bread has a big gap with water (many websites) and with fire (few) in English."""
 
@@ -103,8 +195,9 @@ class MadeUpIdeas:
     def unclear(self, *_) -> list[str]:
         return []
 
-    def gaps(self, _, has: str) -> np.ndarray:
-        return np.array([2.5, 4.0, 0.0]) if has == "en" else np.zeros(3)
+    def gaps(self, idea, has: str) -> np.ndarray:
+        water = 0.5 if ["لواش"] in idea.fa else 4.0  # The word we forgot
+        return np.array([2.5, water, 0.0]) if has == "en" else np.zeros(3)
 
     def big_gaps(self, idea, has: str, size: float, draws: int) -> np.ndarray:
         return self.gaps(idea, has) >= size
@@ -116,7 +209,9 @@ def engine(corpus, tmp_path: Path, monkeypatch):
     texts = {
         "en": [(f"{n}.com", f"Bread and water {'very ' * n}cold.") for n in range(30)]
         + [("fire.com", "Bread on fire.")],
-        "fa": [("a.ir", "نان و آب.")],
+        "fa": [("a.ir", "نان و آب.")]
+        + [(f"{n}.ir", f"لواش {'خیلی ' * n}خوب است.") for n in range(25)]
+        + [("b.ir", "سنگک خوب است.")],
     }
     for language, rows in texts.items():
         files = corpus(*rows, language=language)
@@ -131,6 +226,7 @@ def engine(corpus, tmp_path: Path, monkeypatch):
         "idea,language,word,use\nbread,en,bread,used\nbread,fa,نان,used\n"
         "fear,en,fear,finding\nfear,fa,ترس,finding\n"
     )
+    (lists / "anchors.csv").write_text("en,fa\nfire,آتش\nwater,آب\nsky,آسمان\n")
     (lists / "forms.csv").write_text("en,form\n")
     (lists / "arabic-or-persian.csv").write_text("language,word\n")
     (tmp_path / "settings.toml").write_text(SETTINGS)
@@ -162,6 +258,43 @@ def test_the_whole_path(engine, tmp_path: Path):
     engine("count", "bread", "1", "--right", "8", "--bad", "0")
     gap = json.loads((folder / "reading.json").read_text("utf-8"))["gaps"][0]
     assert gap["counts"] == [{"right": 8, "bad": 0, "answer": "clear reason"}]
+
+
+def clear_reason(engine) -> None:
+    engine("proof", "bread")
+    engine("reason", "bread", "1", "wet bread")
+    engine("count", "bread", "1", "--right", "9", "--bad", "0")
+
+
+def test_a_forgotten_word_takes_the_gap_away(engine, tmp_path: Path, capsys):
+    clear_reason(engine)
+    engine("words", "bread", "1", "لَواش", "سنگک")
+    (page,) = tmp_path.glob("proof/*/word-لواش.html")
+    text = page.read_text("utf-8")
+    assert text.count('class="site"') == 20
+    assert "<mark>لواش</mark>" in text and '<mark class="bridge">' not in text
+    said = capsys.readouterr().out
+    assert "سنگک is on too few websites" in said
+    assert "the gap was" not in said  # لواش is not checked yet.
+
+    engine("meaning", "bread", "لواش", "--right", "18")
+    said = capsys.readouterr().out
+    assert "1. water: the gap was 4.0 and is 0.5: we had missed a word" in said
+    assert "bread,fa,لواش,used" in said
+
+
+def test_without_other_words_a_person_chooses_the_kind(engine, capsys):
+    clear_reason(engine)
+    engine("words", "bread", "1")
+    assert "is 4.0: not decided yet" in capsys.readouterr().out
+    engine("kind", "bread", "1", "use")
+    assert "is 4.0: a difference, in these texts" in capsys.readouterr().out
+
+
+def test_a_phrase_is_refused_for_now(engine):
+    clear_reason(engine)
+    with pytest.raises(SystemExit, match="only count single words"):
+        engine("words", "bread", "1", "نان تازه")
 
 
 def test_a_second_page_for_the_same_words_is_refused(engine):

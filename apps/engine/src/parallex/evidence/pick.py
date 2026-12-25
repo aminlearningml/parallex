@@ -24,10 +24,13 @@ WEBSITES_AT_ONCE = 50  # We read the texts of this many websites, and more only 
 
 @dataclass(frozen=True)
 class Pair:
-    """What we look for: any of the words of an idea, near one bridge word."""
+    """What we look for: any of the words of an idea, near one bridge word.
+
+    Without a bridge word, we look for every use of the words.
+    """
 
     words: tuple[str, ...]
-    bridge: str
+    bridge: str = ""
 
 
 @dataclass(frozen=True)
@@ -40,7 +43,7 @@ class Sentence:
     end: int
     word_start: int  # The place of the word in the text, and of the bridge word below
     word_end: int
-    bridge_start: int
+    bridge_start: int  # Without a bridge word, this is the word itself again.
     bridge_end: int
     text_id: str
     site: str
@@ -88,6 +91,12 @@ FIND_PAIRS = """
         AND other.place BETWEEN used.place - $window AND used.place + $window
     GROUP BY ALL
     ORDER BY pair, used.site, used.text_id, used.place, used.word
+"""
+FIND_USES = """
+    SELECT pair, site, text_id, word, place, []
+    FROM asked JOIN places USING (word)
+    WHERE bridge = ''
+    ORDER BY pair, site, text_id, place, word
 """
 COUNT_WEBSITES = """
     SELECT pair, count(DISTINCT site) FROM asked JOIN places USING (word) GROUP BY pair
@@ -153,7 +162,7 @@ def find_websites(
 ) -> list[list[list[Use]]]:
     """For each pair its websites, and for each website its uses. All in a random order."""
     asked = [(n, word, pair.bridge) for n, pair in enumerate(pairs) for word in pair.words]
-    needed = {word for _, *both in asked for word in both}
+    needed = {word for _, *both in asked for word in both if word}
     all_forms = {form: word for form, word in forms.items() if word in needed}
     all_forms |= {word: word for word in needed}
     db.execute("CREATE TEMP TABLE asked (pair INTEGER, word VARCHAR, bridge VARCHAR)")
@@ -167,7 +176,8 @@ def find_websites(
     for number, websites in db.execute(COUNT_WEBSITES).fetchall():
         found[number].word_websites = websites
     uses: list[dict[str, list[Use]]] = [defaultdict(list) for _ in pairs]
-    for number, *use in db.execute(FIND_PAIRS, {"window": WINDOW}).fetchall():
+    near = db.execute(FIND_PAIRS, {"window": WINDOW}).fetchall()
+    for number, *use in near + db.execute(FIND_USES).fetchall():
         uses[number][use[0]].append(Use(*use))
 
     shuffled = []
@@ -231,7 +241,7 @@ def first_new(uses: list[Use], pages: dict[str, Page], seen: set[str]) -> Senten
 
 
 def sentence_of(use: Use, page: Page) -> Sentence | None:
-    """The sentence around the word, or nothing when no bridge word is in it."""
+    """The sentence around the word, or nothing when its bridge word is not in it."""
     _, word_start, word_end = page.words[use.place - 1]
     here = [
         number
@@ -242,7 +252,7 @@ def sentence_of(use: Use, page: Page) -> Sentence | None:
         return None
     number = here[0]
     start, end = page.sentences[number]
-    bridges = [page.words[place - 1] for place in use.bridges]
+    bridges = [page.words[place - 1] for place in use.bridges or [use.place]]
     inside = [(first, last) for _, first, last in bridges if start <= first and last <= end]
     if not inside:
         return None

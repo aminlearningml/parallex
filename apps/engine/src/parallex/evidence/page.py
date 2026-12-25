@@ -36,9 +36,13 @@ START = """<!DOCTYPE html>
 <h1>$title</h1>
 <p>$task</p>
 <p>The sentences are picked by chance, also the bad ones.
-<mark>This</mark> is the word of the idea, and <mark class="bridge">this</mark> is the bridge word
-near it.</p>
+$marks</p>
 """
+BOTH_MARKS = (
+    '<mark>This</mark> is the word of the idea, and <mark class="bridge">this</mark> is the '
+    "bridge word near it."
+)
+ONE_MARK = "<mark>This</mark> is the word to check."
 
 
 @dataclass(frozen=True)
@@ -81,12 +85,14 @@ def write_page(
 def write_test_page(
     title: str, task: str, sentences: list[Sentence], language: str, longest: int, file: Path
 ) -> None:
-    """The new sentences, to test a reason that is already written down."""
-    save([start(title, task), show_sentences(sentences, language, longest)], file)
+    """One list of sentences, to test a reason or the meaning of a word."""
+    bridge = any(one.bridge_start != one.word_start for one in sentences)
+    save([start(title, task, bridge), show_sentences(sentences, language, longest)], file)
 
 
-def start(title: str, task: str) -> str:
-    return Template(START).substitute(title=escape(title), task=escape(task))
+def start(title: str, task: str, bridge: bool = True) -> str:
+    marks = BOTH_MARKS if bridge else ONE_MARK
+    return Template(START).substitute(title=escape(title), task=escape(task), marks=marks)
 
 
 def save(parts: list[str], file: Path) -> None:
@@ -125,6 +131,8 @@ def show(one: Sentence, longest: int) -> str:
     """The sentence with its two words marked. A long one is cut, but never between the two."""
     word = (one.word_start - one.start, one.word_end - one.start, "<mark>")
     bridge = (one.bridge_start - one.start, one.bridge_end - one.start, '<mark class="bridge">')
+    if word[:2] == bridge[:2]:  # No bridge word: we only mark the word.
+        bridge = (word[1], word[1], "")
     first, second = sorted([word, bridge])
     before, after = one.sentence[: first[0]], one.sentence[second[1] :]
     middle = one.sentence[first[0] : second[1]]
@@ -136,7 +144,9 @@ def show(one: Sentence, longest: int) -> str:
             escape(before),
             first[2] + escape(one.sentence[first[0] : first[1]]) + "</mark>",
             escape(one.sentence[first[1] : second[0]]),
-            second[2] + escape(one.sentence[second[0] : second[1]]) + "</mark>",
+            second[2] + escape(one.sentence[second[0] : second[1]]) + "</mark>"
+            if second[2]
+            else "",
             escape(after),
         ]
     )

@@ -1,6 +1,6 @@
 # RFC-005: Proof Sentences
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Related ADRs:** ADR-001, ADR-002, ADR-003
 
 > Merging this page means that the Owner approves this design.
@@ -173,6 +173,6 @@ Each step is one pull request, with its tests.
 2. **The pages:** `parallex proof`, first for the 10 known reasons. **We stop here and read them together.** *Built on 2026-12-25.*
 3. **The rest of the path,** in two pull requests:
    - Save the reason, show the second 10, and apply the rule of 8 of 10. *Built on 2026-12-25.*
-   - Count again with a forgotten word, and save what kind of reason it is.
+   - Count again with a forgotten word, and save what kind of reason it is. *Built on 2026-12-25.* For now a forgotten word must be one single word, not a phrase.
 
 Then the first hard idea: fear or luck.

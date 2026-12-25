@@ -1,0 +1,16 @@
+# From the main folder of the repo:
+#   docker compose -f apps/dashboard/compose.yaml up --build                          starts the dashboard
+#   docker compose -f apps/dashboard/compose.yaml run --rm --build dashboard ./check.sh  runs every check
+name: parallex-dashboard
+services:
+  dashboard:
+    build: .
+    ports:
+      - "127.0.0.1:4000:4000" # Only this computer can open it.
+    volumes:
+      - ../../data/runs:/data/runs:ro # The results of the Engine. The dashboard can only read them.
+      - ../../contracts:/contracts:ro # The formats of those files.
+    environment:
+      PARALLEX_DATA: /data
+      PARALLEX_CONTRACTS: /contracts
+      PARALLEX_HOST: 0.0.0.0

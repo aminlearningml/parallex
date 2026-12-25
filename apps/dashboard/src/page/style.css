@@ -1,0 +1,217 @@
+:root {
+  --ink: #16203a;
+  --quiet: #4d5a78;
+  --line: #e6ebf3;
+  --good: #1d55c4;
+  --good-soft: #b9d0f8;
+  --bad: #c8401a;
+  --bad-soft: #f0bfae;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: var(--ink);
+  background: #f5f7fa;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 32px clamp(16px, 3vw, 36px) 56px;
+  box-sizing: border-box;
+}
+h1 {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1.2;
+}
+h2 {
+  margin: 0;
+  font-size: 18px;
+}
+code {
+  background: #edf2fb;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.quiet {
+  margin: 6px 0 22px;
+  color: var(--quiet);
+}
+.card,
+.problem {
+  background: #fff;
+  border: 1px solid #d5dce8;
+  border-radius: 10px;
+  padding: 22px 24px;
+  margin: 0 0 22px;
+}
+.problem {
+  border-color: var(--bad);
+  overflow-wrap: anywhere;
+}
+.graph {
+  display: flex;
+}
+.ticks {
+  position: relative;
+  flex: 0 0 52px;
+  margin-top: 40px;
+  font-size: 14px;
+  color: var(--quiet);
+}
+.ticks span {
+  position: absolute;
+  right: 14px;
+  transform: translateY(-50%);
+}
+.scroll {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-x: auto;
+}
+.runs {
+  position: relative;
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  padding: 40px 0 0;
+  box-sizing: border-box;
+  list-style: none;
+}
+.line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin-top: 40px;
+  border-top: 1px solid var(--line);
+}
+.run {
+  flex: 1 0 64px;
+  position: relative;
+}
+.run:hover {
+  background: rgb(29 85 196 / 7%);
+}
+.column {
+  position: relative;
+}
+.under {
+  display: grid;
+  justify-items: center;
+  grid-template-rows: repeat(3, 20px);
+  padding-top: 8px;
+  font-size: 13px;
+  color: var(--quiet);
+}
+.under strong {
+  color: var(--ink);
+}
+
+.passed {
+  --color: var(--good);
+  --soft: var(--good-soft);
+}
+.failed {
+  --color: var(--bad);
+  --soft: var(--bad-soft);
+}
+.not-finished {
+  --color: var(--quiet);
+  --soft: #d5dce8;
+}
+.stem,
+.expected,
+.dot,
+.share,
+.no-result {
+  position: absolute;
+  left: 50%;
+}
+.stem {
+  width: 4px;
+  margin-left: -2px;
+  background: var(--soft);
+}
+.expected {
+  width: 28px;
+  height: 4px;
+  margin: -2px 0 0 -14px;
+  background: var(--ink);
+}
+/* The dot is on the line, so the line must be wider to be seen. */
+.expected.wide {
+  width: 48px;
+  margin-left: -24px;
+}
+.dot {
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  box-sizing: border-box;
+  background: var(--color);
+  box-shadow: 0 0 0 2px #fff;
+}
+.not-finished .dot {
+  background: #fff;
+  border: 3px solid var(--color);
+}
+.circle {
+  border-radius: 50%;
+}
+.diamond {
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+.share {
+  transform: translateX(-50%);
+  font-size: 14px;
+  font-weight: 700;
+}
+.share.above {
+  margin-top: -36px;
+}
+.share.below {
+  margin-top: 13px;
+}
+.failed .share {
+  color: var(--bad);
+}
+.no-result {
+  top: 45%;
+  transform: translateX(-50%);
+  width: min-content;
+  text-align: center;
+  font-size: 13px;
+  color: var(--quiet);
+}
+.only-read-aloud {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 26px;
+  font-size: 15px;
+}
+.legend i {
+  position: static;
+  display: inline-block;
+  margin: 0 9px 0 0;
+}
+.legend .dot {
+  width: 12px;
+  height: 12px;
+  border-width: 0;
+  box-shadow: none;
+}
+.legend .expected {
+  width: 24px;
+  vertical-align: 4px;
+}

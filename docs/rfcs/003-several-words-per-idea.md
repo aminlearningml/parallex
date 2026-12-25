@@ -41,6 +41,15 @@ With قلب alone, *love* looks missing in Persian. With both words, nothing is 
 
 **This follows ADR-002, rule 1:** we show each word on its own, and never mix them into one score. Counting together is only a check inside the rule. We never show it as a score of the idea.
 
+### Same Size First
+*Added on 2026-12-25, after the first exam [failed](../research/real-runs.md).*
+
+Some words "shout": درخت (tree) has strong links to many bridge words. Others "whisper": *plan* stands near everything, so all its links are weak. If we compare them as they are, the loud word wins, and a language with louder words seems to have more of everything.
+
+So before the rule compares two words, **we make their lists of links equally long** (the name to look up is **normalization**). Then we compare what stands out for each word, not how loud it is. We do the same with the words counted together. The bridge words that belong to the idea are left out first.
+
+The rule itself doesn't change. We can't see any more that a word whispers, so we show its strength next to the result.
+
 ### What You Would See
 1. **Each pair of words, with its own score,** as today: heart / قلب and heart / دل. A low score here is not a finding. It can only mean that the word does one job of two.
 2. **What is missing, for the whole idea,** when we have decided on the gap.
@@ -85,6 +94,21 @@ The bold numbers are the rule we propose. With gaps of 0.5 and 1.5 the order is 
 
 **4. Can the Engine choose the words itself?** No. We kept one right word and swapped the other for each word on our list. The right one came in the first 5 of about 245 only 66% of the time, and in the first 12 about 80%.
 
+**5. Does "same size" help?** Yes. We tried it after the failed exam, on made-up words from practice words, with three random picks. How often does the right word earn its place?
+
+| How we mark a swap | One English word | One Persian word |
+| :--- | ---: | ---: |
+| What is missing (the first exam) | 78 to 79% | 69 to 71% |
+| Missing, same size | 84 to 90% | 78 to 86% |
+| Missing and too much, without same size | 43 to 52% | 66 to 80% |
+| **Missing and too much, same size** | **87 to 90%** | **88 to 92%** |
+| How alike they are as a whole | 88 to 92% | 88 to 92% |
+
+- We take the bold row. The last one is just as good, but it doesn't use our rule, so a pass would say little about the rule.
+- With 2 false gaps per word, the rule now finds 35 to 40% of the planted Persian differences. Before, it found 30 to 33%. For English nothing changes (46 to 49%).
+- The same size of gap now gives about the same number of false gaps in both directions.
+- On the 20 words of the first exam it gets 17 right instead of 11. That is **no proof**, because we had seen those answers.
+
 ### The Options
 | Option | Pros | Cons / Risks | Reversibility |
 | :--- | :--- | :--- | :--- |
@@ -124,7 +148,7 @@ No new packages, no AI model, no cost.
 - None of these words was in a test before. The everyday and easy words can't be used, because we have seen their answers.
 - The Owner chooses and checks them before any score exists.
 - **Why 14:** if a word is right 80% of the time, as in the trial, we pass about 91% of the time. A tool that is right half the time passes about 6% of the time. This counts every word as a separate try.
-- **How we swap:** for *orange* we keep پرتقال, and try نارنجی and every other Persian word next to it. The right word must leave less missing than nearly all the others. "Less missing" is the average gap for that pair of words.
+- **How we swap:** for *orange* we keep پرتقال, and try نارنجی and every other Persian word next to it. The first exam only asked what was still missing. *Changed on 2026-12-25, for the second exam:* we make all words the same size, and add up **what is missing and what is too much**: the average gap in one direction plus the average gap in the other. The right word must have a smaller total than nearly all the others.
 - **When one word of an idea is unclear, the whole idea doesn't count.** We can't tell what an unclear word lacks. *Added on 2026-12-25, before any score.*
 - **We count exam words only in the spelling we read.** So *state*, but not *stated*, which means "said". Other English words also count their other forms. *Added on 2026-12-25, before any score.*
 - We take the first 20 clear words, in the order of the list. With fewer than 20 the result is "not finished". So the last idea on the list is a spare.
@@ -138,6 +162,12 @@ Each step is one pull request, with its tests.
 2. **The rule** in `comparison`, with the made-up words in the practice run. **We stop here and look at it together.**
 3. **The exam.** Only now the Engine counts the words in `ideas.csv` and writes `gaps.parquet`. The command is `parallex exam`. Like the first real run, it opens once, after a passed practice run.
 
-**Result on 2026-12-25: the exam [failed](../research/real-runs.md), 11 of 20.** So this RFC is not done. We first look for a better way with practice words, and then need an exam with new words.
+**Result on 2026-12-25: the exam [failed](../research/real-runs.md), 11 of 20.** So we go on:
+
+4. **Same size** in `comparison`, and "missing and too much" in the exam. The practice run must pass again, with the same limits.
+5. **New exam words:** 10 new ideas and a spare, chosen with the same rules, before any score.
+6. **The second exam.** Again 14 of 20, and again it opens once, when the Owner decides.
+
+**We could fail again.** In the first exam, 55% of the words were right, while the made-up words said about 75%. Real ideas are harder. If the new way loses as much, about 70% will be right, and then a pass is only about 6 in 10.
 
 After a passed exam, two more designs before the first hard idea: how big a gap counts, and proof sentences. Fear and luck can go first. Phrases open the door for the other three.

@@ -24,6 +24,16 @@ The Owner said that ترس, وحشت and هراس are almost the same to them, b
 - **ترساندن, to frighten:** it is about causing fear.
 - **ترسناک and scary:** they describe a thing, not the feeling.
 
+## Enough Text?
+We first asked the Engine on 2026-12-25, with 600 Persian and 200 English blocks. The answer was **"can't tell"**, in both directions. It showed no gaps. We saw too little of three words: their self-match was under our limit of 0.4 ([validation plan](validation-and-claims.md), A).
+
+| | fear | scared | ترس | وحشت | هراس |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| First texts | 0.86 | **0.38** | 0.72 | **0.36** | **0.28** |
+| Twice as many | 0.91 | 0.55 | 0.76 | 0.52 | 0.49 |
+
+Our rule is to add text, and not to lower the limit. By a rough estimate, هراس needs about 1.6 times as much. So we doubled the texts in both languages, once. Now we see every word clearly enough, and the practice run passes all its tests.
+
 ## What This Can't Show
 - **Claude, an AI, read the sentences.** Nobody has checked its counts, and some uses were unclear.
 - The list may still miss a word. The question "how else can you say this?" comes back with the [proof sentences](../rfcs/005-proof-sentences.md).

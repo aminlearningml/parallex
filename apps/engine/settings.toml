@@ -22,16 +22,17 @@ longest = 60 # Words of a sentence that we show. Of a longer one, we show the pa
 
 # One block is about 1,000 texts. We read more Persian, because the filter for translated texts
 # keeps little more than a third of it (RFC-002). After it, both languages have about the same.
+# We doubled both on 2026-12-25: we saw too little of وحشت, هراس and "scared" (fear-words.md).
 
 [corpora.fa]
-blocks = 600
+blocks = 1200
 dataset = "HuggingFaceFW/fineweb-2"
 version = "af9c13333eb981300149d5ca60a8e9d659b276b9"
 folder = "data/fas_Arab/train"
 license = "ODC-By 1.0"
 
 [corpora.en]
-blocks = 200
+blocks = 400
 dataset = "HuggingFaceFW/fineweb"
 version = "9bb295ddab0e05d785b879661af7260fed5140fc"
 folder = "data/CC-MAIN-2024-10"

@@ -339,6 +339,14 @@ def test_a_hard_idea_shows_what_is_ordinary(engine, tmp_path: Path, capsys):
     assert "bread,fa,لواش,finding" in capsys.readouterr().out
 
 
+def test_too_little_text_does_not_mean_no_gap(engine, monkeypatch, capsys):
+    monkeypatch.setattr(MadeUpIdeas, "unclear", lambda *_: ["لواش"])
+
+    with pytest.raises(SystemExit, match="does not mean: no big gap"):
+        engine("proof", "bread")
+    assert "Not enough text: لواش" in capsys.readouterr().out
+
+
 def test_exam_words_stay_closed(engine, tmp_path: Path):
     ideas = tmp_path / "word-lists" / "ideas.csv"
     ideas.write_text(ideas.read_text().replace("finding", "exam"))

@@ -58,6 +58,32 @@ The chance to pass, if each word is a separate try:
 
 With 5 words, luck decides too much. That is why the main test has 50.
 
+## 6. Does a Difference Survive in Wikipedia?
+We took random Wikipedia articles, about 10 million words per language, and used the same practice words. Each article has the same weight.
+
+A **difference** here is an anchor word that is linked much more strongly to the word in one language than in the other. For example, "law" is near *father* in 2.2% of uses in web texts, and near پدر in 0.2%. The likely reason is *father-in-law*. In Wikipedia it is 1.7% and 0.6%.
+
+We used the 67 pairs that pass 0.4 in both sources, and took the biggest differences in web texts for each.
+
+| Biggest differences per pair | Also in Wikipedia | By chance |
+| :--- | ---: | ---: |
+| 3 | 53% | 13% |
+| 5 | 46% | 13% |
+| 10 | 38% | 12% |
+
+"By chance" compares with the Wikipedia differences of another pair. "Also in Wikipedia" means the same direction and a gap of at least 0.5 in link strength. Claude chose that limit for the pilot, so the Engine's design must choose it again.
+
+**Feelings are hard to see in Wikipedia.** None of 9 feeling words passed 0.4 there. For امید (hope), about half of 25 random uses were names, by Claude's reading: people called Omid, films, and a political list.
+
+## 7. Phrases
+A simple rule from the [stack trial](stack-trial.md), against sentences labeled by linguists:
+
+| Phrase | Real ones found | Wrong ones taken | Precision | Recall | Result |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| دوست داشتن | 142 of 143 | 2 | 99% | 99% | Passes |
+| صبر کردن | 19 of 22 | 4 | 83% | 86% | Fails, and too few examples |
+| دل گرفتن | 9 of 9 | 9 | 50% | 100% | Fails, and too few examples |
+
 ## What This Can't Show
 - Claude, an AI, chose the word pairs. A native speaker has not checked them. For example, در means "door", but mostly "in".
 - The 207 pairs were also the anchor pairs. We only hid the pair being tested, so the real test may be harder.

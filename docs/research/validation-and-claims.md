@@ -1,6 +1,6 @@
 # Validation Plan & Claim Boundaries
 
-> Status: **Draft**. The limits for known answers (A) and people as judges (E) are agreed. B, C and D have no limits yet.
+> Status: **Draft**. The rules for known answers (A), the second source (B), people as judges (E) and phrases (F) are agreed. C and D have no limits yet.
 
 ## 1. Hard Non-Claims (Output Guardrails)
 Every generated explanation, report, or MCP tool response must obey:
@@ -31,11 +31,25 @@ The tool must pass both the main test and the quick look.
 
 **Still open:**
 - The fixed list of about 250 Persian words. A longer list makes the test harder.
-- Phrases such as دوست داشتن need their own test. The pilot could only read single words.
+
+Phrases such as دوست داشتن have their own test (F).
 
 ### B. Cross-Corpus Stability Eval
-- Hypothesis: Genuine lexical differences persist when swapping Source A for Source B within each language.
-- Test: Compare divergence rankings and top unique neighbors across Corpus Pair 1 vs. Corpus Pair 2.
+**Question:** does a difference come back when we change the texts?
+
+We look for each difference in web texts and again in Wikipedia. There is no pass or fail for the whole tool. Every difference gets one label:
+
+| Label | Meaning |
+| :--- | :--- |
+| **Seen in both sources** | The same difference, in the same direction, in web texts and in Wikipedia. Only these count as a finding. |
+| **Seen only in web texts** | We show it, but say that it may only be a habit of web pages. |
+| **Couldn't test** | The word's self-match in Wikipedia is under 0.4. This is not the same as failing. |
+
+**Why:** in the [pilot](evals-pilot.md), about half of the biggest differences in web texts also appeared in Wikipedia. So one source alone is close to a coin flip.
+
+**In Wikipedia, each article counts once.** Our rule "each website counts once" can't work there, because Wikipedia is one website.
+
+**Expect gaps:** none of the 9 feeling words we tried was clear enough in the Wikipedia sample. More articles may help. If not, we may need another source that is richer in feelings, with its own ADR.
 
 ### C. Anchor Sensitivity Eval (Addresses "The Hard Part")
 - Test: Bootstrap / drop random subsets of anchor word pairs and measure how much rankings and unique neighbors shift.
@@ -59,3 +73,18 @@ The tool must pass both the main test and the quick look.
 Judges also check that the wording has no stereotypes and follows the non-claims above. With two judges and 20 sentences this is a small test. It can show a clear problem, but it can't prove that a difference is true for all speakers.
 
 For comparison, the 2020 study in the brief reached about 0.33 agreement with people for Dutch and English, with scores only.
+
+### F. Phrases
+**Question:** can the tool find a phrase such as دوست داشتن in a sentence?
+
+It can go wrong in two ways: it misses a real one, or it takes a wrong one. We measure both, for each phrase:
+
+| Measure | Meaning | Pass |
+| :--- | :--- | ---: |
+| **Precision** | Of everything we took, how much was right? | at least 95% |
+| **Recall** | Of all the real ones, how many did we find? | at least 80% |
+
+- **Precision comes first**, because a wrong sentence goes into the map and nobody sees it there. A missed sentence only means less text.
+- **Recall still matters.** If we always miss split forms such as دوستش دارم, the map leans to one side.
+- **At least 50 real examples per phrase.** We start with sentences that linguists have labeled ([stack trial](stack-trial.md)). If there are fewer than 50, the Owner labels more from our own texts.
+- A phrase that fails is not used until its rule is better.

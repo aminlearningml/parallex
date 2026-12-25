@@ -12,7 +12,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 from parallex.comparison import compare
-from parallex.corpus import Sign, Source, build_corpus, find_signs, read_blocks
+from parallex.corpus import Sign, Source, build_corpus, find_signs, mark_native, read_blocks
 from parallex.evals import mark, refuse_real_run, write_answer_sheet
 from parallex.learning import count_neighbors
 
@@ -26,8 +26,9 @@ def main(arguments: list[str] | None = None) -> None:
     steps = parser.add_subparsers(title="steps", dest="step")
     corpus = steps.add_parser("corpus", help="get and clean the texts")
     corpus.add_argument("--blocks", type=int, help="read fewer blocks, for a quick try")
-    steps.add_parser("origin", help="find the texts that say they are translated")
-    steps.add_parser("learning", help="count which words stand near each other")
+    steps.add_parser("origin", help="find the texts that look native")
+    learning = steps.add_parser("learning", help="count which words stand near each other")
+    learning.add_argument("--all-texts", action="store_true", help="also texts that are not native")
     run = steps.add_parser("run", help="compare the words and mark the answers (a practice run)")
     run.add_argument("--real", action="store_true", help="the real test, only on checked texts")
     options = parser.parse_args(arguments)
@@ -57,9 +58,18 @@ def run_corpus(options: argparse.Namespace) -> None:
 def run_origin(options: argparse.Namespace) -> None:
     with open(options.word_lists / "translation-signs.csv", encoding="utf-8", newline="") as file:
         rows = list(csv.DictReader(file))
-    for language in ("fa", "en"):
-        signs = [Sign(row["sign"], row["pattern"]) for row in rows if row["language"] == language]
-        show(find_signs(need_texts(options, language), signs, options.data / "origins"))
+    settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
+    folder = options.data / "origins"
+    signs = {
+        language: [Sign(row["sign"], row["pattern"]) for row in rows if row["language"] == language]
+        for language in ("fa", "en")
+    }
+    show(find_signs(need_texts(options, "fa"), signs["fa"], folder))
+    teachers = [row["sign"] for row in rows if row["teaches"] == "yes"]
+    show(mark_native(need_texts(options, "fa"), folder / "fa.parquet", teachers, settings["seed"]))
+    # The danger is English inside Persian, not the other way around. So for English,
+    # a text without a sign is good enough (RFC-002).
+    show(find_signs(need_texts(options, "en"), signs["en"], folder, no_sign="native"))
 
 
 def need_texts(options: argparse.Namespace, language: str) -> Path:
@@ -91,7 +101,10 @@ def run_learning(options: argparse.Namespace) -> None:
         anchors = read_words(options, "anchors", language)
         print(language)
         folder = options.data / "links" / language
-        show(count_neighbors(texts, words, anchors, folder, forms[language]))
+        origins = None if options.all_texts else options.data / "origins" / f"{language}.parquet"
+        if origins and not origins.exists():
+            raise SystemExit(f"{origins} is not there yet. Run this first: parallex origin")
+        show(count_neighbors(texts, words, anchors, folder, forms[language], origins))
 
 
 def run_practice(options: argparse.Namespace) -> None:

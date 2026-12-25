@@ -6,6 +6,7 @@ This file is the front door. Other parts of the Engine use only these names.
 from parallex.corpus.build import build_corpus
 from parallex.corpus.clean import clean
 from parallex.corpus.fetch import Source, read_blocks
+from parallex.corpus.looks import mark_native
 from parallex.corpus.origin import Sign, find_signs
 
-__all__ = ["Sign", "Source", "build_corpus", "clean", "find_signs", "read_blocks"]
+__all__ = ["Sign", "Source", "build_corpus", "clean", "find_signs", "mark_native", "read_blocks"]

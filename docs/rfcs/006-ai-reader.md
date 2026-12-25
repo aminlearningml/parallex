@@ -3,7 +3,7 @@
 - **Status:** Draft
 - **Related ADRs:** ADR-001, ADR-002, ADR-003
 
-> This is a draft to read and change. Merging it means that the Owner agrees with the design. No code follows yet: first we need an ADR that chooses the AI models and the budget (step 1 below).
+> This is a draft to read and change. Merging it means that the Owner agrees with the design. No code follows yet: first we need an ADR that chooses the free AI models (step 1 below).
 
 ## Problem & Goal
 Today one person, the Owner, reads the sentences behind every gap, writes the reason, names forgotten words and chooses the kind of reason ([RFC-005](005-proof-sentences.md)). That has three problems:
@@ -21,11 +21,13 @@ This design gives the daily reading to a small **panel** of AI specialists. The 
 2. Every AI vote is saved with the sentence it is about, so anyone can check it.
 3. Nothing is called a difference until two people, not the Owner, have checked it.
 4. No step needs the Owner to read or judge a language.
+5. It costs no money.
 
 ## Non-Goals (Out of Scope)
 | Not now | Why |
 | :--- | :--- |
-| Choosing the AI models | It needs its own ADR. Claude drafted this page and is also a possible choice, so the ADR must compare several models on the same practice |
+| Choosing the AI models | It needs its own ADR, which compares several free models on the same practice |
+| Paid AI services | There is no budget. This page works without them |
 | AI that writes the text visitors read | A different job, with its own risks |
 | A third language | It belongs to Stage 2 ([roadmap](../00-roadmap.md)). But nothing here may depend on Persian, so the page says what a new language needs |
 | AI that chooses the 100 ideas, or changes a limit | The Owner owns the rules |
@@ -150,51 +152,58 @@ Nothing here changes before the Owner says yes. Then we edit these places, each 
 | [RFC-005](005-proof-sentences.md), part 4, and `CLAUDE.md` | The Owner writes the reason, names forgotten words and chooses the kind. "The Engine and AI never do" | A panel that passed the exam may write and suggest. Two people confirm before we say "difference" |
 | [RFC-003](003-several-words-per-idea.md) | A person chooses the words, by meaning | An AI may suggest a forgotten word. Real uses decide |
 | [Eval E](../research/validation-and-claims.md) | Two judges, and "the Owner is one" | Two judges, and the Owner is not one |
-| [ADR-003](../adr/003-tech-stack.md) | The Engine never goes online. Phase 1 has no paid service | Only the AI reading goes online, and it has a spending limit. This goes in the new ADR |
+| [ADR-003](../adr/003-tech-stack.md) | No AI model in Phase 1. Everything runs in one container | Free AI models on our own computer. On a Mac, [a container can't use the graphics chip](https://www.docker.com/blog/docker-model-runner-vllm-metal-macos/), so the model may have to run next to it. This goes in the new ADR |
 | [Glossary](../glossary.md) | No word for this | Adds *candidate*, *reader*, *panel* and *background* |
 
 **These rules stay as they are:**
+- **The Engine never goes online, and Phase 1 has no paid service** (ADR-003).
 - **AI opinion is never proof** (P4, and the first rule in `CLAUDE.md`). The proof is the real sentence. The AI only sorts sentences, and a candidate is not a difference.
 - **An AI can't be a judge** in eval E.
 - The words of an idea are fixed before anyone sees a score.
 - 8 of 10, 15 of 20, and "3 or more bad sentences means we claim nothing".
 
-### What It Costs
-These are estimates, not measurements. We used the [prices of Claude Opus 5.6](https://platform.claude.com/docs/en/about-claude/pricing) on 2026-12-25 as an example: $4 for a million tokens in, $20 for a million out. A token is a piece of a word. The ADR may choose other models.
+### It Must Be Free
+**There is no budget for this app** (the Owner, 2026-12-25). So the panel uses only models that anyone may download and run on their own computer. We pay with time and disk space, not with money.
 
-| What | Tokens in | Tokens out | Cost |
-| :--- | ---: | ---: | ---: |
-| One gap, with two forgotten words to test | 350,000 | 210,000 | about $6 |
-| One idea with 3 gaps | 1.1 million | 620,000 | about $17 |
-| Practice before the exam, 3 rounds | 2.5 million | 1.5 million | about $41 |
-| The exam, once | 2.0 million | 1.2 million | about $32 |
-| Later: 100 ideas with 3 gaps each | 106 million | 62 million | about $1,660 |
+These are examples to try, not a choice. All of them allow free use, also in products (Apache 2.0).
 
-- **To find out if this works at all: about $75.** We suggest a hard limit of **$100** for practice and exam together.
-- **Three specialists cost about 3 to 4 times as much as one.** With one, a gap would be about $1.60, and 100 ideas about $490. That is another reason to let the practice decide. The background step is not in this table.
-- **How we estimated:** a page of 10 sentences from our first readings has about 4,200 characters. We counted one token per character, which is probably too many, plus 1,000 tokens of instructions for each call. For each answer we counted 1,000 tokens, and 5,000 for writing a reason. That part is a guess, and most of the cost. We also guessed that the panel disagrees on 1 in 5 sentences. The first practice calls will show the real number.
-- **Half price:** the same page lists 50% off for work that may wait (batch).
-- **A Claude subscription for chatting is not the same bill.** The API is paid separately. [Max, Ultra and Team plans](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers) include some API credit each month. Pro doesn't.
+| Model | From | Download | What its makers say about languages |
+| :--- | :--- | ---: | :--- |
+| [Gemma 4 12B](https://huggingface.co/google/gemma-4-12B-it) | Google | 7.0 GB | Trained on more than 140 |
+| [Qwen3.5 9B](https://huggingface.co/Qwen/Qwen3.5-9B) | Alibaba | 5.7 GB | 201 languages and dialects |
+| [Ministral 3 8B](https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512) | Mistral | 5.2 GB | "Dozens" of languages. We don't know if Persian is one |
+
+They run one after the other, so the computer needs memory for only one at a time.
+
+**What we gain besides money:** no sentence leaves the computer, there is no secret key, and a downloaded model never changes. So the same run can be repeated years later.
+
+**What we lose:**
+- **They are weaker.** Small models know less Persian than the big paid ones, and probably even less of a language with little text online. The exam tells us if they are good enough. We don't make the exam easier for them.
+- **They are slower.** One gap means about 200 short questions. That may take from minutes to hours, depending on the computer. We measure it in the trial.
+
+**If no free panel passes,** we claim nothing, and wait for better free models. They improve quickly, and the exam stays closed until practice looks good. Paying is a separate decision for the Owner, later. For comparison: with a large paid model, practice and exam would cost about $75, and 100 ideas about $1,660 ([prices](https://platform.claude.com/docs/en/about-claude/pricing) on 2026-12-25, our estimate).
+
+**Not a way around it:** Claude, which helps to build this project, could read sentences in the chat, as it did for the word lists. But its version can change without us noticing, so nobody could repeat the result.
 
 ### The Options
 | Option | Pros | Cons / Risks | Reversibility |
 | :--- | :--- | :--- | :--- |
 | **A. The Owner keeps reading** | Free. No new rules | One person's Persian. Too slow for 100 ideas | Easy |
 | **B. Other people read everything** | The strongest evidence | We must find and probably pay them. Slow | Easy |
-| **C. An AI panel reads after an exam, two people check what we publish (proposed)** | Works for languages the Owner can't read. People still have the last word | Costs money. We must find two people per language. The AI can be wrong in ways the exam doesn't show | Easy: every AI answer is saved apart from the counts, so we can delete them and read by hand |
-| **D. An AI panel reads and decides alone** | The cheapest way to scale | Breaks our first rule: AI opinion would be the evidence | Hard to win back trust |
+| **C. An AI panel reads after an exam, two people check what we publish (proposed)** | Works for languages the Owner can't read. People still have the last word | Free models are weaker and may fail the exam. We must find two people per language. The AI can be wrong in ways the exam doesn't show | Easy: every AI answer is saved apart from the counts, so we can delete them and read by hand |
+| **D. An AI panel reads and decides alone** | The fastest way to scale | Breaks our first rule: AI opinion would be the evidence | Hard to win back trust |
 
 **Why C:** people's time goes to the few results that matter, and a wrong AI answer can only waste their time. It can't become a published difference on its own.
 
 ### Files and Parts
 | Part | What changes |
 | :--- | :--- |
-| `reader` (new) | Sends sentences to the AI models and saves the votes. The only part that goes online |
+| `reader` (new) | Asks the AI models on our own computer and saves the votes |
 | `evals` | Builds and scores the exam |
 | `evidence` | Also picks trick sentences |
 | `cli.py` | One command to practice, one for the exam, one to read a gap |
 
-Each answer is saved with the exact model name, the version of the instructions, the sentence and its source, the answer, and the cost. A second run reads the saved answers, so it is free and gives the same result.
+Each answer is saved with the exact model name, the version of the instructions, the sentence and its source, the answer, and the time it took. A second run reads the saved answers, so it is fast and gives the same result.
 
 ### What Can Go Wrong
 | Problem | What we do |
@@ -208,13 +217,13 @@ Each answer is saved with the exact model name, the version of the instructions,
 | **The exam is easier than the real work** | Likely. No part tests every job, such as "does this word mean the idea here?", which decides if a word stays. Eval E on real gaps is the real test |
 | **A real reason gets lost** because the AI says no | We accept it. A missing claim is better than a wrong one. We report how many gaps ended this way |
 | **A web sentence contains instructions for the AI** | Sentences are sent as data, marked as such. The AI has no tools, and the Engine accepts only the fixed answers |
-| **Sentences leave our computer** | We send only the sentence and its neighbors, without the address. They may contain names, so the ADR also compares how long each company keeps them, and whether it trains on them |
-| **The secret key leaks, or the bill grows** | The key stays outside Git. The Engine counts the cost and stops at the limit, and the account gets its own limit too |
+| **The free models are too weak for Persian** | Quite possible. The trial in step 1 shows it early, before we build anything |
+| **A model's license changes or forbids our use** | The ADR writes down the license of the exact version, like for our texts |
 
 ## Verification & Eval Plan
 | Test | Passes when | Runs |
 | :--- | :--- | :--- |
-| **Small tests,** with a pretend AI, so no cost | Tricks are mixed in, the panel never sees what it shouldn't, first votes can't change, a strange answer counts as "can't tell", and the limit stops the run | Every pull request |
+| **Small tests,** with a pretend AI, so they are fast | Tricks are mixed in, the panel never sees what it shouldn't, first votes can't change, and a strange answer counts as "can't tell" | Every pull request |
 | **The exam** | All four parts pass | Once. The Owner decides when |
 | **Two people (eval E)** | Both say yes to at least 12 of 15 | Before we publish anything |
 | **How often do people and AI agree?** | No limit yet. We report it | With eval E |
@@ -226,9 +235,9 @@ If the model or the instructions change, the old pass no longer counts.
 ## Step-by-Step Build Plan
 Each step is one pull request or decision, and we can stop after any of them.
 
-1. **An ADR for the AI models, the budget, and going online.** No code before the Owner accepts it. Then this design can become Approved.
-2. **Build the exam and the practice,** tested with a pretend AI. No cost yet.
-3. **The reader and the panel.** Practice with the real AI, within the limit, and choose one specialist, three votes, or three votes with discussion.
+1. **A small trial and an ADR for the AI models.** We try a few free models on Persian sentences that linguists labeled and that are not in the exam. No code before the Owner accepts it. Then this design can become Approved.
+2. **Build the exam and the practice,** tested with a pretend AI.
+3. **The reader and the panel.** Practice with the real models, and choose one specialist, three votes, or three votes with discussion.
 4. **The exam, once.** We stop here and look at the result together.
 5. **If it passes:** read the gaps of the hard ideas that are open.
 6. **Two people** check the first candidates.

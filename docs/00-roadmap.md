@@ -51,3 +51,4 @@ Not planned yet. Its phases are written after we see what the Engine finds.
 - Public UX beyond viewing the dashboard results, sharing features, social/X bot
 - Large-scale belief surveys (flag non-profit licensing restrictions if ever revisited commercially)
 - Expanding beyond Persian and English
+- The language map: ancestors and borrowed words. It is needed when a third language comes

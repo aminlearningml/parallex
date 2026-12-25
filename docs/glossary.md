@@ -104,6 +104,9 @@ These words describe what the docs say today. They do not choose a method, a dat
 | :--- | :--- | :--- | :--- |
 | **Idea** | What we compare across languages, such as "surprise". It belongs to no single language. | | Docs |
 | **Word** | How one language says an idea. | | Agreed |
+| **Shared word** | Two words from two languages with the same spelling, or almost the same, such as Persian «جامعه» and Arabic «جامعه». Their meaning can be different. | | Agreed |
+| **Word origin** | Where a word came from: from an older form of its own language, or borrowed from another language. | | Agreed |
+| **Language map** | A later idea: which languages come from the same ancestor, and which languages borrowed words from each other. | | Agreed |
 | **Language code** | The short name of a language, always from the BCP 47 standard: `fa`, `en`. | | Agreed |
 | **Corpus** | A collection of text in one language, from one source. Plural: corpora. | text source | Docs |
 | **Native text** | Text first written in that language, not translated into it. | | Docs |
@@ -148,6 +151,9 @@ flowchart TD
 | P5 | The two languages are connected by many anchor pairs, never by one. | Docs |
 | P6 | Every result has a confidence score. | Docs |
 | P7 | A difference is about a corpus, never about "all speakers", and never says that language causes belief. | Docs |
+| P8 | We separate languages by passage, not by the origin of a word. «کتاب» came from Arabic, but in a Persian sentence it is a Persian word. | Agreed |
+| P9 | A shared word is two words, one per language. Each is learned only from texts in its own language. The same spelling never makes two words an anchor pair. | Agreed |
+| P10 | The origin of a word may help to explain a difference. It is never proof of one. | Agreed |
 
 ## 4. Where Each Fact Lives
 

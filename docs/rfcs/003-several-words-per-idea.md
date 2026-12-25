@@ -50,6 +50,7 @@ With قلب alone, *love* looks missing in Persian. With both words, nothing is 
 
 - If we choose words after seeing scores, we can make any difference disappear by adding one more word.
 - Each word gets the same test as a bridge word: at least 15 of 20 random uses have the meaning of the idea ([word check](../research/word-check.md)). We first take out the known traps, such as *Dell* for دل.
+- A word that does two jobs, such as *heart*, must show each job at least 3 times in the 20 uses. Otherwise we would test a job that the texts hardly show. *Added on 2026-12-25.*
 - If the list changes later, we write down why.
 
 ### When a Word Can't Be Counted
@@ -114,14 +115,16 @@ No new packages, no AI model, no cost.
 | :--- | :--- | :--- |
 | **Small tests** | The heart example gives no gap. With قلب alone it gives one. A word that can't be counted gives "can't tell" | Every pull request |
 | **Made-up words** | With gaps of 0.5, 1.0 and 1.5, the rule leaves fewer gaps than one word, in both directions. When English has something extra, it finds at least 80% as many of those links as one word does. We also report the other direction, without a limit | Practice run |
-| **Exam with new words** | At least 14 of 20 Persian words earn their place | Once, when the Owner decides |
+| **Exam with new words** | At least 14 of 20 words earn their place | Once, when the Owner decides |
 
-**The exam:** 10 new English words that do two jobs, where Persian has a word for each, such as *right* (راست and حق). That makes 20 Persian words. We swap each one for every word on our list. It earns its place if it comes in the best 5 of 100, so about the first 12.
+**The exam:** 10 new words that do two jobs, where the other language has a word for each ([list](../research/exam-words.md)). That makes 20 words to test. We swap each one for every word of its language on our lists: 246 in Persian, 190 in English. It earns its place if it comes in the best 5 of 100, so the first 12 in Persian and the first 9 in English.
+
+*Changed on 2026-12-25, before any score:* the exam now tests **both directions**. The Owner saw that one Persian word can do several jobs too, such as شیر (milk, lion, tap). So 6 of the 10 are English words, such as *cabinet* (کابینت and کابینه), and 4 are Persian, such as هوا (*air* and *weather*).
 
 - None of these words was in a test before. The everyday and easy words can't be used, because we have seen their answers.
 - The Owner chooses and checks them before any score exists.
 - **Why 14:** if a word is right 80% of the time, as in the trial, we pass about 91% of the time. A tool that is right half the time passes about 6% of the time. This counts every word as a separate try.
-- With fewer than 20 clear words the result is "not finished". So we choose some spares.
+- We take the first 20 clear words, in the order of the list. With fewer than 20 the result is "not finished". So the last idea on the list is a spare.
 
 **What a pass doesn't show:** that the list of a hard idea is complete, or that a difference is true. It says nothing about how people think.
 

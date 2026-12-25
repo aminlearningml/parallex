@@ -6,7 +6,7 @@
   "scripts": {
     "build": "vite build",
     "start": "node src/server/main.ts",
-    "test": "vitest run",
+    "test": "vitest run --configLoader native",
     "types": "tsc",
     "style": "biome ci .",
     "fix": "biome check --write ."

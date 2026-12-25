@@ -1,6 +1,7 @@
 """Ideas with several words: is something missing only if every word lacks it? (RFC-003)"""
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -8,7 +9,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from parallex.comparison import Idea, Ideas
+from parallex.comparison import Idea, Ideas, write_gaps
 from parallex.evals import judge_made_up_words, table_of_made_up_words, try_made_up_words
 
 SITES = 40
@@ -194,3 +195,83 @@ def test_with_too_few_pairs_we_cannot_tell(tmp_path: Path):
     result = judge_made_up_words(try_made_up_words(ideas, pairs[:2], seed=1))
 
     assert list(result.values()) == [None, None]
+
+
+def lucky_world(folder: Path) -> Ideas:
+    """Two English words and one Persian word, and all are near «blood».
+
+    «steady» is near «love» on every website, and «lucky» on 2 of its 40.
+    """
+    ideas = make_ideas(
+        folder,
+        HEART_ANCHORS,
+        {
+            "en": {
+                "steady": ({"blood": 0.1, "love": 0.1}, 1),
+                "lucky": ({"blood": 0.1}, 1),
+                "rare": ({"love": 1.0, "table": 1.0}, 1),
+            },
+            "fa": {"قلب": ({"خون": 0.1}, 1)},
+        },
+    )
+    words = ideas.languages["en"].words
+    lucky = words["lucky"]
+    words["lucky"] = replace(
+        lucky,
+        site=np.concatenate([lucky.site, [0, 1]]),
+        anchor=np.concatenate([lucky.anchor, [1, 1]]),
+        share=np.concatenate([lucky.share, [1.0, 1.0]]),
+    )
+    return ideas
+
+
+def test_a_big_gap_on_many_websites_is_marked(tmp_path: Path):
+    ideas = lucky_world(tmp_path)
+    idea = Idea([["steady"]], [["قلب"]])
+
+    assert ideas.big_gaps(idea, "en", size=2.0, draws=100).tolist() == [False, True, False]
+    assert not ideas.big_gaps(idea, "fa", size=2.0, draws=100)[1]
+
+
+def test_the_same_gap_from_a_few_lucky_websites_is_not(tmp_path: Path):
+    ideas = lucky_world(tmp_path)
+    idea = Idea([["lucky"]], [["قلب"]])
+
+    assert ideas.gaps(idea, "en")[1] > 2  # Big enough,
+    assert not ideas.big_gaps(idea, "en", size=2.0, draws=100)[1]  # but luck.
+
+
+def test_a_sure_gap_under_the_size_is_not_big(tmp_path: Path):
+    ideas = lucky_world(tmp_path)
+    idea = Idea([["steady"]], [["قلب"]])
+    gap = ideas.gaps(idea, "en")[1]
+
+    assert ideas.not_luck(idea, "en", draws=100)[1]
+    assert ideas.big_gaps(idea, "en", size=gap, draws=100)[1]
+    assert not ideas.big_gaps(idea, "en", size=gap + 0.01, draws=100)[1]
+
+
+def test_drawing_again_gives_the_same_answer_every_time(tmp_path: Path):
+    first, second = lucky_world(tmp_path / "1"), lucky_world(tmp_path / "2")
+    second.redraw("en", ["steady"], 20)  # Another word first changes nothing.
+
+    assert (first.redraw("en", ["lucky"], 20) == second.redraw("en", ["lucky"], 20)).all()
+
+
+def test_the_words_of_an_idea_never_have_a_big_gap(tmp_path: Path):
+    ideas = lucky_world(tmp_path)
+
+    assert not ideas.big_gaps(Idea([["steady"], ["love"]], [["قلب"]]), "en", 2.0, 100)[1]
+
+
+def test_the_gaps_file_says_which_gaps_are_big_and_when_we_cannot_tell(tmp_path: Path):
+    ideas = lucky_world(tmp_path)
+    asked = {"sure": Idea([["steady"]], [["قلب"]]), "unclear": Idea([["rare"]], [["قلب"]])}
+
+    write_gaps(ideas, asked, 0.4, 2.0, 100, tmp_path / "gaps.parquet")
+
+    rows = pq.read_table(tmp_path / "gaps.parquet").to_pylist()
+    big = {(row["idea"], row["anchor_en"]): row["only_en_is_big"] for row in rows}
+    assert big["sure", "blood"] is False
+    assert big["sure", "love"] is True
+    assert big["unclear", "love"] is None

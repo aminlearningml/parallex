@@ -95,7 +95,29 @@ def make_profile(links: Links, by_chance: np.ndarray, sites: np.ndarray | None =
     rows = slice(None) if sites is None else sites[links.site]
     count = links.sites if sites is None else sites.sum()
     total = np.bincount(links.anchor[rows], links.share[rows], minlength=len(by_chance))
+    return strength_of(total, count, by_chance)
 
+
+def redraw_profile(links: Links, by_chance: np.ndarray, draws: int, chance: np.random.Generator):
+    """The profile again, once for each draw. One row per draw.
+
+    For each draw we pick as many websites as the word has, by chance. A website can come twice,
+    or not at all. So a link that hangs on a few lucky websites is often gone. The name to look up
+    is "bootstrap".
+    """
+    profiles = np.zeros((draws, len(by_chance)))
+    if links.sites == 0:
+        return profiles
+    for draw in range(draws):
+        picked = chance.integers(links.sites, size=links.sites)
+        times = np.bincount(picked, minlength=links.sites)  # How often each website was picked
+        shares = links.share * times[links.site]
+        total = np.bincount(links.anchor, shares, minlength=len(by_chance))
+        profiles[draw] = strength_of(total, links.sites, by_chance)
+    return profiles
+
+
+def strength_of(total: np.ndarray, count: int, by_chance: np.ndarray) -> np.ndarray:
     # We add half a website that behaves like chance. So one lucky website can't make a strong link.
     near = (total + 0.5 * by_chance) / (count + 0.5)
     with np.errstate(divide="ignore", invalid="ignore"):

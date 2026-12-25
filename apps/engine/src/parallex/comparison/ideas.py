@@ -7,9 +7,13 @@ The rule has two halves:
 Some words shout: all their links are strong. Others whisper. So first we make them the same size,
 and then we compare what stands out. The name to look up is "normalization".
 
+A gap is big when it has the agreed size and is not luck (RFC-004). A big gap is a place to look.
+It is not a difference yet: that needs proof sentences.
+
 We never turn an idea into one score. Each word keeps its own score, as in scores.py.
 """
 
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,11 +21,19 @@ import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from parallex.comparison.profiles import Language, Links, make_profile, self_match, similarity
+from parallex.comparison.profiles import (
+    Language,
+    Links,
+    make_profile,
+    redraw_profile,
+    self_match,
+    similarity,
+)
 from parallex.comparison.scores import read
 
 OTHER = {"en": "fa", "fa": "en"}
 SIZE = 9.0  # The size every word gets before we compare: about the usual size of our words.
+STILL_THERE = 0.95  # A gap is not luck when we still see it in 95 of 100 draws (RFC-004).
 
 
 @dataclass(frozen=True)
@@ -51,6 +63,7 @@ class Ideas:
             raise ValueError("The two languages were counted with different anchor lists.")
         self.anchors = list(zip(en, fa, strict=True))
         self.known: dict[tuple[str, ...], np.ndarray] = {}  # So we count nothing twice.
+        self.redrawn: dict[tuple, np.ndarray] = {}
 
     def strength(self, language: str, parts: list[str]) -> np.ndarray:
         """How strongly these words are linked to each anchor, counted as if they were one word."""
@@ -80,6 +93,32 @@ class Ideas:
         together = same_size(self.strength(has, idea.all_parts(has)), use)
         words = [same_size(self.strength(lacks, word), use) for word in idea.words(lacks)]
         return np.where(use, together - np.max(words, axis=0), np.nan)
+
+    def big_gaps(self, idea: Idea, has: str, size: float, draws: int) -> np.ndarray:
+        """For each anchor: is the gap big, and not luck? True or False (RFC-004)."""
+        return (self.gaps(idea, has) >= size) & self.not_luck(idea, has, draws)
+
+    def not_luck(self, idea: Idea, has: str, draws: int) -> np.ndarray:
+        """For each anchor: is there still a gap when we draw the websites again?"""
+        lacks, use = OTHER[has], self.usable(idea)
+        together = self.redraw(has, idea.all_parts(has), draws)
+        words = [self.redraw(lacks, word, draws) for word in idea.words(lacks)]
+        seen = np.zeros(len(use))
+        for draw in range(draws):
+            most = np.max([same_size(word[draw], use) for word in words], axis=0)
+            seen += same_size(together[draw], use) - most > 0
+        return use & (seen >= STILL_THERE * draws)
+
+    def redraw(self, language: str, parts: list[str], draws: int) -> np.ndarray:
+        """`strength`, but with the websites drawn again. One row per draw."""
+        if (key := (draws, language, *parts)) not in self.redrawn:
+            one = self.languages[language]
+            # The word itself is part of the seed, so another word never changes this one.
+            name = zlib.crc32("+".join(parts).encode())
+            chance = np.random.default_rng([self.seed, name])
+            links = count_together(one, parts)
+            self.redrawn[key] = redraw_profile(links, one.by_chance, draws, chance)
+        return self.redrawn[key]
 
     def missing(self, idea: Idea, has: str) -> float:
         """How much is missing in the other language: the average gap, where 0 means nothing.
@@ -134,11 +173,15 @@ def same_size(strength: np.ndarray, use: np.ndarray) -> np.ndarray:
     return strength * (SIZE / length) if length > 0 else strength
 
 
-def write_gaps(ideas: Ideas, asked: dict[str, Idea], limit: float, file: Path) -> None:
+def write_gaps(
+    ideas: Ideas, asked: dict[str, Idea], limit: float, size: float, draws: int, file: Path
+) -> None:
     """One row for each idea with each anchor: how strong each word is, and what is left missing.
 
     The strengths are the real ones, so we still see that a word is weak. The gaps are not: there
     every word has the same size.
+
+    `limit` is for the self-match. `size` and `draws` say when a gap is big.
 
     An empty gap means "can't tell", or that the anchor is a word of the idea itself.
     """
@@ -152,6 +195,7 @@ def write_gaps(ideas: Ideas, asked: dict[str, Idea], limit: float, file: Path) -
         }
         unclear = {has: ideas.unclear(idea, has, limit) for has in OTHER}
         gaps = {has: ideas.gaps(idea, has) for has in OTHER}
+        big = {has: ideas.big_gaps(idea, has, size, draws) for has in OTHER}
         for place, anchor in enumerate(ideas.anchors):
             row = {"idea": name, "anchor_en": anchor[0], "anchor_fa": anchor[1]}
             for language in OTHER:
@@ -159,7 +203,9 @@ def write_gaps(ideas: Ideas, asked: dict[str, Idea], limit: float, file: Path) -
                 row[f"{language}_strengths"] = [float(s[place]) for s in strong[language].values()]
             for has in OTHER:
                 gap = float(gaps[has][place])
-                row[f"only_{has}"] = None if unclear[has] or np.isnan(gap) else gap
+                can_tell = not unclear[has] and not np.isnan(gap)
+                row[f"only_{has}"] = gap if can_tell else None
+                row[f"only_{has}_is_big"] = bool(big[has][place]) if can_tell else None
                 row[f"only_{has}_unclear_words"] = unclear[has]
             rows.append(row)
     file.parent.mkdir(parents=True, exist_ok=True)

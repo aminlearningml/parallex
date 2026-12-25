@@ -141,7 +141,7 @@ def test_the_gaps_say_what_is_missing_and_when_we_cannot_tell(tmp_path: Path):
         "unclear": Idea([["en0"]], [["fa0x"], ["never seen"]]),
     }
 
-    write_gaps(ideas, chosen, 0.4, file)
+    write_gaps(ideas, chosen, 0.4, size=2.0, draws=100, file=file)
     rows = {(row["idea"], row["anchor_en"]): row for row in pq.read_table(file).to_pylist()}
 
     assert len(rows) == 3 * 22
@@ -179,7 +179,7 @@ def engine(tmp_path: Path):
         about = {"origin": "native", "corpus version": "test@1", "license": "ODC-By 1.0"}
         file.write_text(json.dumps(json.loads(file.read_text()) | about))
     settings = tmp_path / "settings.toml"
-    settings.write_text("seed = 1")
+    settings.write_text("seed = 1\n[big_gaps]\nsize = 2.0\ndraws = 100")
     places = ["--settings", settings, "--data", tmp_path, "--word-lists", lists]
 
     def run(*words: str) -> None:

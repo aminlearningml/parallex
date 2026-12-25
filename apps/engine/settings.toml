@@ -2,6 +2,12 @@
 
 seed = 20261225 # Fixes which texts we pick by chance.
 
+# When is a gap between the languages big enough to look at? (RFC-004) We chose this before we saw
+# a hard idea. Don't change it after we see one, or we could move it until we like the answer.
+[big_gaps]
+size = 2.0 # Everyday words have about one gap of this size in each direction.
+draws = 100 # How often we draw the websites again, to see that a gap is not luck.
+
 # One block is about 1,000 texts. We read more Persian, because the filter for translated texts
 # keeps little more than a third of it (RFC-002). After it, both languages have about the same.
 

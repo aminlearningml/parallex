@@ -22,11 +22,11 @@ BEST = 5  # A word earns its place in the best 5 of 100.
 def refuse_findings(uses: dict[str, str]) -> None:
     """`uses` says what each idea is for. We skip the ones that were in an exam before.
 
-    Before we agree how big a gap counts, nobody may see the gaps of a hard idea."""
+    Before proof sentences work, nobody may see the gaps of a hard idea (RFC-004)."""
     if names := [name for name, use in uses.items() if use not in ("exam", "used")]:
         raise SystemExit(
             f"No exam: these ideas are not exam words: {', '.join(names)}. "
-            "First we must agree how big a gap counts as a difference (RFC-003)."
+            "First the proof sentences must work (RFC-004)."
         )
     if "exam" not in uses.values():
         raise SystemExit("No exam: all the exam words on the list are used up. Choose new ones.")

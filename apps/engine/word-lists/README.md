@@ -10,7 +10,7 @@ The Engine reads these files. GitHub shows each one as a table.
 | [everyday.csv](everyday.csv) | 59 | The main test. **For the real run only** |
 | [easy.csv](easy.csv) | 5 | The easy ideas, for the quick look. **For the real run only** |
 | [forms.csv](forms.csv) | 181 | Other forms that count as an English word on the lists: *years* counts as *year* |
-| [translation-signs.csv](translation-signs.csv) | 9 | Signs that a text is translated, such as «مترجم:». Each has a real example, and a sentence that looks like it but isn't one |
+| [translation-signs.csv](translation-signs.csv) | 9 | Signs that a text is translated, such as «مترجم:». Each has a real example, and a sentence that looks like it but isn't one. `teaches` says if the learned score may learn from it |
 | [arabic-or-persian.csv](arabic-or-persian.csv) | 7,298 | Words that are common in Arabic and rare in Persian (5,000), and the other way around (2,298). They find Arabic passages, such as verses, in a Persian text |
 
 - **Source** (all lists but `forms.csv` and `arabic-or-persian.csv`): written by Claude, an AI, for this project. The Owner, a native Persian speaker, approves them by merging. No other word list was copied.

@@ -8,6 +8,7 @@ dependencies = [
     "huggingface-hub>=2.8.0",
     "numpy>=2.5.5",
     "pyarrow>=27.0.0",
+    "scikit-learn>=1.10.0",
 ]
 
 # "parallex" on the command line runs the function main() in cli.py.

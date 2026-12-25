@@ -1,7 +1,7 @@
 """Marks where a text comes from: is it native, or translated? (RFC-002)
 
-This step only finds texts that say it themselves, for example with «مترجم:» and a name.
-All other texts stay "unchecked".
+This step finds texts that say it themselves, for example with «مترجم:» and a name.
+What the other texts are called is up to `no_sign`. For Persian, looks.py checks them further.
 """
 
 import json
@@ -23,7 +23,7 @@ class Sign:
     pattern: str
 
 
-def find_signs(texts: Path, signs: list[Sign], folder: Path) -> dict:
+def find_signs(texts: Path, signs: list[Sign], folder: Path, no_sign: str = "unchecked") -> dict:
     """Writes one row for each text: its origin, and the sign we found. The texts don't change."""
     language = texts.stem
     folder.mkdir(parents=True, exist_ok=True)
@@ -59,13 +59,14 @@ def find_signs(texts: Path, signs: list[Sign], folder: Path) -> dict:
         )
         values = {f"pattern{n}": sign.pattern for n, sign in enumerate(signs)}
         values |= {f"name{n}": sign.name for n, sign in enumerate(signs)}
+        values["no_sign"] = no_sign
         db.execute(
             f"""
             CREATE TEMP TABLE origins AS
             WITH found AS (SELECT place, text_id, CASE {checks} END AS sign FROM ends)
             SELECT
                 text_id,
-                CASE WHEN sign IS NULL THEN 'unchecked' ELSE 'translated' END AS origin,
+                CASE WHEN sign IS NULL THEN $no_sign ELSE 'translated' END AS origin,
                 sign
             FROM found
             ORDER BY place
@@ -83,7 +84,7 @@ def find_signs(texts: Path, signs: list[Sign], folder: Path) -> dict:
         "language": language,
         "texts": total,
         "translated": translated,
-        "unchecked": total - translated,
+        no_sign: total - translated,
         **{f"sign: {name}": count for name, count in found},
     }
     (folder / f"{language}.json").write_text(json.dumps(report, indent=2), encoding="utf-8")

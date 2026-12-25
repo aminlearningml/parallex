@@ -23,9 +23,11 @@ FILTER = (
 PASSED, FAILED, NOT_FINISHED = "passed", "FAILED", "not finished: not enough text"
 
 
-def refuse_without_practice(texts: dict, code: str, word_lists: str, records: list[dict]) -> None:
-    """A broken Engine must not open the exam. So the same Engine must pass the practice first."""
-    for record in records:
+def refuse_without_practice(texts: dict, code: str, word_lists: str, records: list[dict]) -> dict:
+    """A broken Engine must not open an exam or a hard idea. So the same Engine must pass first.
+
+    Returns the newest practice run that passed."""
+    for record in reversed(records):
         same = (record["texts"], record["code"], record["word lists"]) == (texts, code, word_lists)
         # A test can also say None: nothing to compare. That is not a failure.
         if (
@@ -33,9 +35,9 @@ def refuse_without_practice(texts: dict, code: str, word_lists: str, records: li
             and same
             and False not in record["result"]["tests"].values()
         ):
-            return
+            return record
     raise SystemExit(
-        "No real run: this Engine has not passed a practice run on these texts. "
+        "Not yet: this Engine has not passed a practice run on these texts. "
         "Run this first: parallex run"
     )
 

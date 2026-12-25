@@ -177,4 +177,6 @@ Each step is one pull request, with its tests.
    - Save the reason, show the second 10, and apply the rule of 8 of 10. *Built on 2026-12-25.*
    - Count again with a forgotten word, and save what kind of reason it is. *Built on 2026-12-25.* For now a forgotten word must be one single word, not a phrase.
 
-Then the first hard idea: fear or luck.
+Then the first hard idea: fear.
+
+**How a hard idea opens** *(added on 2026-12-25)***:** `parallex proof` opens it only after the same Engine passed a practice run on the same texts. The page shows how many big gaps an everyday pair has, as RFC-004 asks. The words of an exam stay closed.

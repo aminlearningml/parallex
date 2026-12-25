@@ -35,6 +35,7 @@ from parallex.evals import (
     mark,
     mark_exam,
     mark_real,
+    ordinary,
     pick_known_reasons,
     refuse_findings,
     refuse_real_run,
@@ -328,20 +329,38 @@ def run_proof(options: argparse.Namespace) -> None:
     Without an idea, it makes the test with 10 reasons that we know already.
     """
     settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
-    # Only ideas of past exams. We have seen their answers, so there is nothing to spoil.
     listed = read_ideas(options)
-    used = {name: idea for name, (use, idea) in listed.items() if use == "used"}
-    if options.idea and options.idea not in used:
+    # Exam words stay closed until their exam. Nobody may see their gaps before.
+    open_ideas = {name: idea for name, (use, idea) in listed.items() if use in ("used", "finding")}
+    if options.idea and options.idea not in open_ideas:
         raise SystemExit(
-            f"'{options.idea}' is not an idea of a past exam. The other ideas stay closed for now "
-            f"(RFC-005). You can choose: {', '.join(used)}"
+            f"'{options.idea}' is not open: it is not on the list, or it is for an exam. "
+            f"You can choose: {', '.join(open_ideas)}"
         )
+    everyday = None
+    if options.idea and listed[options.idea][0] == "finding":
+        everyday = need_practice(options)
     words = {language: read_report(options.data / "links" / language) for language in ("en", "fa")}
     ideas = Ideas(options.data / "links", settings["seed"])
     if options.idea:
-        make_reading(options, settings, ideas, options.idea, used[options.idea], words)
+        idea = open_ideas[options.idea]
+        make_reading(options, settings, ideas, options.idea, idea, words, everyday)
     else:
+        # We have seen the answers of past exams, so there is nothing to spoil.
+        used = {name: idea for name, (use, idea) in listed.items() if use == "used"}
         make_known_reasons(options, settings, ideas, used)
+
+
+def need_practice(options: argparse.Namespace) -> str:
+    """A hard idea opens only after this Engine passed the practice on these counts (RFC-004).
+
+    Returns how many big gaps an everyday pair had there."""
+    record, _ = start_record(options, "proof")
+    earlier = read_records(options.data / "runs")
+    practice = refuse_without_practice(
+        record["texts"], record["code"], record["word lists"], earlier
+    )
+    return ordinary(practice["big gaps found"])
 
 
 def make_known_reasons(
@@ -380,9 +399,18 @@ def make_known_reasons(
 
 
 def make_reading(
-    options: argparse.Namespace, settings: dict, ideas: Ideas, name: str, idea: Idea, words: dict
+    options: argparse.Namespace,
+    settings: dict,
+    ideas: Ideas,
+    name: str,
+    idea: Idea,
+    words: dict,
+    everyday: str | None,
 ) -> None:
-    """The first sentences for each big gap of one idea. The rest waits for a reason."""
+    """The first sentences for each big gap of one idea. The rest waits for a reason.
+
+    `everyday` says how many big gaps an everyday pair has, so nobody is impressed by an
+    ordinary number."""
     about = {
         "idea": name,
         "words": {language: idea.all_parts(language) for language in ("en", "fa")},
@@ -395,10 +423,13 @@ def make_reading(
             # The same words give the same sentences, and the new ones may be open already.
             raise SystemExit(f"This idea has a page already: {earlier.folder}")
 
-    asked = []
+    asked, warnings = [], []
     for has in ("en", "fa"):
         if unclear := ideas.unclear(idea, has, SELF_MATCH):
-            print(f"We can't tell what only {has} has. Not enough text: {', '.join(unclear)}")
+            warnings.append(
+                f"We can't tell what only {has} has. Not enough text: {', '.join(unclear)}."
+            )
+            print(warnings[-1])
             continue
         gaps, big = ideas.gaps(idea, has), ideas.big_gaps(idea, has, **settings["big_gaps"])
         bridges = [n for n in range(len(gaps)) if big[n]]
@@ -406,6 +437,9 @@ def make_reading(
             asked.append((float(gaps[n]), has, ideas.anchors[n]))
     if not asked:
         raise SystemExit(f"'{name}' has no big gap, so there is nothing to read.")
+    if everyday:
+        warnings.append(f"Big gaps here: {len(asked)}. An everyday word pair has about {everyday}.")
+        warnings.append("A big gap is a place to look, not a difference.")
 
     def words_near(bridge: tuple[str, str]) -> Callable:
         return lambda language: (
@@ -435,7 +469,7 @@ def make_reading(
     write_page(
         f"Why is there a gap? {name}",
         "Read the sentences of each number. Then write the reason that you see in one line. "
-        "After that, you get new sentences to test it.",
+        "After that, you get new sentences to test it. " + " ".join(warnings),
         shown,
         numbers["read"],
         numbers["other_language"],
@@ -594,8 +628,9 @@ def count_again(options: argparse.Namespace, settings: dict, reading: Reading) -
             if big[has][n] and (has, ideas.anchors[n]) not in known
         ]
         print(f"New big gaps, not read yet: {', '.join(new) or 'none'}")
+        use, _ = read_ideas(options)[options.idea]
         rows = [
-            f"{options.idea},{language},{word},used"
+            f"{options.idea},{language},{word},{use}"
             for language in LANGUAGES
             for word in reading.new_words(language)
         ]

@@ -440,6 +440,8 @@ def make_reading(
         bridges = [n for n in range(len(gaps)) if big[n]]
         for n in sorted(bridges, key=lambda n: -gaps[n]):
             asked.append((float(gaps[n]), has, ideas.anchors[n]))
+    if not asked and warnings:
+        raise SystemExit("So there is nothing to read yet. This does not mean: no big gap.")
     if not asked:
         raise SystemExit(f"'{name}' has no big gap, so there is nothing to read.")
     if everyday:

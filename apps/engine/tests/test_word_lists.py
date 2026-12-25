@@ -79,11 +79,40 @@ def test_a_form_belongs_to_one_word_on_our_lists():
     assert {"en": "year", "form": "years"} in forms
 
 
+def test_an_exam_idea_is_one_word_with_two_jobs():
+    ideas: dict[str, dict[str, list[str]]] = {}
+    for row in read("ideas"):
+        assert row["use"] == "exam"  # No hard ideas before we agree how big a gap counts.
+        ideas.setdefault(row["idea"], {"en": [], "fa": []})[row["language"]].append(row["word"])
+
+    assert len(ideas) == 11  # 10, and a spare
+    for words in ideas.values():
+        assert sorted(len(words[language]) for language in ("en", "fa")) == [1, 2]
+
+
+def test_we_have_never_seen_the_words_of_the_next_exam():
+    seen = set(IDEAS_EN + EASY_FA + HARD_FA)
+    for name in ["anchors", "choices", "practice", "everyday", "easy"]:
+        for row in read(name):
+            seen |= {row.get("en"), row["fa"]}
+    words = [row["word"] for row in read("ideas")]
+
+    assert seen.isdisjoint(words)
+    assert len(set(words)) == len(words)
+
+
+def test_the_words_of_an_idea_are_spelled_the_way_we_count():
+    letters = {"en": "[a-z]+", "fa": "[آابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهیئ]+"}
+    for row in read("ideas"):
+        assert re.fullmatch(letters[row["language"]], row["word"]), row
+
+
 def test_a_word_of_a_left_out_topic_is_never_a_word_we_count():
     # Otherwise we would throw away exactly the texts that show how the word is used.
     counted = set(IDEAS_EN + EASY_FA + HARD_FA)
     for name in ["anchors", "choices", "practice", "everyday", "easy", "forms"]:
         for row in read(name):
             counted |= set(row.values())
+    counted |= {row["word"] for row in read("ideas")}
 
     assert not counted & {row["word"] for row in read("left-out-topics")}

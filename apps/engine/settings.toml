@@ -12,7 +12,10 @@ draws = 100 # How often we draw the websites again, to see that a gap is not luc
 [proof]
 read = 10 # The first ones, to find a reason.
 test = 10 # The next ones, to test that reason.
+right = 8 # So many of the new ones must show the reason.
+bad = 3 # With so many bad sentences (spam, translated) in all we read, we claim nothing.
 judges = 3 # Nobody reads these before the judges of eval E do.
+other_language = 5 # From the language that has less of it.
 longest = 60 # Words of a sentence that we show. Of a longer one, we show the part around the words.
 
 # One block is about 1,000 texts. We read more Persian, because the filter for translated texts

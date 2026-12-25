@@ -15,7 +15,7 @@ OTHER = Pair(("نان",), "آب")
 
 def page_of(found: Found, folder: Path, read: int = 10, longest: int = 60) -> str:
     gap = Gap("en", BREAD, found, OTHER, Found(websites=2, word_websites=1500))
-    write_page([gap], read=read, other=5, longest=longest, file=folder / "page.html")
+    write_page("Why?", "Read.", [gap], read, 5, longest, folder / "page.html")
     return (folder / "page.html").read_text(encoding="utf-8")
 
 
@@ -38,7 +38,7 @@ def test_it_says_how_many_websites_have_it_in_both_languages(corpus, tmp_path: P
 def test_sentences_from_the_other_language_only_when_asked(corpus, tmp_path: Path, other: int):
     found = pick(corpus(("a.ir", "نان و آب."), language="fa"), OTHER)
     gap = Gap("en", BREAD, Found(), OTHER, found)
-    write_page([gap], read=10, other=other, longest=60, file=tmp_path / "page.html")
+    write_page("Why?", "Read.", [gap], 10, other, 60, tmp_path / "page.html")
 
     assert ("In Persian" in (tmp_path / "page.html").read_text("utf-8")) == (other > 0)
 

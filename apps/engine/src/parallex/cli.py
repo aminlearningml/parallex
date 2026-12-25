@@ -8,6 +8,7 @@ import os
 import time
 import tomllib
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
@@ -46,7 +47,17 @@ from parallex.evals import (
     write_exam_sheet,
     write_real_sheet,
 )
-from parallex.evidence import Gap, Pair, pick_sentences, write_page, write_sentences
+from parallex.evidence import (
+    Gap,
+    Limits,
+    Pair,
+    Reading,
+    pick_sentences,
+    read_sentences,
+    write_page,
+    write_sentences,
+    write_test_page,
+)
 from parallex.learning import count_neighbors
 
 
@@ -67,7 +78,16 @@ def main(arguments: list[str] | None = None) -> None:
     run.add_argument("--again", metavar="WHY", help="open the exam again, and write down why")
     exam = steps.add_parser("exam", help="open the exam for ideas with several words, once")
     exam.add_argument("--again", metavar="WHY", help="open it again, and write down why")
-    steps.add_parser("proof", help="real sentences for 10 gaps with a reason we know, to read")
+    proof = steps.add_parser("proof", help="real sentences to read, for the big gaps of an idea")
+    proof.add_argument("idea", nargs="?", help="without it: 10 gaps with a reason we know")
+    reason = steps.add_parser("reason", help="save the reason you see, and get new sentences")
+    count = steps.add_parser("count", help="say how many new sentences show the reason")
+    for step in (reason, count):
+        step.add_argument("idea")
+        step.add_argument("number", type=int, help="the number of the gap on the page")
+    reason.add_argument("reason", help="one line, between quotes")
+    count.add_argument("--right", type=int, required=True, help="how many show the reason")
+    count.add_argument("--bad", type=int, required=True, help="spam or translated, on both pages")
     options = parser.parse_args(arguments)
 
     if options.step == "corpus":
@@ -82,6 +102,10 @@ def main(arguments: list[str] | None = None) -> None:
         run_exam(options)
     elif options.step == "proof":
         run_proof(options)
+    elif options.step == "reason":
+        run_reason(options)
+    elif options.step == "count":
+        run_count(options)
     else:
         parser.print_help()
 
@@ -279,63 +303,52 @@ def run_exam(options: argparse.Namespace) -> None:
 
 
 def run_proof(options: argparse.Namespace) -> None:
-    """A page to read: can a person see the reason for a gap, when we know it already? (RFC-005)"""
-    settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
-    seed, numbers = settings["seed"], settings["proof"]
-    files = {
-        language: {
-            "texts": need_texts(options, language),
-            "origins": need_origins(options, language),
-            "language": language,
-        }
-        for language in ("en", "fa")
-    }
-    # Only ideas of past exams. We have seen their answers, so there is nothing to spoil.
-    listed = read_ideas(options).items()
-    used = {name: idea for name, (use, idea) in listed if use == "used"}
-    for language in files:
-        read_report(options.data / "links" / language)  # Stops here if nothing is counted yet.
-    known = find_known_reasons(Ideas(options.data / "links", seed), used, **settings["big_gaps"])
+    """A page with real sentences to read, for the big gaps of an idea (RFC-005).
 
-    # Both languages at once, because reading the texts is the slow part.
-    pairs = {language: [Pair(*one.words(language)) for one in known] for language in files}
-    more = {
-        "en": {"forms": read_forms(options)["en"]},
-        "fa": {"find_foreign": read_arabic_finder(options)},
-    }
-    most = numbers["read"] + numbers["test"] + numbers["judges"]
-    found = {
-        language: pick_sentences(
-            **files[language], pairs=asked, most=most, seed=seed, **more[language]
+    Without an idea, it makes the test with 10 reasons that we know already.
+    """
+    settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
+    # Only ideas of past exams. We have seen their answers, so there is nothing to spoil.
+    listed = read_ideas(options)
+    used = {name: idea for name, (use, idea) in listed.items() if use == "used"}
+    if options.idea and options.idea not in used:
+        raise SystemExit(
+            f"'{options.idea}' is not an idea of a past exam. The other ideas stay closed for now "
+            f"(RFC-005). You can choose: {', '.join(used)}"
         )
-        for language, asked in pairs.items()
-    }
-    enough = [len(found[one.has][n].sentences) == most for n, one in enumerate(known)]
-    chosen = pick_known_reasons(known, enough, seed)
+    words = {language: read_report(options.data / "links" / language) for language in ("en", "fa")}
+    ideas = Ideas(options.data / "links", settings["seed"])
+    if options.idea:
+        make_reading(options, settings, ideas, options.idea, used[options.idea], words)
+    else:
+        make_known_reasons(options, settings, ideas, used)
+
+
+def make_known_reasons(
+    options: argparse.Namespace, settings: dict, ideas: Ideas, used: dict[str, Idea]
+) -> None:
+    """Can a person see the reason for a gap, when we know it already?"""
+    known = find_known_reasons(ideas, used, **settings["big_gaps"])
+    gaps = find_sentences(options, settings, [(one.has, one.words) for one in known])
+    enough = [len(gap.found.sentences) == how_many(settings) for gap in gaps]
+    chosen = pick_known_reasons(known, enough, settings["seed"])
 
     folder = options.data / "proof" / f"{datetime.now(UTC):%Y-%m-%d-%H%M%S}-known"
-    gaps = []
-    for number in chosen:
-        has = known[number].has
-        lacks = "fa" if has == "en" else "en"
-        gaps.append(
-            Gap(
-                has,
-                pairs[has][number],
-                found[has][number],
-                pairs[lacks][number],
-                found[lacks][number],
-            )
-        )
-    for language in files:
-        asked = [pairs[language][number] for number in chosen]
-        picked = [found[language][number] for number in chosen]
-        write_sentences(
-            **files[language], pairs=asked, found=picked, file=folder / f"{language}.parquet"
-        )
+    gaps = [gaps[number] for number in chosen]
+    save_sentences(options, gaps, folder)
     page = folder / "read-this.html"
-    # Nothing from the other language: those sentences sometimes contain the missing word.
-    write_page(gaps, numbers["read"], other=0, longest=numbers["longest"], file=page)
+    write_page(
+        "Which word did we forget?",
+        "For each number, we took one word away from our list. That made a big gap between the "
+        "languages. Read the sentences. Which word is missing in the other language? Write it "
+        "down, and why you think so. Please don't open the file with the answers before you are "
+        "done.",
+        gaps,
+        settings["proof"]["read"],
+        other=0,  # Those sentences sometimes contain the missing word.
+        longest=settings["proof"]["longest"],
+        file=page,
+    )
     answers = {
         str(place): {"idea": known[n].idea, "the word we took away": known[n].gone}
         for place, n in enumerate(chosen, start=1)
@@ -344,6 +357,183 @@ def run_proof(options: argparse.Namespace) -> None:
         json.dumps(answers, indent=2, ensure_ascii=False), encoding="utf-8"
     )
     print(f"The page to read: {page}")
+
+
+def make_reading(
+    options: argparse.Namespace, settings: dict, ideas: Ideas, name: str, idea: Idea, words: dict
+) -> None:
+    """The first sentences for each big gap of one idea. The rest waits for a reason."""
+    about = {
+        "idea": name,
+        "words": {language: idea.all_parts(language) for language in ("en", "fa")},
+        "texts": {language: report["corpus version"] for language, report in words.items()},
+        "seed": settings["seed"],
+        "big gaps": settings["big_gaps"],
+    }
+    for earlier in find_readings(options, name):
+        if all(earlier.about[key] == value for key, value in about.items()):
+            # The same words give the same sentences, and the new ones may be open already.
+            raise SystemExit(f"This idea has a page already: {earlier.folder}")
+
+    asked = []
+    for has in ("en", "fa"):
+        if unclear := ideas.unclear(idea, has, SELF_MATCH):
+            print(f"We can't tell what only {has} has. Not enough text: {', '.join(unclear)}")
+            continue
+        gaps, big = ideas.gaps(idea, has), ideas.big_gaps(idea, has, **settings["big_gaps"])
+        bridges = [n for n in range(len(gaps)) if big[n]]
+        for n in sorted(bridges, key=lambda n: -gaps[n]):
+            asked.append((float(gaps[n]), has, ideas.anchors[n]))
+    if not asked:
+        raise SystemExit(f"'{name}' has no big gap, so there is nothing to read.")
+
+    def words_near(bridge: tuple[str, str]) -> Callable:
+        return lambda language: (
+            tuple(idea.all_parts(language)),
+            bridge[0] if language == "en" else bridge[1],
+        )
+
+    found = find_sentences(options, settings, [(has, words_near(b)) for _, has, b in asked])
+    shown, records = [], []
+    for number, ((size, has, bridge), gap) in enumerate(zip(asked, found, strict=True), start=1):
+        enough = len(gap.found.sentences) == how_many(settings)
+        note = (
+            f'When you see the reason: parallex reason "{name}" {number} "your reason in one line"'
+            if enough
+            else "Not enough sentences, so we claim nothing."
+        )
+        shown.append(replace(gap, note=note, hidden=not enough))
+        records.append(
+            {"has": has, "bridge": list(bridge), "size": size, "enough sentences": enough}
+        )
+
+    folder = options.data / "proof" / f"{datetime.now(UTC):%Y-%m-%d-%H%M%S}-{slug(name)}"
+    # The sentences first: if one is wrong, there is no reading either.
+    save_sentences(options, found, folder / "sentences")
+    page = folder / "read-this.html"
+    numbers = settings["proof"]
+    write_page(
+        f"Why is there a gap? {name}",
+        "Read the sentences of each number. Then write the reason that you see in one line. "
+        "After that, you get new sentences to test it.",
+        shown,
+        numbers["read"],
+        numbers["other_language"],
+        numbers["longest"],
+        page,
+    )
+    Reading.start(folder, about, records)
+    print(f"The page to read: {page}")
+
+
+def run_reason(options: argparse.Namespace) -> None:
+    """Saves the reason. Only then the new sentences open."""
+    numbers = tomllib.loads(options.settings.read_text(encoding="utf-8"))["proof"]
+    reading = need_reading(options)
+    reading.write_reason(options.number, options.reason)
+    gap = reading.gap(options.number)
+    has, place = gap["has"], ("en", "fa").index(gap["has"])
+    pair = Pair(tuple(reading.about["words"][has]), gap["bridge"][place])
+    found = read_sentences(reading.folder / "sentences" / f"{has}.parquet", pair)
+    new = found.sentences[numbers["read"] : numbers["read"] + numbers["test"]]
+    page = reading.folder / f"test-{options.number}.html"
+    write_test_page(
+        f"Does it hold? {gap['reason']}",
+        "How many of these new sentences show this reason? Count the bad ones too, here and on "
+        "the first page: spam, or a text that sounds translated. Then type: "
+        f'parallex count "{options.idea}" {options.number} --right 0 --bad 0 (with your numbers)',
+        new,
+        has,
+        numbers["longest"],
+        page,
+    )
+    print(f"Saved. The page with new sentences: {page}")
+
+
+def run_count(options: argparse.Namespace) -> None:
+    """Does the reason hold in the new sentences?"""
+    numbers = tomllib.loads(options.settings.read_text(encoding="utf-8"))["proof"]
+    limits = Limits(numbers["test"], numbers["right"], numbers["bad"])
+    reading = need_reading(options)
+    answer = reading.count(options.number, options.right, options.bad, numbers["read"], limits)
+    print(f"{options.right} of {limits.test}, and we need {limits.right}: {answer}.")
+    if answer == "clear reason":
+        print("It is not a difference yet. First: can the other language say it in another word?")
+
+
+def find_readings(options: argparse.Namespace, name: str) -> list[Reading]:
+    """All pages of this idea, the oldest first."""
+    files = sorted((options.data / "proof").glob("*/reading.json"))
+    readings = [Reading(file.parent) for file in files]
+    return [reading for reading in readings if reading.about["idea"] == name]
+
+
+def need_reading(options: argparse.Namespace) -> Reading:
+    readings = find_readings(options, options.idea)
+    if not readings:
+        raise SystemExit(f'No page yet. Run this first: parallex proof "{options.idea}"')
+    return readings[-1]
+
+
+def slug(name: str) -> str:
+    return "-".join(name.split())
+
+
+def how_many(settings: dict) -> int:
+    """How many sentences a gap needs: to read, to test, and for the judges."""
+    return sum(settings["proof"][use] for use in ("read", "test", "judges"))
+
+
+def text_files(options: argparse.Namespace, language: str) -> dict:
+    return {
+        "texts": need_texts(options, language),
+        "origins": need_origins(options, language),
+        "language": language,
+    }
+
+
+def find_sentences(
+    options: argparse.Namespace, settings: dict, asked: list[tuple[str, Callable]]
+) -> list[Gap]:
+    """For each gap: the language that has it, and a function that gives its words in a language.
+
+    We ask for all gaps at once, because reading the texts is the slow part.
+    """
+    more = {
+        "en": {"forms": read_forms(options)["en"]},
+        "fa": {"find_foreign": read_arabic_finder(options)},
+    }
+    pairs, found = {}, {}
+    for language in ("en", "fa"):
+        pairs[language] = [Pair(*words(language)) for _, words in asked]
+        found[language] = pick_sentences(
+            **text_files(options, language),
+            pairs=pairs[language],
+            most=how_many(settings),
+            seed=settings["seed"],
+            **more[language],
+        )
+    return [
+        Gap(has, pairs[has][n], found[has][n], pairs[lacks][n], found[lacks][n])
+        for n, (has, _) in enumerate(asked)
+        for lacks in ("en", "fa")
+        if lacks != has
+    ]
+
+
+def save_sentences(options: argparse.Namespace, gaps: list[Gap], folder: Path) -> None:
+    """Every sentence of these gaps, in both languages, after the check against the texts."""
+    for language in ("en", "fa"):
+        sides = [
+            (gap.pair, gap.found) if gap.has == language else (gap.other_pair, gap.other_found)
+            for gap in gaps
+        ]
+        write_sentences(
+            **text_files(options, language),
+            pairs=[pair for pair, _ in sides],
+            found=[found for _, found in sides],
+            file=folder / f"{language}.parquet",
+        )
 
 
 def start_record(options: argparse.Namespace, kind: str) -> tuple[dict, Path]:

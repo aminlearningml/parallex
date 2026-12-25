@@ -7,6 +7,7 @@ as plain text: a link or code in a sentence does nothing.
 from dataclasses import dataclass
 from html import escape
 from pathlib import Path
+from string import Template
 
 from parallex.evidence.pick import Found, Pair, Sentence
 
@@ -18,7 +19,7 @@ START = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<title>Which word did we forget?</title>
+<title>$title</title>
 <style>
   :root { color-scheme: light dark; }
   body { font: 17px/1.7 system-ui, sans-serif; }
@@ -32,13 +33,11 @@ START = """<!DOCTYPE html>
 </style>
 </head>
 <body>
-<h1>Which word did we forget?</h1>
-<p>For each number, we took one word away from our list. That made a big gap between the languages.
-Read the sentences. Which word is missing in the <b>other</b> language? Write it down, and why you
-think so.</p>
+<h1>$title</h1>
+<p>$task</p>
 <p>The sentences are picked by chance, also the bad ones.
 <mark>This</mark> is the word of the idea, and <mark class="bridge">this</mark> is the bridge word
-near it. Please don't open the file with the answers before you are done.</p>
+near it.</p>
 """
 
 
@@ -49,27 +48,50 @@ class Gap:
     found: Found
     other_pair: Pair  # The same in the other language
     other_found: Found
+    note: str = ""  # Something to say about this gap, above its sentences
+    hidden: bool = False  # Too few sentences to read
 
 
-def write_page(gaps: list[Gap], read: int, other: int, longest: int, file: Path) -> None:
-    """`read` and `other` say how many sentences we show, and `longest` how many words of each.
+def write_page(
+    title: str, task: str, gaps: list[Gap], read: int, other: int, longest: int, file: Path
+) -> None:
+    """`task` tells the reader what to do.
 
+    `read` and `other` say how many sentences we show, and `longest` how many words of each.
     The sentences after `read` stay hidden: they are for testing the reason later.
     """
-    parts = [START]
+    parts = [start(title, task)]
     for number, gap in enumerate(gaps, start=1):
         lacks = "fa" if gap.has == "en" else "en"
         parts += [
             f"<h2>{number}. {show_pair(gap.pair)}</h2>",
             f"<p>{count(gap.has, gap.pair, gap.found)}</p>",
             f"<p>{count(lacks, gap.other_pair, gap.other_found)}</p>",
-            show_sentences(gap.found.sentences[:read], gap.has, longest),
         ]
+        if gap.note:
+            parts.append(f"<p><b>{escape(gap.note)}</b></p>")
+        if gap.hidden:
+            continue
+        parts.append(show_sentences(gap.found.sentences[:read], gap.has, longest))
         if few := gap.other_found.sentences[:other]:
             parts += [f"<h3>In {NAMES[lacks]}</h3>", show_sentences(few, lacks, longest)]
-    parts.append("</body>\n</html>\n")
+    save(parts, file)
+
+
+def write_test_page(
+    title: str, task: str, sentences: list[Sentence], language: str, longest: int, file: Path
+) -> None:
+    """The new sentences, to test a reason that is already written down."""
+    save([start(title, task), show_sentences(sentences, language, longest)], file)
+
+
+def start(title: str, task: str) -> str:
+    return Template(START).substitute(title=escape(title), task=escape(task))
+
+
+def save(parts: list[str], file: Path) -> None:
     file.parent.mkdir(parents=True, exist_ok=True)
-    file.write_text("\n".join(parts), encoding="utf-8")
+    file.write_text("\n".join([*parts, "</body>\n</html>\n"]), encoding="utf-8")
 
 
 def show_pair(pair: Pair) -> str:

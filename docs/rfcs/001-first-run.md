@@ -118,8 +118,9 @@ A module's front door is its `__init__.py`. Other modules may only import from t
 | `links/fa/links.parquet` (and `links/en/`) | one word on one website, with one anchor pair | `word`, `site`, `anchor_id` (its row in `anchors.csv`, from 0), `share` (how often they stand together there) |
 | `links/fa/uses.parquet` | one word on one website | `word`, `site`, `uses` (also when no anchor was near) |
 | `links/fa/anchor_uses.parquet` | one anchor word | `anchor_id`, `word`, `uses` (how common it is, to know what is more than chance) |
-| `scores.parquet` | one English word with one Persian word | `en_word`, `fa_word`, `score`, `rank`, `self_match_en`, `self_match_fa` |
-| `run.json` | one run | Practice or real, corpus version, code version, settings, eval scores, time and cost |
+| `runs/<date>-practice/scores.parquet` | one English word with one Persian word | `en_word`, `fa_word`, `score`, `rank`, `self_match_en`, `self_match_fa` |
+| `runs/<date>-practice/answer-sheet.md` | one practice pair | English, Persian, place, score, self-match, mark. Mistakes come first |
+| `runs/<date>-practice/run.json` | one run | Practice or real, corpus versions, a fingerprint of the code and of the word lists, seed, limits, eval scores, time and cost |
 
 These files stay inside the Engine. They are not a Snapshot, so `contracts/` comes later.
 
@@ -155,7 +156,7 @@ We tested the download on 2026-12-25: one block of 1,000 texts has about 600,000
 | **Small tests** with short Persian and English sentences written for the test | Each rule does what this page says. For example, كتاب and کتاب count as one word | On every pull request |
 | **Boundaries** | No module reaches inside another | On every pull request |
 | **Same again** | Two runs with the same settings give the same scores | On every pull request, with a tiny text |
-| **Mixed-up pairs:** we pair each word with a wrong answer on purpose | At most 10% are "right". Luck alone gives about 2% (5 of 246) | Practice run |
+| **Mixed-up pairs:** we give each word the answer of another word, in every possible way | At most 10% are "right". Luck alone gives about 2% (5 of 246) | Practice run |
 | **Practice pairs** | Of the pairs above 0.4, at least 80% are right. The pilot had 92% | Practice run |
 | **Does 0.4 still fit?** | Pairs above 0.4 are right more often than pairs below it | Practice run |
 | **Known-answer eval** | 40 of 50 everyday pairs, and 3 of 5 easy ideas | Real run, after the filter |

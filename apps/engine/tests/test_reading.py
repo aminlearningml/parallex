@@ -205,7 +205,7 @@ class MadeUpIdeas:
 
 @pytest.fixture
 def engine(corpus, tmp_path: Path, monkeypatch):
-    """An Engine with a tiny corpus. It has two ideas: bread, and one that must stay closed."""
+    """An Engine with a tiny corpus. It has two ideas: bread, and a hard one."""
     texts = {
         "en": [(f"{n}.com", f"Bread and water {'very ' * n}cold.") for n in range(30)]
         + [("fire.com", "Bread on fire.")],
@@ -304,8 +304,46 @@ def test_a_second_page_for_the_same_words_is_refused(engine):
         engine("proof", "bread")
 
 
-def test_a_hard_idea_stays_closed(engine, tmp_path: Path):
-    with pytest.raises(SystemExit, match="stay closed"):
+def pass_the_practice(tmp_path: Path) -> None:
+    options = cli.argparse.Namespace(
+        settings=tmp_path / "settings.toml", data=tmp_path, word_lists=tmp_path / "word-lists"
+    )
+    record, folder = cli.start_record(options, "practice")
+    found = {"an everyday pair": {"en": 0.8, "fa": 0.9}}
+    folder.mkdir(parents=True)
+    cli.write_record(
+        folder, record | {"result": {"tests": {"a test": True}}, "big gaps found": found}
+    )
+
+
+def test_a_hard_idea_stays_closed_without_a_practice_run(engine, tmp_path: Path):
+    with pytest.raises(SystemExit, match="not passed a practice run"):
+        engine("proof", "fear")
+    assert not (tmp_path / "proof").exists()
+
+
+def test_a_hard_idea_shows_what_is_ordinary(engine, tmp_path: Path, capsys):
+    ideas = tmp_path / "word-lists" / "ideas.csv"
+    ideas.write_text(ideas.read_text().replace("used", "finding"))
+    pass_the_practice(tmp_path)
+
+    clear_reason(engine)
+    (page,) = tmp_path.glob("proof/*/read-this.html")
+    text = page.read_text("utf-8")
+    assert "Big gaps here: 2. An everyday word pair has about 1.7." in text
+    assert "not a difference" in text
+
+    engine("words", "bread", "1", "لواش")
+    engine("meaning", "bread", "لواش", "--right", "18")
+    assert "bread,fa,لواش,finding" in capsys.readouterr().out
+
+
+def test_exam_words_stay_closed(engine, tmp_path: Path):
+    ideas = tmp_path / "word-lists" / "ideas.csv"
+    ideas.write_text(ideas.read_text().replace("finding", "exam"))
+    pass_the_practice(tmp_path)
+
+    with pytest.raises(SystemExit, match="is not open"):
         engine("proof", "fear")
     assert not (tmp_path / "proof").exists()
 

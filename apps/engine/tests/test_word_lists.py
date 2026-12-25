@@ -82,11 +82,14 @@ def test_a_form_belongs_to_one_word_on_our_lists():
 
 def test_an_exam_idea_is_one_word_with_two_jobs():
     ideas: dict[str, dict[str, list[str]]] = {}
+    uses: dict[str, str] = {}
     for row in read("ideas"):
         assert row["use"] in ("exam", "used")  # No hard ideas before we agree how big a gap counts.
         ideas.setdefault(row["idea"], {"en": [], "fa": []})[row["language"]].append(row["word"])
+        uses[row["idea"]] = row["use"]
 
-    assert len(ideas) == 11  # 10, and a spare
+    assert list(uses.values()).count("used") == 11  # 10, and a spare
+    assert list(uses.values()).count("exam") == 12  # 10, and two spares
     for words in ideas.values():
         assert sorted(len(words[language]) for language in ("en", "fa")) == [1, 2]
 

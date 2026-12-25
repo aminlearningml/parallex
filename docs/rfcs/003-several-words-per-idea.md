@@ -165,7 +165,7 @@ Each step is one pull request, with its tests.
 **Result on 2026-12-25: the exam [failed](../research/real-runs.md), 11 of 20.** So we go on:
 
 4. **Same size** in `comparison`, and "missing and too much" in the exam. The practice run must pass again, with the same limits.
-5. **New exam words:** 10 new ideas and a spare, chosen with the same rules, before any score.
+5. **New exam words:** 10 new ideas and two spares, chosen with the same rules, before any score ([list](../research/exam-words.md)).
 6. **The second exam.** Again 14 of 20, and again it opens once, when the Owner decides.
 
 **We could fail again.** In the first exam, 55% of the words were right, while the made-up words said about 75%. Real ideas are harder. If the new way loses as much, about 70% will be right, and then a pass is only about 6 in 10.

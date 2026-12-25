@@ -22,7 +22,16 @@ from parallex.corpus import (
     mark_native,
     read_blocks,
 )
-from parallex.evals import mark, refuse_real_run, write_answer_sheet
+from parallex.evals import (
+    ALSO_REPORTED,
+    mark,
+    mark_real,
+    refuse_real_run,
+    refuse_second_look,
+    refuse_without_practice,
+    write_answer_sheet,
+    write_real_sheet,
+)
 from parallex.learning import count_neighbors
 
 
@@ -39,7 +48,8 @@ def main(arguments: list[str] | None = None) -> None:
     learning = steps.add_parser("learning", help="count which words stand near each other")
     learning.add_argument("--all-texts", action="store_true", help="also texts that are not native")
     run = steps.add_parser("run", help="compare the words and mark the answers (a practice run)")
-    run.add_argument("--real", action="store_true", help="the real test, only on checked texts")
+    run.add_argument("--real", action="store_true", help="open the exam: the real test, once")
+    run.add_argument("--again", metavar="WHY", help="open the exam again, and write down why")
     options = parser.parse_args(arguments)
 
     if options.step == "corpus":
@@ -49,7 +59,7 @@ def main(arguments: list[str] | None = None) -> None:
     elif options.step == "learning":
         run_learning(options)
     elif options.step == "run":
-        run_practice(options)
+        run_test(options)
     else:
         parser.print_help()
 
@@ -113,10 +123,16 @@ def need_texts(options: argparse.Namespace, language: str) -> Path:
 
 
 def run_learning(options: argparse.Namespace) -> None:
-    # Practice words only. The words of the real test wait until the texts are checked (RFC-001).
+    # We also count the words of the real test here. Counting shows no answers: nothing compares
+    # them with a Persian word until somebody opens the exam with `parallex run --real`.
     studied = {
-        "fa": read_words(options, "choices", "fa"),
-        "en": read_words(options, "practice", "en"),
+        "fa": [*read_words(options, "choices", "fa"), ALSO_REPORTED[1]],
+        "en": [
+            *read_words(options, "practice", "en"),
+            *read_words(options, "everyday", "en"),
+            *read_words(options, "easy", "en"),
+            ALSO_REPORTED[0],
+        ],
     }
     # Persian has no forms yet: Hazm did not make the practice run better (RFC-001, step 6).
     forms = {
@@ -140,50 +156,76 @@ def run_learning(options: argparse.Namespace) -> None:
         show(count_neighbors(texts, words, anchors, folder, forms[language], origins))
 
 
-def run_practice(options: argparse.Namespace) -> None:
-    """Scores the practice words, marks them, and writes down what the run depended on."""
+def run_test(options: argparse.Namespace) -> None:
+    """Scores the words, marks the answers, and writes down what the run depended on."""
     started = time.monotonic()
     links = options.data / "links"
-    reports = {language: read_report(links / language) for language in ("en", "fa")}
-    origins = {language: report["origin"] for language, report in reports.items()}
-    if options.real:
-        refuse_real_run(origins)
-        raise SystemExit("The real run is not built yet. It comes after the translation filter.")
-
     settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
-    pairs = list(
-        zip(
-            read_words(options, "practice", "en"),
-            read_words(options, "practice", "fa"),
-            strict=True,
-        )
-    )
-    now = datetime.now(UTC)
-    folder = options.data / "runs" / f"{now:%Y-%m-%d-%H%M%S}-practice"
     choices = read_words(options, "choices", "fa")
-    compare(links, [en for en, _ in pairs], choices, settings["seed"], folder / "scores.parquet")
-    result = mark(folder / "scores.parquet", pairs)
-    write_answer_sheet(result, origins, folder / "answer-sheet.md")
-
+    now = datetime.now(UTC)
+    kind = "real" if options.real else "practice"
     record = {
-        "kind": "practice",
+        "kind": kind,
         "date": now.isoformat(timespec="seconds"),
-        "texts": reports,
+        "texts": {language: read_report(links / language) for language in ("en", "fa")},
         "code": fingerprint(Path(__file__).parent, "*.py"),
         "word lists": fingerprint(options.word_lists, "*.csv"),
         "seed": settings["seed"],
+    }
+    origins = {language: report["origin"] for language, report in record["texts"].items()}
+    folder = options.data / "runs" / f"{now:%Y-%m-%d-%H%M%S}-{kind}"
+    scores, sheet = folder / "scores.parquet", folder / "answer-sheet.md"
+
+    if options.real:
+        refuse_real_run(origins)
+        earlier = read_records(options.data / "runs")
+        refuse_without_practice(record["texts"], record["code"], record["word lists"], earlier)
+        number = refuse_second_look(earlier, options.again)
+        record |= {"real run": number, "why again": options.again if number > 1 else None}
+
+        # We write this down before we look. So if the run breaks halfway, the exam still counts
+        # as opened.
+        folder.mkdir(parents=True)
+        write_record(folder, record | {"result": None})
+
+        everyday, easy = read_pairs(options, "everyday"), read_pairs(options, "easy")
+        compare(links, [en for en, _ in everyday + easy], choices, settings["seed"], scores)
+        also_scores = folder / "also-scores.parquet"
+        mom, maman = ALSO_REPORTED
+        compare(links, [mom], [*choices, maman], settings["seed"], also_scores)
+        result = mark_real(scores, also_scores, everyday, easy)
+        write_real_sheet(result, record["texts"], number, options.again, sheet)
+    else:
+        pairs = read_pairs(options, "practice")
+        compare(links, [en for en, _ in pairs], choices, settings["seed"], scores)
+        result = mark(scores, pairs)
+        write_answer_sheet(result, origins, sheet)
+
+    record |= {
         "result": {name: value for name, value in result.items() if name != "answers"},
         "seconds": round(time.monotonic() - started, 1),
         "cost": 0,  # It runs on our own computer.
     }
-    (folder / "run.json").write_text(
-        json.dumps(record, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
+    write_record(folder, record)
     show(
         {name: value for name, value in record["result"].items() if name not in ("limits", "tests")}
     )
-    show(result["tests"])
-    print(f"The answer sheet: {folder / 'answer-sheet.md'}")
+    if "tests" in result:
+        show(result["tests"])
+    print(f"The answer sheet: {sheet}")
+
+
+def write_record(folder: Path, record: dict) -> None:
+    text = json.dumps(record, indent=2, ensure_ascii=False)
+    (folder / "run.json").write_text(text, encoding="utf-8")
+
+
+def read_records(runs: Path) -> list[dict]:
+    return [json.loads(file.read_text("utf-8")) for file in sorted(runs.glob("*/run.json"))]
+
+
+def read_pairs(options: argparse.Namespace, name: str) -> list[tuple[str, str]]:
+    return list(zip(read_words(options, name, "en"), read_words(options, name, "fa"), strict=True))
 
 
 def read_report(folder: Path) -> dict:

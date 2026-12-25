@@ -100,14 +100,21 @@ def write_answer_sheet(result: dict, origins: dict[str, str], file: Path) -> Non
         f"- **Not enough text:** {result['unclear pairs']} pairs "
         f"({result['right but unclear']} of them were right)",
         "",
+        *table(result["answers"]),
+    ]
+    file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def table(answers: list[dict]) -> list[str]:
+    """Mistakes first, because we learn most from them."""
+    lines = [
         "| English | Persian | Place | Score | Self-match | Mark |",
         "| :--- | :--- | ---: | ---: | ---: | :--- |",
     ]
-    # Mistakes first, because we learn most from them.
-    for answer in sorted(result["answers"], key=lambda a: (not a["clear"], a["right"], a["en"])):
+    for answer in sorted(answers, key=lambda a: (not a["clear"], a["right"], a["en"])):
         verdict = "right" if answer["right"] else "WRONG"
         lines.append(
             f"| {answer['en']} | {answer['fa']} | {answer['place']} | {answer['score']:.2f} "
             f"| {answer['self_match']:.2f} | {verdict if answer['clear'] else 'not enough text'} |"
         )
-    file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return lines

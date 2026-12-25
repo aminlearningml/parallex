@@ -153,7 +153,7 @@ These files stay inside the Engine. They are not a Snapshot, so `contracts/` com
 | Fewer than 50 everyday pairs pass 0.4 | Says "not finished", not "failed". We add more blocks |
 | One website repeats a word a lot | It counts once |
 | A bug makes every answer look right | The mixed-up test, below, catches it |
-| We fix the Engine until the real run passes | Every real run stays in the repo with its result, also the failed ones |
+| We fix the Engine until the real run passes | Every real run stays in the repo with its result, also the failed ones. The exam opens only after a passed practice run on the same texts. A second look needs a reason, and the answer sheet shows it |
 
 ### Size, Time and Cost
 We tested the download on 2026-12-25: one block of 1,000 texts has about 600,000 words and takes about half a second. So 200 blocks are about 120 million words per language, ten times the pilot, in a few minutes. Counting time is not measured yet. It costs nothing, because it runs on the Owner's computer.

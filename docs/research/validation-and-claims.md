@@ -21,7 +21,7 @@ The Owner agreed to these limits on 2026-12-25, before the Engine ran on the fir
 | **Main test** | At least 40 of 50 everyday word pairs are right. All 50 pass the self-match limit, none come from the first 10 ideas, and the Owner checks the pairs first ([list](everyday-pairs.md)). |
 | **Quick look** | At least 3 of the 5 easy ideas are right. |
 
-The tool must pass both the main test and the quick look.
+The tool must pass both the main test and the quick look. The results are in [Real Runs](real-runs.md).
 
 **Goals behind the main test:** a good tool passes at least 95% of the time, and a weak one at most 5%. If each word is a separate try, a tool that is right 92% of the time passes 99.8% of the time, and one that is right half the time almost never passes. Related words can fail together, so the real chances are less exact.
 

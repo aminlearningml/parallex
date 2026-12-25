@@ -1,6 +1,6 @@
 # Validation Plan & Claim Boundaries
 
-> Status: **Draft** — concrete thresholds & datasets locked before Phase 1 completion.
+> Status: **Draft**. The limits for known answers (A) and people as judges (E) are agreed. B, C and D have no limits yet.
 
 ## 1. Hard Non-Claims (Output Guardrails)
 Every generated explanation, report, or MCP tool response must obey:
@@ -10,8 +10,28 @@ Every generated explanation, report, or MCP tool response must obey:
 
 ## 2. Evals
 ### A. Known-Answer Eval
-- Hypothesis: Concrete/universal categories (numbers, immediate family) show significantly higher cross-lingual alignment than abstract/emotion categories.
-- Metric: the match score from [ADR-002](../adr/002-comparison-method.md), corrected for noise, with a 95% range. The pass limit is set with the first 10 ideas, before we look at their results.
+**Question:** can the tool find answers we already know? If not, we can't trust what it says about hard ideas.
+
+The Owner agreed to these limits on 2026-12-25, before the Engine ran on the first 10 ideas. The reasons and numbers are in the [evals pilot](evals-pilot.md).
+
+| Step | Rule |
+| :--- | :--- |
+| **Can we see the word?** | Its self-match is 0.4 or more in both languages. If not, the answer is "not enough text". We add more text. We don't lower the limit. |
+| **What is a right answer?** | For an English word, the correct Persian word is in the top 5 of about 250 Persian words. |
+| **Main test** | At least 40 of 50 everyday word pairs are right. All 50 pass the self-match limit, none come from the first 10 ideas, and the Owner checks the pairs first ([list](everyday-pairs.md)). |
+| **Quick look** | At least 3 of the 5 easy ideas are right. |
+
+The tool must pass both the main test and the quick look.
+
+**Goals behind the main test:** a good tool passes at least 95% of the time, and a weak one at most 5%. If each word is a separate try, a tool that is right 92% of the time passes 99.8% of the time, and one that is right half the time almost never passes. Related words can fail together, so the real chances are less exact.
+
+**Hard ideas have no pass or fail.** If *love* and عشق don't match, that may be a finding. "Feelings match less than family words" is something we want to find out, so we report it as a result.
+
+**Not fully blind:** the [method trial](method-trial.md) already scored three, mother, water, bread, love and fear on a small sample. We chose the limits on other words.
+
+**Still open:**
+- The fixed list of about 250 Persian words. A longer list makes the test harder.
+- Phrases such as دوست داشتن need their own test. The pilot could only read single words.
 
 ### B. Cross-Corpus Stability Eval
 - Hypothesis: Genuine lexical differences persist when swapping Source A for Source B within each language.
@@ -25,9 +45,17 @@ Every generated explanation, report, or MCP tool response must obey:
 - Check that every sentence cited exists verbatim in the referenced corpus version.
 - Check that LLM summaries do not assert semantic differences absent from the retrieved proof sentences.
 
-### E. Human Bilingual Evaluation (`fa` <-> `en`)
-- Small rubric with bilingual reviewers rating:
-  1. Accuracy of proof sentence sense
-  2. Recognizability of claimed difference
-  3. Whether phrasing respects non-claims (no stereotyping)
-- Baseline reference from brief: 2020 study achieved ~0.33 agreement on Dutch–English (for score-only output).
+### E. People as Judges (`fa` <-> `en`)
+**Question:** when the tool says a sentence shows a certain use of a word, do people read it the same way?
+
+1. **Two judges** who speak both languages well. The Owner is one. Claude, an AI, can't be a judge.
+2. **20 sentences:** 15 proof sentences, 3 for each hard idea, and 5 trick sentences that don't show the use. The trick sentences catch a judge who says yes to everything.
+3. **Blind:** judges don't see each other's answers, the tool's score, or which sentences are tricks.
+4. **Context:** they see the sentences before and after.
+5. **Answers:** yes, no, both fit, something else, can't tell, or sounds translated.
+
+**Pass:** both judges say yes for at least 12 of the 15 proof sentences. When they disagree, we report "people disagree" and don't pick a winner.
+
+Judges also check that the wording has no stereotypes and follows the non-claims above. With two judges and 20 sentences this is a small test. It can show a clear problem, but it can't prove that a difference is true for all speakers.
+
+For comparison, the 2020 study in the brief reached about 0.33 agreement with people for Dutch and English, with scores only.

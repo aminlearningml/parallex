@@ -30,7 +30,7 @@ Dictionaries treat two words as the same by giving the closest synonym. That hid
 A 2020 study compared 1,010 ideas across 41 languages — it gives a score, with 0.33 agreement with human ratings for Dutch–English. This project adds *what* is different, *proof sentences*, and a *map* you can explore.
 
 ## How We Know It Works
-- **Known answers:** Numbers and family words should match tightly; emotions should not.
+- **Known answers:** The tool finds the correct translation of everyday words. Whether emotions match less is something we want to find out.
 - **Different text:** Real differences survive when we switch text sources.
 - **People:** Speakers of both languages recognize the differences.
 

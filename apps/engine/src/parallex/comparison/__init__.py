@@ -1,1 +1,8 @@
-"""Step 3: compares words of two languages through the anchor pairs."""
+"""Step 3: compares how two languages use their words.
+
+This file is the front door. Other parts of the Engine use only these names.
+"""
+
+from parallex.comparison.scores import compare
+
+__all__ = ["compare"]

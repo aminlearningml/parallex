@@ -2,12 +2,18 @@
 
 import argparse
 import csv
+import hashlib
+import json
 import os
+import time
 import tomllib
+from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
 
+from parallex.comparison import compare
 from parallex.corpus import Source, build_corpus, read_blocks
+from parallex.evals import mark, refuse_real_run, write_answer_sheet
 from parallex.learning import count_neighbors
 
 
@@ -21,12 +27,16 @@ def main(arguments: list[str] | None = None) -> None:
     corpus = steps.add_parser("corpus", help="get and clean the texts")
     corpus.add_argument("--blocks", type=int, help="read fewer blocks, for a quick try")
     steps.add_parser("learning", help="count which words stand near each other")
+    run = steps.add_parser("run", help="compare the words and mark the answers (a practice run)")
+    run.add_argument("--real", action="store_true", help="the real test, only on checked texts")
     options = parser.parse_args(arguments)
 
     if options.step == "corpus":
         run_corpus(options)
     elif options.step == "learning":
         run_learning(options)
+    elif options.step == "run":
+        run_practice(options)
     else:
         parser.print_help()
 
@@ -56,12 +66,81 @@ def run_learning(options: argparse.Namespace) -> None:
         show(count_neighbors(texts, words, anchors, options.data / "links" / language))
 
 
+def run_practice(options: argparse.Namespace) -> None:
+    """Scores the practice words, marks them, and writes down what the run depended on."""
+    started = time.monotonic()
+    links = options.data / "links"
+    reports = {language: read_report(links / language) for language in ("en", "fa")}
+    origins = {language: report["origin"] for language, report in reports.items()}
+    if options.real:
+        refuse_real_run(origins)
+        raise SystemExit("The real run is not built yet. It comes after the translation filter.")
+
+    settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
+    pairs = list(
+        zip(
+            read_words(options, "practice", "en"),
+            read_words(options, "practice", "fa"),
+            strict=True,
+        )
+    )
+    now = datetime.now(UTC)
+    folder = options.data / "runs" / f"{now:%Y-%m-%d-%H%M%S}-practice"
+    choices = read_words(options, "choices", "fa")
+    compare(links, [en for en, _ in pairs], choices, settings["seed"], folder / "scores.parquet")
+    result = mark(folder / "scores.parquet", pairs)
+    write_answer_sheet(result, origins, folder / "answer-sheet.md")
+
+    record = {
+        "kind": "practice",
+        "date": now.isoformat(timespec="seconds"),
+        "texts": reports,
+        "code": fingerprint(Path(__file__).parent, "*.py"),
+        "word lists": fingerprint(options.word_lists, "*.csv"),
+        "seed": settings["seed"],
+        "result": {name: value for name, value in result.items() if name != "answers"},
+        "seconds": round(time.monotonic() - started, 1),
+        "cost": 0,  # It runs on our own computer.
+    }
+    (folder / "run.json").write_text(
+        json.dumps(record, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    show(
+        {name: value for name, value in record["result"].items() if name not in ("limits", "tests")}
+    )
+    show(result["tests"])
+    print(f"The answer sheet: {folder / 'answer-sheet.md'}")
+
+
+def read_report(folder: Path) -> dict:
+    file = folder / "report.json"
+    if not file.exists():
+        raise SystemExit(f"{file} is not there yet. Run this first: parallex learning")
+    return json.loads(file.read_text(encoding="utf-8"))
+
+
+def fingerprint(folder: Path, files: str) -> str:
+    """Changes when any of the files changes. So two runs with the same one used the same files."""
+    total = hashlib.sha256()
+    for file in sorted(folder.rglob(files)):
+        total.update(file.relative_to(folder).as_posix().encode())
+        total.update(file.read_bytes())
+    return total.hexdigest()[:12]
+
+
 def read_words(options: argparse.Namespace, name: str, language: str) -> list[str]:
     with open(options.word_lists / f"{name}.csv", encoding="utf-8", newline="") as file:
         return [row[language] for row in csv.DictReader(file)]
 
 
 def show(report: dict) -> None:
+    width = max(20, *(len(name) for name in report))
     for name, value in report.items():
-        print(f"{name:20} {value:,}" if isinstance(value, int) else f"{name:20} {value}")
+        if isinstance(value, bool) or value is None:
+            value = {True: "passed", False: "FAILED", None: "can't tell"}[value]
+        elif isinstance(value, int):
+            value = f"{value:,}"
+        elif isinstance(value, float):
+            value = f"{value:.0%}"
+        print(f"{name:{width}} {value}")
     print()

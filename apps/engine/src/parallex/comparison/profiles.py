@@ -1,0 +1,116 @@
+"""The profile of a word: how strongly it is linked to each anchor word.
+
+A link is strong when the anchor stands near the word more often than by chance. «و» stands
+near every word, so it says little. «برنج» is rare, so seeing it near «نان» says a lot.
+"""
+
+import zlib
+from dataclasses import dataclass
+from pathlib import Path
+
+import duckdb
+import numpy as np
+
+HALVES = 20  # How many times we cut the websites in two for the self-match.
+
+
+@dataclass(frozen=True)
+class Links:
+    """What `learning` found for one word."""
+
+    sites: int  # How many websites use the word, also when no anchor is near it.
+    site: np.ndarray  # One row per link: the website (a number from 0),
+    anchor: np.ndarray  # the anchor,
+    share: np.ndarray  # and in what share of the uses the anchor was near.
+
+
+@dataclass(frozen=True)
+class Language:
+    words: dict[str, Links]
+    anchors: list[str]
+    by_chance: np.ndarray  # How often each anchor would be near any word, just by chance.
+
+
+def read_language(folder: Path, words_in_texts: int, window: int) -> Language:
+    with duckdb.connect() as db:
+        anchors = db.execute(
+            "SELECT word, uses FROM read_parquet($file) ORDER BY anchor_id",
+            {"file": str(folder / "anchor_uses.parquet")},
+        ).fetchall()
+        sites = db.execute(
+            "SELECT word, count(*) FROM read_parquet($file) GROUP BY word ORDER BY word",
+            {"file": str(folder / "uses.parquet")},
+        ).fetchall()
+        links = db.execute(
+            """
+            SELECT word, uses.place AS site, anchor_id AS anchor, share
+            FROM read_parquet($links) AS links
+            JOIN (
+                SELECT word, site, row_number() OVER (PARTITION BY word ORDER BY site) - 1 AS place
+                FROM read_parquet($uses)
+            ) AS uses USING (word, site)
+            ORDER BY word, uses.place, anchor_id
+            """,
+            {"links": str(folder / "links.parquet"), "uses": str(folder / "uses.parquet")},
+        ).fetchnumpy()
+
+    words = {}
+    for word, count in sites:
+        rows = slice(
+            np.searchsorted(links["word"], word, side="left"),
+            np.searchsorted(links["word"], word, side="right"),
+        )
+        words[word] = Links(count, links["site"][rows], links["anchor"][rows], links["share"][rows])
+
+    places = 2 * window  # 5 words before and 5 words after are 10 places to see an anchor.
+    by_chance = np.array([uses for _, uses in anchors]) / words_in_texts * places
+    return Language(words, [word for word, _ in anchors], by_chance)
+
+
+def make_profile(links: Links, by_chance: np.ndarray, sites: np.ndarray | None = None):
+    """One number per anchor. 0 means: not more than by chance.
+
+    `sites` picks some of the websites (True or False for each). Without it, we use all.
+    """
+    rows = slice(None) if sites is None else sites[links.site]
+    count = links.sites if sites is None else sites.sum()
+    total = np.bincount(links.anchor[rows], links.share[rows], minlength=len(by_chance))
+
+    # We add half a website that behaves like chance. So one lucky website can't make a strong link.
+    near = (total + 0.5 * by_chance) / (count + 0.5)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        strength = np.log(near / by_chance)
+    # An anchor that is in no text at all has no strength.
+    return np.maximum(0, np.where(by_chance > 0, strength, 0))
+
+
+def similarity(one: np.ndarray, other: np.ndarray, use: np.ndarray) -> float:
+    """1 means the same shape, about 0 means not related. `use` says which anchors count."""
+    one = one[use] - one[use].mean()
+    other = other[use] - other[use].mean()
+    size = np.linalg.norm(one) * np.linalg.norm(other)
+    return float(one @ other / size) if size > 0 else 0.0
+
+
+def self_match(word: str, language: Language, seed: int) -> float:
+    """Does a word look like itself, when we compare one half of its websites with the other?
+
+    If not, we have seen too little of it, and we can't compare it with another word.
+    """
+    links = language.words.get(word)
+    if links is None or links.sites < 2:
+        return 0.0
+    # The word itself is part of the seed, so a new word in the list never changes the others.
+    chance = np.random.default_rng([seed, zlib.crc32(word.encode())])
+    use = np.array([anchor != word for anchor in language.anchors])
+    half = links.sites // 2
+    results = []
+    for _ in range(HALVES):
+        order = chance.permutation(links.sites)
+        profiles = []
+        for chosen in (order[:half], order[half : 2 * half]):
+            sites = np.zeros(links.sites, dtype=bool)
+            sites[chosen] = True
+            profiles.append(make_profile(links, language.by_chance, sites))
+        results.append(similarity(*profiles, use))
+    return float(np.mean(results))

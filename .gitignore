@@ -32,7 +32,7 @@ models/
 *.sqlite
 *.db
 
-# Dependencies, caches & test output (common tools; trim after ADR-003 picks the stack)
+# Dependencies, caches & test output
 node_modules/
 dist/
 build/

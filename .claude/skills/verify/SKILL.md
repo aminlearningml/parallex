@@ -7,9 +7,9 @@ description: Verify changes end-to-end before committing or opening a PR. Runs a
 
 ## Process
 1. Check `git status` and `git diff --stat` to confirm only intended files changed.
-2. Run all checks currently configured in the repo (update this skill as soon as ADR-003 locks the stack):
-   - Docs-only phase: validate JSON/YAML syntax (e.g., `.claude/settings.json`), check internal Markdown links/paths, and confirm no secrets or raw data files are staged.
-   - Code phase (after ADR-003): build local containers, run formatter/linter/typecheck, unit & integration tests, and any relevant evals or citation-integrity checks.
+2. Run the checks for what changed:
+   - Docs: validate JSON/YAML syntax (e.g., `.claude/settings.json`), check internal Markdown links/paths, and confirm no secrets or raw data files are staged.
+   - Engine: run its check command from `CLAUDE.md`. It builds the container and runs the linter, the style check, the tests and the boundary tests. Also run any eval that the change can affect.
 3. For any output involving semantic differences or explanations, verify **Core Invariants**:
    - Every claimed difference references real corpus sentences with provenance & license metadata.
    - No causal or stereotyping language.

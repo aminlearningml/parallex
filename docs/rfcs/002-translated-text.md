@@ -1,6 +1,6 @@
 # RFC-002: Keep Translated Texts Out
 
-- **Status:** Draft
+- **Status:** Approved
 - **Related ADRs:** ADR-001, ADR-002, ADR-003
 
 ## Problem & Goal
@@ -10,7 +10,7 @@ So the Engine refuses a real run until every text it uses is marked `native` ([R
 
 **It is done when:**
 1. Every text has a mark, and we can see why it got it.
-2. A native speaker has read a sample of the texts we keep, and few of them are translated.
+2. A native speaker has read some of the texts we keep, and few of them are translated.
 3. The practice run still passes on the kept texts alone.
 
 ## Non-Goals (Out of Scope)
@@ -64,7 +64,7 @@ flowchart LR
 
 1. **Signs.** A list of patterns in a file, each with an example, so a native speaker can check it.
 2. **The learned score.** The program learns which words and word pairs are common in texts with a sign. The name to look up is **logistic regression**. A score near 0 means "not like the translated ones".
-3. **The limit.** Only texts under a limit become `native`. We choose the limit on one part of the labeled texts, and test it on the other part.
+3. **The limit.** Only texts under a limit become `native`. We choose the limit so that most texts with a clear sign fall above it. The labeled texts are only for the exam.
 4. **The reason stays with the text.** Each text keeps its mark, the sign that was found and its score.
 
 The filter is part of `corpus`, because that is where a text gets its source. It is a separate step, `parallex origin`, so we can change it without downloading again.
@@ -88,28 +88,36 @@ The filter is part of `corpus`, because that is where a text gets its source. It
 | Problem | What we do |
 | :--- | :--- |
 | Topics such as health and technology almost disappear | The report shows how much text each anchor word loses. An anchor that gets too rare says little, and we see it |
-| The filter keeps many translated texts | The exam below fails, and there is no real run |
-| We fit the limit to the texts we labeled | The limit and the exam use different texts |
+| The filter keeps many translated texts | The first check or the full exam fails, and we fix the filter first |
+| We fit the filter to the texts we labeled | Those texts leave the exam, and new ones take their place |
 | A finding only appears because of the filter | We run it on the kept texts and on all texts. If the answer changes, we report that |
 
 ## Verification & Eval Plan
 ADR-002 says that a person's labels are the exam, not the program's own opinion.
 
-**The exam for the Owner: 60 texts**, in groups of 10.
-- 40 that the filter calls `native`, and 20 that it doesn't. They are mixed, and the mark is hidden.
+**The exam for the Owner grows over time.** It starts with 10 texts, and every new group of 10 is added to the same file.
+
+| | Texts | What it allows |
+| :--- | :--- | :--- |
+| **First check, now** | 10: 8 that the filter calls `native`, and 2 that it doesn't | Building on, and the first real run. Its result says "filter checked on 10 texts" |
+| **Full exam, later** | 60: 40 that it calls `native`, and 20 that it doesn't | Publishing a finding about an idea |
+
+- The texts are mixed, and the mark is hidden.
 - You see the start, the middle and the end of the page, and its address. One sentence was not enough last time.
 - Answers: written in Persian, translated, or can't tell.
+- A text that helped us to choose or change the filter can't be in the full exam. So if the filter changes, the exam needs new texts.
 
 | Test | Passes when |
 | :--- | :--- |
-| **Kept texts are clean** | At most 2 of the 40 kept texts are "translated". In the sample without a filter it was about 18 in 100, so 7 of 40 |
-| **The filter does something** | The other 20 have a larger share of "translated" than the kept 40 |
+| **First check** | At most 1 of the 8 kept texts is "translated" |
+| **Full exam: kept texts are clean** | At most 2 of the 40 kept texts are "translated". In the sample without a filter it was about 18 in 100, so 7 of 40 |
+| **Full exam: the filter does something** | The other 20 have a larger share of "translated" than the kept 40 |
 | **Practice run** | It passes its limits of RFC-001 on the `native` texts alone |
 | **Small tests** | Each sign is found in a real Persian example, and not in a similar sentence about a translator's job |
 
-**How sure can we be?** Not very. With 2 of 40, the real share can still be up to about 17%. So this exam can catch a bad filter, but it can't prove a perfect one. More labels make it more sure, and we can add them later.
+**How sure can we be?** The first check only catches a very bad filter. A filter that does nothing at all would still pass it more than half of the time (56%). That is why it doesn't allow us to publish a finding. The full exam is stronger, but with 2 of 40 the real share can still be up to about 17%.
 
-**"Can't tell" is not a pass.** We report how many there are. With more than 10 of the 40, the exam is not finished, and we show the whole page.
+**"Can't tell" is not a pass.** We report how many there are. With more than 2 of the 8, or 10 of the 40, that check is not finished, and we show the whole page.
 
 **Non-claims:** the mark says how a text looks to our filter. It says nothing about the writer or the quality of the text.
 
@@ -118,7 +126,7 @@ Each step is one pull request, with its tests.
 
 1. **The signs:** the list, the `parallex origin` step, and the `translated` mark.
 2. **The learned score** and the `native` mark, with a first limit.
-3. **The exam:** the Owner labels 60 texts. **We stop here and look at it together.**
+3. **The first check:** the Owner labels 10 texts. **We stop here and look at it together.**
 4. **More blocks,** until the kept texts are as many as we have now. Then the practice run again.
 
-After that, the Engine is ready for the first real run.
+After that, the Engine is ready for the first real run. The full exam comes before we publish any finding.

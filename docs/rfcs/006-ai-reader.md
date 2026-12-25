@@ -1,30 +1,33 @@
-# RFC-006: An AI Reader That Must Pass an Exam
+# RFC-006: AI Readers That Must Pass an Exam
 
 - **Status:** Draft
 - **Related ADRs:** ADR-001, ADR-002, ADR-003
 
-> This is a draft to read and change. Merging it means that the Owner agrees with the design. No code follows yet: first we need an ADR that chooses the AI model and its budget (step 1 below).
+> This is a draft to read and change. Merging it means that the Owner agrees with the design. No code follows yet: first we need an ADR that chooses the AI models and the budget (step 1 below).
 
 ## Problem & Goal
-Today one person, the Owner, reads the sentences behind every gap, writes the reason, names forgotten words and chooses the kind of reason ([RFC-005](005-proof-sentences.md)). That has two problems:
+Today one person, the Owner, reads the sentences behind every gap, writes the reason, names forgotten words and chooses the kind of reason ([RFC-005](005-proof-sentences.md)). That has three problems:
 
-1. **It rests on one person's language.** The Owner doesn't want the results to be a model of their own Persian, and is not a linguist.
-2. **It doesn't scale.** 100 ideas would mean thousands of sentences.
+1. **It rests on one person's language.** The Owner is not a linguist, and doesn't want to influence the results.
+2. **It stops at Persian and English.** The Owner may not even be able to read the next language.
+3. **It doesn't scale.** 100 ideas would mean thousands of sentences.
 
 One AI job already exists without an exam: Claude reads the 20 random uses that decide if a word stays on the list ([fear](../research/fear-words.md), [worry](../research/worry-words.md)). This design makes that visible and repeatable too.
 
-This design lets an AI do the daily reading. The AI has to pass an exam first, and it never has the last word.
+This design gives the daily reading to a small **panel** of AI specialists. The panel has to pass an exam in each language, and it never has the last word.
 
 **It is done when:**
-1. The AI has passed an exam with answers that we did not ask the Owner for.
-2. Every AI decision is saved with the sentence it is about, so anyone can check it.
-3. Nothing is called a difference until two people have checked it.
+1. The panel has passed an exam with answers that did not come from the Owner.
+2. Every AI vote is saved with the sentence it is about, so anyone can check it.
+3. Nothing is called a difference until two people, not the Owner, have checked it.
+4. No step needs the Owner to read or judge a language.
 
 ## Non-Goals (Out of Scope)
 | Not now | Why |
 | :--- | :--- |
-| Choosing the AI model | It needs its own ADR. Claude drafted this page and is also a possible choice, so the ADR must compare several models on the same practice |
+| Choosing the AI models | It needs its own ADR. Claude drafted this page and is also a possible choice, so the ADR must compare several models on the same practice |
 | AI that writes the text visitors read | A different job, with its own risks |
+| A third language | It belongs to Stage 2 ([roadmap](../00-roadmap.md)). But nothing here may depend on Persian, so the page says what a new language needs |
 | AI that chooses the 100 ideas, or changes a limit | The Owner owns the rules |
 | Publishing | Still waits for the 60-text check of [RFC-002](002-translated-text.md) |
 
@@ -35,10 +38,11 @@ This design lets an AI do the daily reading. The AI has to pass an exam first, a
 | :--- | :--- | :--- |
 | Find gaps and pick sentences | Engine | Engine, no change |
 | Write the reason from the first 10 sentences | Owner | AI, the **reader** |
-| Test the reason on 10 new sentences | Owner | AI, the **checker**. It is a separate call that sees one sentence at a time |
+| Test the reason on 10 new sentences | Owner | The **panel**: three specialists for grammar, meaning and context |
 | Name forgotten words | Owner | AI suggests. The rule of 15 of 20 real uses decides |
-| Choose the kind of reason | Owner | AI suggests, two people confirm |
-| Say "this is a difference" | Owner, after the steps above | **Two people**, after eval E |
+| Choose the kind of reason | Owner | The panel suggests, two people confirm |
+| Add history and society | Nobody | A **background** specialist, only from published scholars' work |
+| Say "this is a difference" | Owner, after the steps above | **Two people** who know both languages, after eval E |
 | Set the rules and limits | Owner | Owner, no change |
 
 ### How One Gap Is Read
@@ -46,54 +50,108 @@ This design lets an AI do the daily reading. The AI has to pass an exam first, a
 flowchart TD
   G[A big gap] --> R[Reader sees 10 sentences and writes one reason, or says: no clear reason]
   R --> S[The Engine saves the reason]
-  S --> C[Checker gets 10 new sentences and 5 trick sentences, mixed, one at a time]
+  S --> C[The panel gets 10 new sentences and 5 trick sentences, mixed, one at a time]
   C -->|2 or more tricks got a yes| X[We don't trust this reading. We claim nothing]
   C -->|fewer than 8 of 10| N[No clear reason. We claim nothing]
   C -->|8 or more| W[Forgotten words: suggest, test on real uses, count again]
   W --> K[Candidate: a reason that the AI found]
-  K --> P[Two people check a small sample]
+  K --> B[Background: what have scholars published about this?]
+  B --> P[Two people check a small sample]
   P -->|both agree| D[A difference]
   P -->|they don't| N
 ```
 
-- **The checker is blind.** It doesn't know the size of the gap, which language has more of it, which sentences are tricks, or that another AI wrote the reason.
+- **The panel is blind.** It doesn't know the size of the gap, which language has more of it, which sentences are tricks, or that another AI wrote the reason.
 - **A trick sentence** has the idea in it, but comes from another gap, so the reason should not fit.
 - **"Can't tell" is always allowed,** and counts as a "no". So do spam and translated text, as in RFC-005.
 - **Candidate** is a new word. It means "the AI found a reason, and no person has checked it". Candidates stay in `data/`.
 
+### The Panel
+Each specialist gets the same sentence, with the ones before and after it, and its own question.
+
+| Specialist | Its question |
+| :--- | :--- |
+| **Grammar** | How do the two words belong together? One verb, one phrase, or only close to each other? |
+| **Meaning** | Which meaning does the word have here? Is it a name or a fixed expression? |
+| **Context** | What is the text about? Is it an advert, spam, or does it sound translated? |
+
+Then each one votes: does this sentence show the reason? Yes, no, or can't tell.
+
+1. **They vote alone first.** We save these votes. They never change.
+2. **They discuss only when they disagree,** for one round. Each one sees the votes and arguments of the others, and votes again. We save that too.
+3. **After a discussion, a "yes" needs all three.** Otherwise it is "can't tell".
+
+**Why not let them discuss everything?** AI models tend to agree with the majority, even when they were right before. In [one study](https://arxiv.org/pdf/2310.01798), discussing did worse than simply voting, for the same number of answers. In [another](https://arxiv.org/html/2605.00914), with small copies of one model, it used 2 to 3 times more tokens and was not better.
+
+**Why different models?** A name such as "grammar expert" doesn't give a model new knowledge. A panel of models from different companies [did better than one big judge](https://arxiv.org/html/2404.18796v2) in one study. But models also make the same mistakes: [another study](https://arxiv.org/pdf/2605.29800) counted nine judges as worth about two. So three votes are not three independent people.
+
+We read only summaries of these studies, and none of them is about Persian. **So our own practice decides:** we compare one specialist alone, three votes, and three votes with discussion. We keep the simplest one, unless a bigger one makes clearly fewer mistakes. If it is three votes without discussion, a "yes" also needs all three.
+
+### History, Society and Scholars' Work
+This is the right place for scholars, but also the place where an AI most easily invents a nice story about a people. So the background specialist has strict rules:
+
+1. **It comes last,** after the reason passed on real sentences. It can explain a candidate. It can never create or save one.
+2. **It doesn't vote.**
+3. **Every statement needs a published source,** with the exact quote and where it stands. The Engine checks that the source exists and that the quote is really in it. AI models are known to invent sources.
+4. **No source found?** Then we write "we found nothing", and that is fine.
+5. **If scholars disagree** with our candidate or with each other, we show that.
+6. **It never says that language or history *causes* a way of thinking.** The origin of a word is never proof (P10).
+
+Which collections of papers we may search, and with which license, is a data source, so it needs its own ADR. The panel can work before that.
+
+### When We Add a Language That the Owner Can't Read
+A language gets a **check-in** before we show any result for it. If one line is missing, we don't add the language yet.
+
+| It needs | Where it comes from |
+| :--- | :--- |
+| Enough native text, with a license | An ADR, as for Persian |
+| Word pairs that connect it to the others | Dictionaries, checked by two people who know the language |
+| Sentences that linguists have labeled | For example [Universal Dependencies](https://universaldependencies.org/), which had 186 languages in version 2.17. The license and size differ per language |
+| A passed exam **in that language** | Passing in Persian says nothing about, for example, Turkish |
+| Two people who know the language | For what we publish. Not for the daily reading |
+
+The Owner sees results in English. A translated sentence is only there to help the reader, and it is marked as a translation. The proof is always the original sentence.
+
+### How the Owner Stays Out of the Results
+- The Owner sets the rules and limits **before** a run, and they are in Git with a date.
+- The Owner can stop a run, but can't change a vote, a reason or a sentence.
+- The Owner is not one of the two people in eval E.
+
 ### The Exam
-Practice comes first, on the 10 puzzles that the Owner already solved, and on labeled sentences that are not in the exam. There we may change the instructions as often as we like. Then we freeze the model and the instructions, and the exam opens **once**.
+Practice comes first, on the 10 puzzles that the Owner already solved, and on labeled sentences that are not in the exam. There we may change the instructions as often as we like. Then we freeze the models, the instructions and the kind of panel, and the exam opens **once**.
 
 | Part | Question | Where the answers come from | Passes when |
 | :--- | :--- | :--- | :--- |
 | **1. Hidden word** | Which word did we take away? | We took it away ourselves | 13 of 16 |
 | **2. No reason** | 10 pages of sentences that don't belong together. Does the reader say "no clear reason"? | We mixed them ourselves | 9 of 10 |
-| **3. Right or wrong reason** | 50 sentences with the reason of their own gap, and 50 with the reason of another gap. Can the checker tell? | We know which word we took away, and we swapped them ourselves | It says yes to 40 of the 50 right ones, and no to 48 of the 50 wrong ones |
+| **3. Right or wrong reason** | 50 sentences with the reason of their own gap, and 50 with the reason of another gap. Can the panel tell? | We know which word we took away, and we swapped them ourselves | It says yes to 40 of the 50 right ones, and no to 48 of the 50 wrong ones |
 | **4. Persian grammar** | 200 Persian sentences. Do these two words form one verb here, as in صبر کردن, or do they only stand near each other? | Linguists labeled them ([PerDT and Seraji](../data/corpora-and-licensing.md)) | Right in 95% of its "yes" answers, and finds 80% of the real ones |
 
 All four parts must pass. The limits of part 4 are the ones we already use for phrases (eval F). Part 1 asks for the same share as the Owner's reading test, 8 of 10.
 
 **Why part 1 has 16:** on today's texts, 24 different words can be taken away with enough sentences left. The Owner's test used 10 of the same list, and 16 of the 24 were not in it.
 
-**Why part 4 matters most for Persian:** only about 1 in 4 of the hidden-word cases has Persian sentences to read. The rest are English. So part 1 alone would mostly test English.
+**Why part 4 matters most for Persian:** only about 1 in 4 of the hidden-word cases has Persian sentences to read. The rest are English. So part 1 alone would mostly test English. We report the score of each language apart.
 
-**If it fails,** we don't use the AI for this job, and nothing else in the project changes. A second try needs new exam material.
+**No part tests history or society.** There, only the check of quotes and sources protects us, and the two people.
+
+**If it fails,** we don't use the panel for this job, and nothing else in the project changes. A second try needs new exam material.
 
 ### What People Still Do
-[Eval E](../research/validation-and-claims.md) stays: two people, 20 sentences, both say yes to at least 12 of 15. **The Owner doesn't have to be one of them.** They need to read Persian and English well. They don't need to be linguists, because they only answer "does this sentence show it?"
+[Eval E](../research/validation-and-claims.md) stays: two people, 20 sentences, both say yes to at least 12 of 15. **The Owner is not one of them.** They need to read Persian and English well. They don't need to be linguists, because they only answer "does this sentence show it?"
 
-This happens only for what we want to publish, not for every gap.
+This happens only for what we want to publish, not for every gap. **Finding these people is the one thing AI can't do for us,** so it is better to start looking early.
 
 ### Agreed Rules That This Changes
 Nothing here changes before the Owner says yes. Then we edit these places, each in the step that needs it.
 
 | Where | It says now | It would say |
 | :--- | :--- | :--- |
-| [RFC-005](005-proof-sentences.md), part 4, and `CLAUDE.md` | The Owner writes the reason, names forgotten words and chooses the kind. "The Engine and AI never do" | An AI that passed the exam may write and suggest. Two people confirm before we say "difference" |
+| [RFC-005](005-proof-sentences.md), part 4, and `CLAUDE.md` | The Owner writes the reason, names forgotten words and chooses the kind. "The Engine and AI never do" | A panel that passed the exam may write and suggest. Two people confirm before we say "difference" |
 | [RFC-003](003-several-words-per-idea.md) | A person chooses the words, by meaning | An AI may suggest a forgotten word. Real uses decide |
-| [Eval E](../research/validation-and-claims.md) | Two judges, and "the Owner is one" | Two judges, and the Owner may be one |
+| [Eval E](../research/validation-and-claims.md) | Two judges, and "the Owner is one" | Two judges, and the Owner is not one |
 | [ADR-003](../adr/003-tech-stack.md) | The Engine never goes online. Phase 1 has no paid service | Only the AI reading goes online, and it has a spending limit. This goes in the new ADR |
-| [Glossary](../glossary.md) | No word for this | Adds *candidate*, *reader* and *checker* |
+| [Glossary](../glossary.md) | No word for this | Adds *candidate*, *reader*, *panel* and *background* |
 
 **These rules stay as they are:**
 - **AI opinion is never proof** (P4, and the first rule in `CLAUDE.md`). The proof is the real sentence. The AI only sorts sentences, and a candidate is not a difference.
@@ -102,18 +160,19 @@ Nothing here changes before the Owner says yes. Then we edit these places, each 
 - 8 of 10, 15 of 20, and "3 or more bad sentences means we claim nothing".
 
 ### What It Costs
-These are estimates, not measurements. We used the [prices of Claude Opus 5.6](https://platform.claude.com/docs/en/about-claude/pricing) on 2026-12-25 as an example: $4 for a million tokens in, $20 for a million out. A token is a piece of a word. The ADR may choose another model.
+These are estimates, not measurements. We used the [prices of Claude Opus 5.6](https://platform.claude.com/docs/en/about-claude/pricing) on 2026-12-25 as an example: $4 for a million tokens in, $20 for a million out. A token is a piece of a word. The ADR may choose other models.
 
 | What | Tokens in | Tokens out | Cost |
 | :--- | ---: | ---: | ---: |
-| One gap, with two forgotten words to test | 90,000 | 63,000 | about $1.60 |
-| One idea with 3 gaps | 270,000 | 190,000 | about $5 |
-| The exam, once | 610,000 | 430,000 | about $11 |
-| Practice before the exam, 3 rounds | 750,000 | 600,000 | about $15 |
-| Later: 100 ideas with 3 gaps each | 27 million | 19 million | about $490 |
+| One gap, with two forgotten words to test | 350,000 | 210,000 | about $6 |
+| One idea with 3 gaps | 1.1 million | 620,000 | about $17 |
+| Practice before the exam, 3 rounds | 2.5 million | 1.5 million | about $41 |
+| The exam, once | 2.0 million | 1.2 million | about $32 |
+| Later: 100 ideas with 3 gaps each | 106 million | 62 million | about $1,660 |
 
-- **To find out if this works at all: about $26.** We suggest a hard limit of **$50** for practice and exam together.
-- **How we estimated:** a page of 10 sentences from our first readings has about 4,200 characters. We counted one token per character, which is probably too many, plus 1,000 tokens of instructions for each call. For each answer we counted 1,000 tokens, and 5,000 for writing a reason. That part is a guess, and most of the cost. The first practice call will show the real number.
+- **To find out if this works at all: about $75.** We suggest a hard limit of **$100** for practice and exam together.
+- **Three specialists cost about 3 to 4 times as much as one.** With one, a gap would be about $1.60, and 100 ideas about $490. That is another reason to let the practice decide. The background step is not in this table.
+- **How we estimated:** a page of 10 sentences from our first readings has about 4,200 characters. We counted one token per character, which is probably too many, plus 1,000 tokens of instructions for each call. For each answer we counted 1,000 tokens, and 5,000 for writing a reason. That part is a guess, and most of the cost. We also guessed that the panel disagrees on 1 in 5 sentences. The first practice calls will show the real number.
 - **Half price:** the same page lists 50% off for work that may wait (batch).
 - **A Claude subscription for chatting is not the same bill.** The API is paid separately. [Max, Ultra and Team plans](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers) include some API credit each month. Pro doesn't.
 
@@ -122,15 +181,15 @@ These are estimates, not measurements. We used the [prices of Claude Opus 5.6](h
 | :--- | :--- | :--- | :--- |
 | **A. The Owner keeps reading** | Free. No new rules | One person's Persian. Too slow for 100 ideas | Easy |
 | **B. Other people read everything** | The strongest evidence | We must find and probably pay them. Slow | Easy |
-| **C. AI reads after an exam, two people check what we publish (proposed)** | Scales. The Owner doesn't judge Persian. People still have the last word | Costs money. The AI can be wrong in ways the exam doesn't show | Easy: every AI answer is saved apart from the counts, so we can delete them and read by hand |
-| **D. AI reads and decides alone** | The cheapest way to scale | Breaks our first rule: AI opinion would be the evidence | Hard to win back trust |
+| **C. An AI panel reads after an exam, two people check what we publish (proposed)** | Works for languages the Owner can't read. People still have the last word | Costs money. We must find two people per language. The AI can be wrong in ways the exam doesn't show | Easy: every AI answer is saved apart from the counts, so we can delete them and read by hand |
+| **D. An AI panel reads and decides alone** | The cheapest way to scale | Breaks our first rule: AI opinion would be the evidence | Hard to win back trust |
 
 **Why C:** people's time goes to the few results that matter, and a wrong AI answer can only waste their time. It can't become a published difference on its own.
 
 ### Files and Parts
 | Part | What changes |
 | :--- | :--- |
-| `reader` (new) | Sends sentences to the AI and saves the answers. The only part that goes online |
+| `reader` (new) | Sends sentences to the AI models and saves the votes. The only part that goes online |
 | `evals` | Builds and scores the exam |
 | `evidence` | Also picks trick sentences |
 | `cli.py` | One command to practice, one for the exam, one to read a gap |
@@ -141,8 +200,10 @@ Each answer is saved with the exact model name, the version of the instructions,
 | Problem | What we do |
 | :--- | :--- |
 | **The AI sounds sure but is wrong** | Trick sentences in every reading, the exam, and two people at the end |
-| **It brings its own ideas about Persian speakers** | It sees one sentence at a time and answers only about that sentence. The reason must be about words, not about people |
-| **Reader and checker make the same mistake,** because they are the same model | Possible. Tricks and people can catch it. The ADR should also compare a checker from another company |
+| **It brings its own ideas about a people** | The panel sees one sentence at a time and answers only about that sentence. The reason must be about words, not about people. Background needs a source |
+| **All specialists make the same mistake** | Likely sometimes, even with different models. Tricks and people can catch it |
+| **They talk each other into a wrong answer** | The first votes are saved and can't change. After a discussion, a yes needs all three |
+| **An AI invents a source** | The Engine checks each source and quote. If it can't, the statement is removed |
 | **It has seen the exam before.** The labeled sentences are public, and so are our old idea words | Possible for parts 1 and 4. We can't rule it out, so a pass means "good enough to try", not "as good as a linguist" |
 | **The exam is easier than the real work** | Likely. No part tests every job, such as "does this word mean the idea here?", which decides if a word stays. Eval E on real gaps is the real test |
 | **A real reason gets lost** because the AI says no | We accept it. A missing claim is better than a wrong one. We report how many gaps ended this way |
@@ -153,21 +214,22 @@ Each answer is saved with the exact model name, the version of the instructions,
 ## Verification & Eval Plan
 | Test | Passes when | Runs |
 | :--- | :--- | :--- |
-| **Small tests,** with a pretend AI, so no cost | Tricks are mixed in, the checker never sees what it shouldn't, a strange answer counts as "can't tell", and the limit stops the run | Every pull request |
+| **Small tests,** with a pretend AI, so no cost | Tricks are mixed in, the panel never sees what it shouldn't, first votes can't change, a strange answer counts as "can't tell", and the limit stops the run | Every pull request |
 | **The exam** | All four parts pass | Once. The Owner decides when |
 | **Two people (eval E)** | Both say yes to at least 12 of 15 | Before we publish anything |
 | **How often do people and AI agree?** | No limit yet. We report it | With eval E |
 
 If the model or the instructions change, the old pass no longer counts.
 
-**Non-claims:** passing the exam doesn't mean that the AI understands Persian as a person does. It means that it did these four jobs well enough.
+**Non-claims:** passing the exam doesn't mean that the AI understands a language as a person does. It means that the panel did these four jobs well enough.
 
 ## Step-by-Step Build Plan
 Each step is one pull request or decision, and we can stop after any of them.
 
-1. **An ADR for the AI model, its budget, and going online.** No code before the Owner accepts it. Then this design can become Approved.
+1. **An ADR for the AI models, the budget, and going online.** No code before the Owner accepts it. Then this design can become Approved.
 2. **Build the exam and the practice,** tested with a pretend AI. No cost yet.
-3. **The reader and the checker.** Practice with the real AI, within the limit.
+3. **The reader and the panel.** Practice with the real AI, within the limit, and choose one specialist, three votes, or three votes with discussion.
 4. **The exam, once.** We stop here and look at the result together.
 5. **If it passes:** read the gaps of the hard ideas that are open.
 6. **Two people** check the first candidates.
+7. **Background:** an ADR for scholars' sources, then the background specialist.

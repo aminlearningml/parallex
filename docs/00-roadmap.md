@@ -22,7 +22,7 @@ Goal: Answer the open question from the brief, and make the decisions below, **b
 ## Phase 1 — Thin End-to-End Vertical Slice (~10 Ideas)
 Goal: Prove the whole pipeline end-to-end on a tiny set (e.g., 5 concrete/aligned ideas like numbers/family + 5 abstract/divergent ideas like emotions).
 
-The first design is [RFC-001](rfcs/001-first-run.md): from web texts to known answers. The next one is [RFC-002](rfcs/002-translated-text.md): keep translated texts out. Then [RFC-003](rfcs/003-several-words-per-idea.md): several words for one idea. Then [RFC-004](rfcs/004-how-big-a-gap.md): when a gap is a difference. Then [RFC-005](rfcs/005-proof-sentences.md): real sentences that show why. A draft, [RFC-006](rfcs/006-ai-reader.md), asks if an AI may read those sentences after it passes an exam.
+The first design is [RFC-001](rfcs/001-first-run.md): from web texts to known answers. The next one is [RFC-002](rfcs/002-translated-text.md): keep translated texts out. Then [RFC-003](rfcs/003-several-words-per-idea.md): several words for one idea. Then [RFC-004](rfcs/004-how-big-a-gap.md): when a gap is a difference. Then [RFC-005](rfcs/005-proof-sentences.md): real sentences that show why. A draft, [RFC-006](rfcs/006-ai-reader.md), asks if a panel of AI models may read those sentences after it passes an exam.
 
 - [ ] Reproducible containerized ingestion + Persian/English normalization + provenance manifest
 - [ ] Distributional learning + multi-anchor alignment + confidence score

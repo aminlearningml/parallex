@@ -7,6 +7,7 @@ import json
 import os
 import time
 import tomllib
+from collections.abc import Callable
 from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
@@ -25,11 +26,13 @@ from parallex.corpus import (
 from parallex.evals import (
     ALSO_REPORTED,
     SELF_MATCH,
+    find_known_reasons,
     judge_big_gaps,
     judge_made_up_words,
     mark,
     mark_exam,
     mark_real,
+    pick_known_reasons,
     refuse_findings,
     refuse_real_run,
     refuse_second_look,
@@ -43,6 +46,7 @@ from parallex.evals import (
     write_exam_sheet,
     write_real_sheet,
 )
+from parallex.evidence import Gap, Pair, pick_sentences, write_page, write_sentences
 from parallex.learning import count_neighbors
 
 
@@ -63,6 +67,7 @@ def main(arguments: list[str] | None = None) -> None:
     run.add_argument("--again", metavar="WHY", help="open the exam again, and write down why")
     exam = steps.add_parser("exam", help="open the exam for ideas with several words, once")
     exam.add_argument("--again", metavar="WHY", help="open it again, and write down why")
+    steps.add_parser("proof", help="real sentences for 10 gaps with a reason we know, to read")
     options = parser.parse_args(arguments)
 
     if options.step == "corpus":
@@ -75,19 +80,15 @@ def main(arguments: list[str] | None = None) -> None:
         run_test(options)
     elif options.step == "exam":
         run_exam(options)
+    elif options.step == "proof":
+        run_proof(options)
     else:
         parser.print_help()
 
 
 def run_corpus(options: argparse.Namespace) -> None:
     settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
-    # Persian pages quote Arabic, such as verses. English pages need nothing: another alphabet.
-    signs = {"arabic": set(), "persian": set()}
-    with open(options.word_lists / "arabic-or-persian.csv", encoding="utf-8", newline="") as file:
-        for row in csv.DictReader(file):
-            signs[row["language"]].add(row["word"])
-    find_arabic = arabic_finder(**signs)
-    finders = {"fa": {"find_foreign": find_arabic}}
+    finders = {"fa": {"find_foreign": read_arabic_finder(options)}}
     for language, details in settings["corpora"].items():
         blocks = options.blocks or details["blocks"]
         source = Source(**{name: value for name, value in details.items() if name != "blocks"})
@@ -96,6 +97,15 @@ def run_corpus(options: argparse.Namespace) -> None:
             language, source, texts, options.data / "texts", **finders.get(language, {})
         )
         show(report)
+
+
+def read_arabic_finder(options: argparse.Namespace) -> Callable[[str], list[tuple[int, int]]]:
+    # Persian pages quote Arabic, such as verses. English pages need nothing: another alphabet.
+    signs = {"arabic": set(), "persian": set()}
+    with open(options.word_lists / "arabic-or-persian.csv", encoding="utf-8", newline="") as file:
+        for row in csv.DictReader(file):
+            signs[row["language"]].add(row["word"])
+    return arabic_finder(**signs)
 
 
 def run_origin(options: argparse.Namespace) -> None:
@@ -137,6 +147,13 @@ def need_texts(options: argparse.Namespace, language: str) -> Path:
     return texts
 
 
+def need_origins(options: argparse.Namespace, language: str) -> Path:
+    origins = options.data / "origins" / f"{language}.parquet"
+    if not origins.exists():
+        raise SystemExit(f"{origins} is not there yet. Run this first: parallex origin")
+    return origins
+
+
 def run_learning(options: argparse.Namespace) -> None:
     # We also count the words of the real test here. Counting shows no answers: nothing compares
     # them with a Persian word until somebody opens an exam: `parallex run --real` for the first
@@ -152,26 +169,20 @@ def run_learning(options: argparse.Namespace) -> None:
             *parts_of(ideas, "en"),
         ],
     }
-    # Persian has no forms yet: Hazm did not make the practice run better (RFC-001, step 6).
-    forms = {
-        "fa": {},
-        "en": dict(
-            zip(
-                read_words(options, "forms", "form"),
-                read_words(options, "forms", "en"),
-                strict=True,
-            )
-        ),
-    }
+    forms = read_forms(options)
     for language, words in studied.items():
         texts = need_texts(options, language)
         anchors = read_words(options, "anchors", language)
         print(language)
         folder = options.data / "links" / language
-        origins = None if options.all_texts else options.data / "origins" / f"{language}.parquet"
-        if origins and not origins.exists():
-            raise SystemExit(f"{origins} is not there yet. Run this first: parallex origin")
+        origins = None if options.all_texts else need_origins(options, language)
         show(count_neighbors(texts, words, anchors, folder, forms[language], origins))
+
+
+def read_forms(options: argparse.Namespace) -> dict[str, dict[str, str]]:
+    # Persian has no forms yet: Hazm did not make the practice run better (RFC-001, step 6).
+    forms, words = (read_words(options, "forms", column) for column in ("form", "en"))
+    return {"fa": {}, "en": dict(zip(forms, words, strict=True))}
 
 
 def run_test(options: argparse.Namespace) -> None:
@@ -265,6 +276,74 @@ def run_exam(options: argparse.Namespace) -> None:
     write_exam_sheet(result, record["texts"], number, why_again, sheet)
     finish_record(folder, record, result, started)
     print(f"The answer sheet: {sheet}")
+
+
+def run_proof(options: argparse.Namespace) -> None:
+    """A page to read: can a person see the reason for a gap, when we know it already? (RFC-005)"""
+    settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
+    seed, numbers = settings["seed"], settings["proof"]
+    files = {
+        language: {
+            "texts": need_texts(options, language),
+            "origins": need_origins(options, language),
+            "language": language,
+        }
+        for language in ("en", "fa")
+    }
+    # Only ideas of past exams. We have seen their answers, so there is nothing to spoil.
+    listed = read_ideas(options).items()
+    used = {name: idea for name, (use, idea) in listed if use == "used"}
+    for language in files:
+        read_report(options.data / "links" / language)  # Stops here if nothing is counted yet.
+    known = find_known_reasons(Ideas(options.data / "links", seed), used, **settings["big_gaps"])
+
+    # Both languages at once, because reading the texts is the slow part.
+    pairs = {language: [Pair(*one.words(language)) for one in known] for language in files}
+    more = {
+        "en": {"forms": read_forms(options)["en"]},
+        "fa": {"find_foreign": read_arabic_finder(options)},
+    }
+    most = numbers["read"] + numbers["test"] + numbers["judges"]
+    found = {
+        language: pick_sentences(
+            **files[language], pairs=asked, most=most, seed=seed, **more[language]
+        )
+        for language, asked in pairs.items()
+    }
+    enough = [len(found[one.has][n].sentences) == most for n, one in enumerate(known)]
+    chosen = pick_known_reasons(known, enough, seed)
+
+    folder = options.data / "proof" / f"{datetime.now(UTC):%Y-%m-%d-%H%M%S}-known"
+    gaps = []
+    for number in chosen:
+        has = known[number].has
+        lacks = "fa" if has == "en" else "en"
+        gaps.append(
+            Gap(
+                has,
+                pairs[has][number],
+                found[has][number],
+                pairs[lacks][number],
+                found[lacks][number],
+            )
+        )
+    for language in files:
+        asked = [pairs[language][number] for number in chosen]
+        picked = [found[language][number] for number in chosen]
+        write_sentences(
+            **files[language], pairs=asked, found=picked, file=folder / f"{language}.parquet"
+        )
+    page = folder / "read-this.html"
+    # Nothing from the other language: those sentences sometimes contain the missing word.
+    write_page(gaps, numbers["read"], other=0, longest=numbers["longest"], file=page)
+    answers = {
+        str(place): {"idea": known[n].idea, "the word we took away": known[n].gone}
+        for place, n in enumerate(chosen, start=1)
+    }
+    (folder / "answers-open-later.json").write_text(
+        json.dumps(answers, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    print(f"The page to read: {page}")
 
 
 def start_record(options: argparse.Namespace, kind: str) -> tuple[dict, Path]:

@@ -8,6 +8,8 @@ We use only practice words and words from past exams. So a pass shows that the r
 in the trial. It is no proof with new words.
 """
 
+from dataclasses import dataclass
+
 import numpy as np
 
 from parallex.comparison import Idea, Ideas
@@ -52,12 +54,22 @@ def try_big_gaps(
         if any_words
         else None,
         "missing jobs": len(jobs),
-        "missing jobs noticed": sum(jobs),
+        "missing jobs noticed": sum(len(job.noticed) > 0 for job in jobs),
         "ideas": {name: show_idea(ideas, idea, size, draws) for name, idea in used.items()},
     }
 
 
-def find_jobs(ideas: Ideas, idea: Idea, size: float, draws: int) -> list[bool]:
+@dataclass(frozen=True)
+class Job:
+    """What one of the two words does, such as کابینه: the ministers. We took that word away."""
+
+    has: str  # The language that still has this job
+    idea: Idea  # Without the word
+    gone: str
+    noticed: list[int]  # The bridge words of the job with a big gap now, the biggest first
+
+
+def find_jobs(ideas: Ideas, idea: Idea, size: float, draws: int) -> list[Job]:
     """We take away one of the two words. Does a bridge word of its job get a big gap?
 
     Some jobs have no clear bridge word. No limit can notice those, so we leave them out.
@@ -74,7 +86,10 @@ def find_jobs(ideas: Ideas, idea: Idea, size: float, draws: int) -> list[bool]:
         job &= ideas.strength(two, kept) < WEAK
         job &= ideas.strength(one, idea.words(one)[0]) > WEAK
         if job.any():
-            found.append(bool((ideas.big_gaps(cut, one, size, draws) & job).any()))
+            gaps = ideas.gaps(cut, one)
+            noticed = np.flatnonzero(ideas.big_gaps(cut, one, size, draws) & job)
+            biggest_first = sorted(map(int, noticed), key=lambda n: -gaps[n])
+            found.append(Job(one, cut, " + ".join(gone), biggest_first))
     return found
 
 

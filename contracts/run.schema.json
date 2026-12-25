@@ -73,10 +73,16 @@
           ],
           "properties": {
             "en": {
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "fa": {
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           "description": "'native': only texts that look native. 'unchecked': all texts."

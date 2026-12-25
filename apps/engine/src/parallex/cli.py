@@ -820,7 +820,7 @@ def attributes_of(texts: dict, method: str | None) -> dict:
     forms = sum(report.get("other forms we count", 0) for report in texts.values())
     return {
         "word_forms": "counted" if forms else "not counted",
-        "origin": {language: report["origin"] for language, report in texts.items()},
+        "origin": {language: report.get("origin") for language, report in texts.items()},
         "words_in_the_texts": {
             language: report.get("words in the texts") for language, report in texts.items()
         },

@@ -8,6 +8,13 @@ seed = 20261225 # Fixes which texts we pick by chance.
 size = 2.0 # Everyday words have about one gap of this size in each direction.
 draws = 100 # How often we draw the websites again, to see that a gap is not luck.
 
+# How many sentences we pick for a big gap (RFC-005). They come in a random order.
+[proof]
+read = 10 # The first ones, to find a reason.
+test = 10 # The next ones, to test that reason.
+judges = 3 # Nobody reads these before the judges of eval E do.
+longest = 60 # Words of a sentence that we show. Of a longer one, we show the part around the words.
+
 # One block is about 1,000 texts. We read more Persian, because the filter for translated texts
 # keeps little more than a third of it (RFC-002). After it, both languages have about the same.
 

@@ -160,7 +160,7 @@ The pages, the reasons and the sentences stay in `data/`, never in Git. No new p
 | **Every sentence is real** (eval D, first half) | 100% are found in the corpus, letter by letter | Each time we make a page |
 | **Reasons we already know** | The Owner names the right reason for at least 8 of 10 gaps, from the first 10 sentences | Once, after step 2 |
 
-**How do we know a reason already?** We make the gap ourselves. We take one word away from an old exam idea, as in RFC-004. Without کابینه (the ministers), *cabinet* gets a big gap with *minister*. The page doesn't say which word is gone. If the sentences are good, a reader can tell. We have 24 such cases with enough websites, and the Engine picks 10 by chance.
+**How do we know a reason already?** We make the gap ourselves. We take one word away from an old exam idea, as in RFC-004. Without کابینه (the ministers), *cabinet* gets a big gap with *minister*. The page doesn't say which word is gone, and leaves out the sentences from the other language, because they sometimes contain it. If the sentences are good, a reader can tell. We have 24 such cases with enough websites, and the Engine picks 10 by chance.
 
 **What this can't show:** the Owner knows the old exam words, so this test is a bit easy. The harder test is eval E.
 
@@ -170,7 +170,7 @@ The pages, the reasons and the sentences stay in `data/`, never in Git. No new p
 Each step is one pull request, with its tests.
 
 1. **Find and pick:** the new part `evidence`, with the check against the corpus. *Built on 2026-12-25.*
-2. **The pages:** `parallex proof`, first for the 10 known reasons. **We stop here and read them together.**
+2. **The pages:** `parallex proof`, first for the 10 known reasons. **We stop here and read them together.** *Built on 2026-12-25.*
 3. **The rest of the path:** save the reason, show the second 10, and count again with a forgotten word.
 
 Then the first hard idea: fear or luck.

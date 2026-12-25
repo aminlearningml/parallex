@@ -38,6 +38,10 @@ class Sentence:
     after: str
     start: int  # Its place in the text: text[start:end]
     end: int
+    word_start: int  # The place of the word in the text, and of the bridge word below
+    word_end: int
+    bridge_start: int
+    bridge_end: int
     text_id: str
     site: str
     url: str
@@ -239,7 +243,8 @@ def sentence_of(use: Use, page: Page) -> Sentence | None:
     number = here[0]
     start, end = page.sentences[number]
     bridges = [page.words[place - 1] for place in use.bridges]
-    if not any(start <= first and last <= end for _, first, last in bridges):
+    inside = [(first, last) for _, first, last in bridges if start <= first and last <= end]
+    if not inside:
         return None
     around = {
         name: page.text[slice(*page.sentences[other])] if 0 <= other < len(page.sentences) else ""
@@ -250,6 +255,10 @@ def sentence_of(use: Use, page: Page) -> Sentence | None:
         sentence=page.text[start:end],
         start=start,
         end=end,
+        word_start=word_start,
+        word_end=word_end,
+        bridge_start=inside[0][0],
+        bridge_end=inside[0][1],
         site=use.site,
         **around,
         **page.source,

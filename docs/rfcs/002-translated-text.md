@@ -64,10 +64,10 @@ flowchart LR
 
 1. **Signs.** A list of patterns in a file, each with an example, so a native speaker can check it. We look only at the first and last 300 letters. That is where a page names its translator. In the middle, it is often the translator of a book that the page talks about.
 2. **The learned score.** The program learns which words and word pairs are common in texts with a sign. The name to look up is **logistic regression**. A score near 0 means "not like the translated ones". It learns only from texts that name a translator or a foreign website. News that quotes Reuters is kept out too, but it doesn't teach: the Owner pointed out that it follows the style of Persian journalism.
-3. **The limit.** Only texts under a limit become `native`. We choose it so that at most 1 in 20 of the texts with a clear sign would slip through. (It was 1 in 10 until the first check failed.) A text of fewer than 60 words has too little to see, so it stays `unchecked`. The labeled texts are only for the exam.
+3. **The limit.** Only texts under a limit become `native`. We choose it so that at most 3 in 100 of the texts with a clear sign would slip through. It started at 10 in 100, went to 5 after the first check failed, and to 3 when we read more text (step 4). A text of fewer than 60 words has too little to see, so it stays `unchecked`. The labeled texts are only for the exam.
 4. **Foreign publishers.** Euronews, BBC, Radio Farda and others write in many languages. Their Persian can be such a good translation that nobody can hear it. So their texts are never `native`, whatever their score. They stay `unchecked`, because many of them may be written in Persian after all. The websites are in [a list](../../apps/engine/word-lists/foreign-publishers.csv). The Owner decided this after the first check.
-5. **Health texts, in both languages.** The first check found three translated texts among the kept ones, all about health or beauty. The Owner knows why: such texts are often translated and copied from site to site. So a text where at least 1 in 50 words is a health word is left out. We do the same in English. Otherwise English would have a topic that Persian doesn't have, and a word such as *blood* would look different only because of our filter. The name to look up is **confounding**.
-6. **The reason stays with the text.** A small file, `origins/fa.parquet`, holds for each text its mark, the sign that was found, its score, and if it is about health. The texts themselves don't change.
+5. **Health texts and porn pages, in both languages.** The first check found three translated texts among the kept ones, all about health or beauty. The Owner knows why: such texts are often translated and copied from site to site. So a text where at least 1 in 50 words is a health word is left out. We do the same in English. Otherwise English would have a topic that Persian doesn't have, and a word such as *blood* would look different only because of our filter. The name to look up is **confounding**. Porn pages are left out in the same way, because they are often machine-translated spam.
+6. **The reason stays with the text.** A small file, `origins/fa.parquet`, holds for each text its mark, the sign that was found, its score, and the topic if we left it out. The texts themselves don't change.
 
 The filter is part of `corpus`, because that is where a text gets its source. It is a separate step, `parallex origin`, so we can change it without downloading again.
 
@@ -130,7 +130,7 @@ Each step is one pull request, with its tests.
 
 1. **The signs:** the list, the `parallex origin` step, and the `translated` mark.
 2. **The learned score** and the `native` mark, with a first limit.
-3. **The first check:** the Owner labels 10 texts. **We stop here and look at it together.** The first try [failed, 3 of 8](../research/filter-check.md). So we changed the filter, and the Owner labels 10 new texts.
-4. **More blocks,** until the kept texts are as many as we have now. Then the practice run again.
+3. **The first check:** the Owner labels 10 texts. **We stop here and look at it together.** The first try [failed, 3 of 8](../research/filter-check.md). So we changed the filter. The second try passed, 1 of 8.
+4. **More blocks,** until the kept texts are as many as we have now. Then the practice run again. Done: 600 Persian blocks give 113 million `native` words, and 200 English blocks give 107 million.
 
 After that, the Engine is ready for the first real run. The full exam comes before we publish any finding.

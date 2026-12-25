@@ -79,11 +79,11 @@ def test_a_form_belongs_to_one_word_on_our_lists():
     assert {"en": "year", "form": "years"} in forms
 
 
-def test_a_health_word_is_never_a_word_we_count():
+def test_a_word_of_a_left_out_topic_is_never_a_word_we_count():
     # Otherwise we would throw away exactly the texts that show how the word is used.
     counted = set(IDEAS_EN + EASY_FA + HARD_FA)
     for name in ["anchors", "choices", "practice", "everyday", "easy", "forms"]:
         for row in read(name):
             counted |= set(row.values())
 
-    assert not counted & {row["word"] for row in read("health-words")}
+    assert not counted & {row["word"] for row in read("left-out-topics")}

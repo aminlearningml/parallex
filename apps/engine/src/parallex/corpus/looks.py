@@ -22,7 +22,7 @@ import pyarrow.parquet as pq
 from sklearn.feature_extraction.text import HashingVectorizer
 from sklearn.linear_model import SGDClassifier
 
-SLIPS = 0.10  # Of the texts we know are translated, at most this share may pass as native.
+SLIPS = 0.05  # Of the texts we know are translated, at most this share may pass as native.
 SHORTEST = 60  # Words. In a shorter text there is too little to see.
 FIRST = 1_500  # Words we look at. That is enough to see the style.
 OTHERS = 15_000  # Texts without a sign that we learn from.

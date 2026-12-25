@@ -16,7 +16,9 @@ The Owner, a native Persian speaker, judged them in two rounds:
 - **Round 1** was blind: 10 texts, mixed, without the filter's marks. It passed, with 1 of 8. But texts 7 and 10 are both from Euronews, which writes in many languages, and very good translations can sound native. So we took out all foreign publishers of that kind.
 - **Round 2** gave two new texts in place of 7 and 10. It was not blind: the Owner knew that the filter had kept them. Both are translated, so 3 of the 8 that count (1 to 6, 11 and 12).
 - **All three translated texts are about health or beauty.** The Owner says that medical and academic texts in Persian are often translated and copied between websites.
-- **What it means:** the filter was not good enough. We change it, and check it again with new texts. These 12 can't be in a later exam, because we learned from them.
+- **Are the copies in our texts?** We looked for texts that share passages with another website. Health texts do so as often as other texts (about 4 in 100), so copies can't show us which ones are translated. A likely reason: we read only a small part of the web, and FineWeb2 already removed many copies.
+- **What we changed:** texts about health are left out, in both languages, and the limit is stricter. With the new rules, texts 6, 11 and 12 are out, and texts 1 to 5 stay.
+- **What it means:** the filter was not good enough. We changed it, and check it again with new texts. These 12 can't be in a later exam, because we learned from them.
 
 | # | Website | Filter | Owner |
 | ---: | :--- | :--- | :--- |

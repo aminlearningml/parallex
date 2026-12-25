@@ -40,7 +40,7 @@ The first design is [RFC-001](rfcs/001-first-run.md): from web texts to known an
 - [ ] Human bilingual evaluation pass + map export/visualization
 
 ## Dashboard
-How it is built, and in which phase, is decided later.
+How it is built: [ADR-004](adr/004-dashboard.md). First on the Owner's computer only. When it goes public is decided later.
 - [ ] Monitor, report on and analyze the Engine
 - [ ] Anyone can view the results without signing up, with rate and cost limits. The controls stay private
 

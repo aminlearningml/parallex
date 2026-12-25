@@ -32,39 +32,39 @@ open and again,en,again,used
 cup,en,cup,used
 cup,fa,جام,used
 cup,fa,فنجان,used
-nail,en,nail,exam
-nail,fa,ناخن,exam
-nail,fa,میخ,exam
-port,en,port,exam
-port,fa,بندر,exam
-port,fa,پورت,exam
-seat,en,seat,exam
-seat,fa,صندلی,exam
-seat,fa,کرسی,exam
-penalty,en,penalty,exam
-penalty,fa,مجازات,exam
-penalty,fa,پنالتی,exam
-bug,en,bug,exam
-bug,fa,باگ,exam
-bug,fa,حشره,exam
-politics and policy,fa,سیاست,exam
-politics and policy,en,politics,exam
-politics and policy,en,policy,exam
-rights and salary,fa,حقوق,exam
-rights and salary,en,rights,exam
-rights and salary,en,salary,exam
-distribution and broadcast,fa,پخش,exam
-distribution and broadcast,en,distribution,exam
-distribution and broadcast,en,broadcast,exam
-package and closed,fa,بسته,exam
-package and closed,en,package,exam
-package and closed,en,closed,exam
-version and prescription,fa,نسخه,exam
-version and prescription,en,version,exam
-version and prescription,en,prescription,exam
-bright and clear,fa,روشن,exam
-bright and clear,en,bright,exam
-bright and clear,en,clear,exam
-mouse,en,mouse,exam
-mouse,fa,ماوس,exam
-mouse,fa,موش,exam
+nail,en,nail,used
+nail,fa,ناخن,used
+nail,fa,میخ,used
+port,en,port,used
+port,fa,بندر,used
+port,fa,پورت,used
+seat,en,seat,used
+seat,fa,صندلی,used
+seat,fa,کرسی,used
+penalty,en,penalty,used
+penalty,fa,مجازات,used
+penalty,fa,پنالتی,used
+bug,en,bug,used
+bug,fa,باگ,used
+bug,fa,حشره,used
+politics and policy,fa,سیاست,used
+politics and policy,en,politics,used
+politics and policy,en,policy,used
+rights and salary,fa,حقوق,used
+rights and salary,en,rights,used
+rights and salary,en,salary,used
+distribution and broadcast,fa,پخش,used
+distribution and broadcast,en,distribution,used
+distribution and broadcast,en,broadcast,used
+package and closed,fa,بسته,used
+package and closed,en,package,used
+package and closed,en,closed,used
+version and prescription,fa,نسخه,used
+version and prescription,en,version,used
+version and prescription,en,prescription,used
+bright and clear,fa,روشن,used
+bright and clear,en,bright,used
+bright and clear,en,clear,used
+mouse,en,mouse,used
+mouse,fa,ماوس,used
+mouse,fa,موش,used

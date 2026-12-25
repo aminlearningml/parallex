@@ -88,8 +88,7 @@ def test_an_exam_idea_is_one_word_with_two_jobs():
         ideas.setdefault(row["idea"], {"en": [], "fa": []})[row["language"]].append(row["word"])
         uses[row["idea"]] = row["use"]
 
-    assert list(uses.values()).count("used") == 11  # 10, and a spare
-    assert list(uses.values()).count("exam") == 12  # 10, and two spares
+    assert list(uses.values()).count("used") == 11 + 12  # Two exams: 10 ideas each, and the spares
     for words in ideas.values():
         assert sorted(len(words[language]) for language in ("en", "fa")) == [1, 2]
 

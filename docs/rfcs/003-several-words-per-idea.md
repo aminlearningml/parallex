@@ -1,6 +1,6 @@
 # RFC-003: Several Words for One Idea
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Related ADRs:** ADR-002
 
 ## Problem & Goal
@@ -170,4 +170,6 @@ Each step is one pull request, with its tests.
 
 **We could fail again.** In the first exam, 55% of the words were right, while the made-up words said about 75%. Real ideas are harder. If the new way loses as much, about 70% will be right, and then a pass is only about 6 in 10.
 
-After a passed exam, two more designs before the first hard idea: how big a gap counts, and proof sentences. Fear and luck can go first. Phrases open the door for the other three.
+**Result on 2026-12-25: the second exam [passed](../research/real-runs.md), 14 of 20,** exactly on the line.
+
+Next, two more designs before the first hard idea: how big a gap counts, and proof sentences. Fear and luck can go first. Phrases open the door for the other three.

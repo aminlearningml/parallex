@@ -39,7 +39,7 @@ The number is how many of the 20 uses had that meaning. The last idea is a spare
 - The texts were 200 blocks per language, from the same [corpora](../data/corpora-and-licensing.md) as the real run.
 
 ## The Second Exam
-> Agreed with the Owner on 2026-12-25, after the first exam failed. **Nobody has seen a score for these words.** Please don't try them out: then the exam is not fair any more.
+> Agreed with the Owner on 2026-12-25, after the first exam failed. **Used on 2026-12-25: the exam [passed](real-runs.md), 14 of 20.** We have seen the answers, so these words can't be an exam again.
 
 The rule is the same. This time there are two spares, because some of the words are rare. The number is how many of the 20 uses had that meaning.
 

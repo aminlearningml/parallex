@@ -27,6 +27,14 @@
 | [English Wikipedia](https://dumps.wikimedia.org/enwiki/) | Encyclopedia | Not checked | 26 GB, compressed | CC BY-SA 4.0 | Yes, with credit and the same license | Few texts about feelings |
 | [Project Gutenberg](https://huggingface.co/datasets/common-pile/project_gutenberg) | Literature, mostly old books | Partly. Includes translated books | 71,810 books | Public domain in the US | Check in other countries | Translated books must be tagged |
 
+## Labeled Sentences (Tests Only)
+These are **not** a corpus. We never learn from them or show them as proof sentences. They only test our Persian tools ([stack trial](../research/stack-trial.md)). Proposed in [ADR-003](../adr/003-tech-stack.md).
+
+| Source | What it is | Size | License |
+| :--- | :--- | :--- | :--- |
+| [UD Persian PerDT](https://universaldependencies.org/treebanks/fa_perdt/index.html) | Sentences with grammar marked by linguists | 29,107 sentences | CC BY-SA 4.0 |
+| [UD Persian Seraji](https://universaldependencies.org/treebanks/fa_seraji) | The same | 5,997 sentences | CC BY-SA 4.0 |
+
 ## Persian-Specific Normalization Notes (Verify in Spike)
 - Arabic vs. Persian character variants (e.g., `ي`/`ی`, `ك`/`ک`)
 - Zero-width non-joiner / half-space (`ZWNJ`, U+200C) consistency

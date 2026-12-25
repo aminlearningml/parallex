@@ -26,6 +26,7 @@ Read `docs/brief/one-page-brief.md` and `docs/00-roadmap.md` before proposing wo
 - Stack: `docs/adr/003-tech-stack.md`.
 - Start the Engine: `docker compose -f apps/engine/compose.yaml run --rm --build engine`
 - Get the texts (add `--blocks 8` for a quick try): the same command with `parallex corpus` at the end
+- Count nearby words (after the texts are there): the same command with `parallex learning` at the end
 - Every check of the Engine (style, tests, boundaries): `docker compose -f apps/engine/compose.yaml run --rm --build engine ./check.sh`
 - Fix the style of the code: the same command with `ruff format .` in place of `./check.sh`
 - Workflow checks: `python3 .claude/hooks/test_hooks.py` and `python3 .claude/hooks/workflow_rules.py`

@@ -1,9 +1,11 @@
-"""Leaves out texts about health (RFC-002).
+"""Leaves out texts about some topics, in both languages (RFC-002).
 
-In Persian, texts about health are often translated and copied from site to site, and the learned
-score doesn't see it well. So we leave the whole topic out, in both languages. If we did it only
-in Persian, English would have a topic that Persian doesn't have. Then a word such as «blood»
-would look different in the two languages, only because of our filter.
+Health: in Persian, these texts are often translated and copied from site to site, and the
+learned score doesn't see it well. Porn: these pages are often machine-translated spam.
+
+We leave a topic out in both languages. If we did it only in Persian, English would have a topic
+that Persian doesn't have. Then a word such as «blood» would look different in the two languages,
+only because of our filter.
 """
 
 import json
@@ -11,43 +13,45 @@ from pathlib import Path
 
 import duckdb
 
-SHARE = 0.02  # A text is about health when at least 1 in 50 words is a health word...
+SHARE = 0.02  # A text is about a topic when at least 1 in 50 words is on the list of the topic...
 AT_LEAST = 2  # ...and there are at least 2 of them.
 
 
-def leave_out_health(texts: Path, origins: Path, health_words: list[str]) -> dict:
-    """Texts about health become "unchecked". The new column `health` says which ones they are."""
+def leave_out_topics(texts: Path, origins: Path, topics: dict[str, list[str]]) -> dict:
+    """Texts about a topic become "unchecked". The new column `topic` says why.
+
+    `topics` has a list of words for each topic. If a text has two topics, the first one counts.
+    """
+    values = {"at_least": AT_LEAST, "share": SHARE, "texts": str(texts)}
+    choices = ""
+    for number, (topic, words) in enumerate(topics.items()):
+        values |= {f"topic_{number}": topic, f"words_{number}": words}
+        found = f"len(list_filter(words, lambda word: list_contains($words_{number}, word)))"
+        choices += f"WHEN {found} >= greatest($at_least, $share * len(words)) "
+        choices += f"THEN $topic_{number}\n"
+
     unfinished = origins.with_suffix(".unfinished")
     with duckdb.connect() as db:
         db.execute(
-            """
+            f"""
             CREATE TEMP TABLE topics AS
-            SELECT
-                text_id,
-                len(words) AS size,
-                len(list_filter(words, lambda word: list_contains($health_words, word))) AS found,
-                found >= $at_least AND found >= $share * size AS health
+            SELECT text_id, len(words) AS size, CASE {choices} END AS topic
             FROM (
                 SELECT text_id, string_split(clean_text, ' ') AS words
                 FROM read_parquet($texts)
             )
             """,
-            {
-                "health_words": health_words,
-                "at_least": AT_LEAST,
-                "share": SHARE,
-                "texts": str(texts),
-            },
+            values,
         )
         db.execute(
             """
             CREATE TEMP TABLE marked AS
             SELECT
                 marks.* REPLACE (
-                    CASE WHEN topics.health AND marks.origin = 'native'
+                    CASE WHEN topics.topic IS NOT NULL AND marks.origin = 'native'
                         THEN 'unchecked' ELSE marks.origin END AS origin
                 ),
-                topics.health,
+                topics.topic,
                 topics.size,
                 marks.file_row_number AS place
             FROM read_parquet($origins, file_row_number = true) AS marks
@@ -60,10 +64,14 @@ def leave_out_health(texts: Path, origins: Path, health_words: list[str]) -> dic
             "TO $file (FORMAT parquet)",
             {"file": str(unfinished)},
         )
-        health, native, words, all_words = db.execute(
+        found = dict(
+            db.execute(
+                "SELECT topic, count(*) FROM marked WHERE topic IS NOT NULL GROUP BY topic"
+            ).fetchall()
+        )
+        native, words, all_words = db.execute(
             """
             SELECT
-                count(*) FILTER (health),
                 count(*) FILTER (origin = 'native'),
                 coalesce(sum(size) FILTER (origin = 'native'), 0),
                 sum(size)
@@ -73,8 +81,8 @@ def leave_out_health(texts: Path, origins: Path, health_words: list[str]) -> dic
     unfinished.replace(origins)
 
     report = {
-        "about health": health,
-        "native, without health": native,
+        **{f"about {topic}": found.get(topic, 0) for topic in topics},
+        "native, without these topics": native,
         "words we keep": int(words),
         "share of all words we keep": float(words / all_words),
     }

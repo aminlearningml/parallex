@@ -18,7 +18,7 @@ from parallex.corpus import (
     arabic_finder,
     build_corpus,
     find_signs,
-    leave_out_health,
+    leave_out_topics,
     mark_native,
     read_blocks,
 )
@@ -56,7 +56,6 @@ def main(arguments: list[str] | None = None) -> None:
 
 def run_corpus(options: argparse.Namespace) -> None:
     settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
-    blocks = options.blocks or settings["blocks"]
     # Persian pages quote Arabic, such as verses. English pages need nothing: another alphabet.
     signs = {"arabic": set(), "persian": set()}
     with open(options.word_lists / "arabic-or-persian.csv", encoding="utf-8", newline="") as file:
@@ -65,7 +64,8 @@ def run_corpus(options: argparse.Namespace) -> None:
     find_arabic = arabic_finder(**signs)
     finders = {"fa": {"find_foreign": find_arabic}}
     for language, details in settings["corpora"].items():
-        source = Source(**details)
+        blocks = options.blocks or details["blocks"]
+        source = Source(**{name: value for name, value in details.items() if name != "blocks"})
         texts = read_blocks(source, blocks, settings["seed"])
         report = build_corpus(
             language, source, texts, options.data / "texts", **finders.get(language, {})
@@ -92,12 +92,17 @@ def run_origin(options: argparse.Namespace) -> None:
     # a text without a sign is good enough (RFC-002).
     show(find_signs(need_texts(options, "en"), signs["en"], folder, no_sign="native"))
 
-    with open(options.word_lists / "health-words.csv", encoding="utf-8", newline="") as file:
+    with open(options.word_lists / "left-out-topics.csv", encoding="utf-8", newline="") as file:
         rows = list(csv.DictReader(file))
     for language in ("fa", "en"):
-        words = [row["word"] for row in rows if row["language"] == language]
+        topics = {}
+        for row in rows:
+            if row["language"] == language:
+                topics.setdefault(row["topic"], []).append(row["word"])
         print(language)
-        show(leave_out_health(need_texts(options, language), folder / f"{language}.parquet", words))
+        show(
+            leave_out_topics(need_texts(options, language), folder / f"{language}.parquet", topics)
+        )
 
 
 def need_texts(options: argparse.Namespace, language: str) -> Path:

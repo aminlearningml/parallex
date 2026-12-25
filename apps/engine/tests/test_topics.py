@@ -1,4 +1,4 @@
-"""Do we leave out the health texts, and only those?"""
+"""Do we leave out the texts about some topics, and only those?"""
 
 import json
 from pathlib import Path
@@ -6,9 +6,9 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from parallex.corpus import leave_out_health
+from parallex.corpus import leave_out_topics
 
-HEALTH = ["درمان", "عفونت"]
+TOPICS = {"health": ["درمان", "عفونت"], "porn": ["پورن", "سکسی"]}
 OTHER = "این هفته بازار شهر شلوغ بود و مردم برای خرید آمدند"
 
 
@@ -21,7 +21,7 @@ def leave_out(folder: Path, texts: list[tuple[str, str]]) -> list[dict]:
     marks = pa.Table.from_pylist(rows).select(["text_id", "origin"])
     pq.write_table(marks, folder / "fa.parquet")
     (folder / "fa.json").write_text('{"language": "fa"}')
-    leave_out_health(folder / "t", folder / "fa.parquet", HEALTH)
+    leave_out_topics(folder / "t", folder / "fa.parquet", TOPICS)
     return pq.read_table(folder / "fa.parquet").to_pylist()
 
 
@@ -29,7 +29,13 @@ def test_a_text_about_health_is_left_out(tmp_path: Path):
     rows = leave_out(tmp_path, [("درمان عفونت دندان", "native"), (OTHER, "native")])
 
     assert [row["origin"] for row in rows] == ["unchecked", "native"]
-    assert [row["health"] for row in rows] == [True, False]
+    assert [row["topic"] for row in rows] == ["health", None]
+
+
+def test_a_porn_page_is_left_out(tmp_path: Path):
+    rows = leave_out(tmp_path, [("فیلم سکسی پورن", "native")])
+
+    assert (rows[0]["origin"], rows[0]["topic"]) == ("unchecked", "porn")
 
 
 def test_one_health_word_is_not_enough(tmp_path: Path):

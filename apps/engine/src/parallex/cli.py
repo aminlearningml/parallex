@@ -18,6 +18,7 @@ from parallex.corpus import (
     arabic_finder,
     build_corpus,
     find_signs,
+    leave_out_health,
     mark_native,
     read_blocks,
 )
@@ -83,10 +84,20 @@ def run_origin(options: argparse.Namespace) -> None:
     }
     show(find_signs(need_texts(options, "fa"), signs["fa"], folder))
     teachers = [row["sign"] for row in rows if row["teaches"] == "yes"]
-    show(mark_native(need_texts(options, "fa"), folder / "fa.parquet", teachers, settings["seed"]))
+    with open(options.word_lists / "foreign-publishers.csv", encoding="utf-8", newline="") as file:
+        foreign = [row["site"] for row in csv.DictReader(file)]
+    origins = folder / "fa.parquet"
+    show(mark_native(need_texts(options, "fa"), origins, teachers, foreign, settings["seed"]))
     # The danger is English inside Persian, not the other way around. So for English,
     # a text without a sign is good enough (RFC-002).
     show(find_signs(need_texts(options, "en"), signs["en"], folder, no_sign="native"))
+
+    with open(options.word_lists / "health-words.csv", encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    for language in ("fa", "en"):
+        words = [row["word"] for row in rows if row["language"] == language]
+        print(language)
+        show(leave_out_health(need_texts(options, language), folder / f"{language}.parquet", words))
 
 
 def need_texts(options: argparse.Namespace, language: str) -> Path:

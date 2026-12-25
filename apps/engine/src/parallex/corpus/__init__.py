@@ -9,6 +9,7 @@ from parallex.corpus.clean import clean
 from parallex.corpus.fetch import Source, read_blocks
 from parallex.corpus.looks import mark_native
 from parallex.corpus.origin import Sign, find_signs
+from parallex.corpus.topics import leave_out_health
 
 __all__ = [
     "Sign",
@@ -17,6 +18,7 @@ __all__ = [
     "build_corpus",
     "clean",
     "find_signs",
+    "leave_out_health",
     "mark_native",
     "read_blocks",
 ]

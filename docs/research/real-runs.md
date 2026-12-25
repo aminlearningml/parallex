@@ -212,3 +212,26 @@ The sixth is کرسی (seat in a parliament), at place 14 where 12 was needed. W
 | :--- | :--- | :--- | ---: | ---: | :--- | :--- |
 | bug | حشره | باگ | 17 of 247 | 12 | دما, برف, زمستان | can't tell: باگ, bug |
 | bug | باگ | حشره | 5 of 247 | 12 | دما, برف, زمستان | can't tell: باگ, bug |
+
+## Test: Reasons We Already Know, 2026-12-25
+**Passed: 10 of 10, and 8 were needed.** This is the reading test of [RFC-005](../rfcs/005-proof-sentences.md), not a run of the known-answer eval.
+
+We took one word away from an old exam idea, and that made a big gap. The Owner, a native Persian speaker, read 10 real sentences for each gap and named the missing word and the reason. Then we opened the answers.
+
+| The idea | Missing word | Found |
+| :--- | :--- | :--- |
+| cabinet | کابینت | yes |
+| cup | فنجان | yes |
+| training and education | education | yes, *teaching* as second |
+| bill | لایحه | yes |
+| port | پورت | yes, درگاه as second |
+| seat | صندلی | yes |
+| open and again | open | yes |
+| turkey | بوقلمون | yes |
+| air and weather | air | yes |
+| rights and salary | rights | yes, *law* as second |
+
+- **What counts as found:** the first word that the Owner named is the word we took away.
+- **What it shows:** 10 sentences picked by chance are enough for a person to see a reason that is really there.
+- **What it doesn't show:** the Owner knew these words from the exams, so the test was a bit easy. Every gap had a reason, so we also don't know how often a reader sees one that isn't there. That is for eval E in the [validation plan](validation-and-claims.md).
+- **Bad sentences:** the Owner called 2 of the 10 sentences for *port* spam. So some still get through the filter.

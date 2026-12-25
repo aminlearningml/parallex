@@ -32,6 +32,7 @@ from parallex.evals import (
     refuse_findings,
     refuse_real_run,
     refuse_second_look,
+    refuse_seen_words,
     refuse_without_practice,
     table_of_made_up_words,
     try_made_up_words,
@@ -223,7 +224,8 @@ def run_exam(options: argparse.Namespace) -> None:
     record, folder = start_record(options, "exam")
     listed = read_ideas(options)
     refuse_findings({name: use for name, (use, _) in listed.items()})
-    asked = {name: idea for name, (_, idea) in listed.items()}
+    asked = {name: idea for name, (use, idea) in listed.items() if use == "exam"}
+    words = [*parts_of(asked.values(), "en"), *parts_of(asked.values(), "fa")]
     others = {
         "en": [
             en for name in ("practice", "everyday", "easy") for en, _ in read_pairs(options, name)
@@ -234,12 +236,14 @@ def run_exam(options: argparse.Namespace) -> None:
     refuse_real_run({language: report["origin"] for language, report in record["texts"].items()})
     earlier = read_records(options.data / "runs")
     refuse_without_practice(record["texts"], record["code"], record["word lists"], earlier)
-    number = refuse_second_look(earlier, options.again, "exam", "exam")
+    looks = refuse_seen_words(earlier, words, options.again)
+    number = 1 + sum(run["kind"] == "exam" for run in earlier)
+    why_again = options.again if looks > 1 else None
     ideas = Ideas(links, record["seed"])
-    if words := [word for idea in asked.values() for word in ideas.never_counted(idea)]:
+    if unknown := [word for idea in asked.values() for word in ideas.never_counted(idea)]:
         # Otherwise we would open the exam for nothing.
-        raise SystemExit(f"No exam: not counted yet: {', '.join(words)}. Run: parallex learning")
-    record |= {"exam": number, "why again": options.again if number > 1 else None}
+        raise SystemExit(f"No exam: not counted yet: {', '.join(unknown)}. Run: parallex learning")
+    record |= {"exam": number, "exam words": words, "why again": why_again}
 
     # As in the real run: we write this down before we look.
     folder.mkdir(parents=True)
@@ -248,7 +252,7 @@ def run_exam(options: argparse.Namespace) -> None:
     result = mark_exam(ideas, asked, others)
     write_gaps(ideas, asked, SELF_MATCH, folder / "gaps.parquet")
     sheet = folder / "answer-sheet.md"
-    write_exam_sheet(result, record["texts"], number, options.again, sheet)
+    write_exam_sheet(result, record["texts"], number, why_again, sheet)
     finish_record(folder, record, result, started)
     print(f"The answer sheet: {sheet}")
 

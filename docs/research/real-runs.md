@@ -109,3 +109,49 @@ The first two have a clear cause, but we have not proven it by fixing them. **If
 | test | آزمایش | 1 | 0.53 | 0.57 | right |
 | weight | وزن | 1 | 0.59 | 0.76 | right |
 | winter | زمستان | 1 | 0.84 | 0.88 | right |
+
+## Exam for Ideas With Several Words, 2026-12-25
+**Failed: 11 of 20 words earned their place, and we needed 14.** The rules are in [RFC-003](../rfcs/003-several-words-per-idea.md), and the words in [exam words](exam-words.md). The practice run on the same texts passed first. The exam was opened once.
+
+- **How sure can we be?** With 11 of 20, the real share is probably between 34% and 74% (95%, Wilson). The two words of an idea can fail together, so this is less exact than it looks.
+- **What it means:** we can't yet trust the Engine to tell the right words of an idea from other words. So no hard idea is shown.
+- **These words are used up.** We have seen their answers, so they can't show that a fix works. That needs new words.
+
+### What We Think Happened
+**The way we marked the swaps likes words with many strong links.** It only asks "what is still missing?", and never "what does this word have too much of?". A word such as درخت (tree) is strongly linked to many bridge words, so it fills many gaps by luck. In the rows marked WRONG, half of the words that came first have stronger links than 85% of the words on their list.
+
+**Words with a general meaning have weak links.** *Plan* has weaker links than every other English word on our lists, and وضعیت than 94% of the Persian ones. Our bridge words are mostly things you can touch, such as food and family. Such words say little about a *plan*.
+
+We found these reasons **after** we saw the answers. So they are ideas to test with practice words and a new exam, not proven causes. The rule itself, "missing only if every word lacks it", also asks only what is missing. So we must check if it has the same weak spot.
+
+**Settings:** seed 20261225, code `1567e644c1b2`, word lists `93fb7e4c5813`. The corpus versions are the same as in run 1.
+
+### The Words That Count
+| One word, two jobs | We kept | We tested | Place | Needed | What came first | Mark |
+| :--- | :--- | :--- | ---: | ---: | :--- | :--- |
+| bill | قبض | لایحه | 5 of 247 | 12 | مجلس, رئیس, دیروز | right |
+| bill | لایحه | قبض | 1 of 247 | 12 |  | right |
+| state | وضعیت | ایالت | 1 of 247 | 12 |  | right |
+| state | ایالت | وضعیت | 170 of 247 | 12 | علم, دانشگاه, هنر | WRONG |
+| cabinet | کابینه | کابینت | 1 of 247 | 12 |  | right |
+| cabinet | کابینت | کابینه | 2 of 247 | 12 | وزیر | right |
+| orange | نارنجی | پرتقال | 35 of 247 | 12 | درخت, آسمان, چای | WRONG |
+| orange | پرتقال | نارنجی | 25 of 247 | 12 | آسمان, درخت, رقص | WRONG |
+| turkey | بوقلمون | ترکیه | 1 of 247 | 12 |  | right |
+| turkey | ترکیه | بوقلمون | 22 of 247 | 12 | شیر, میوه, گرم | WRONG |
+| party | مهمانی | حزب | 1 of 247 | 12 |  | right |
+| party | حزب | مهمانی | 1 of 247 | 12 |  | right |
+| هوا | weather | air | 1 of 191 | 9 |  | right |
+| هوا | air | weather | 5 of 191 | 9 | winter, temperature, cold | right |
+| طرح | design | plan | 186 of 191 | 9 | beautiful, white, horse | WRONG |
+| طرح | plan | design | 51 of 191 | 9 | beautiful, white, horse | WRONG |
+| آموزش | education | training | 25 of 191 | 9 | horse, poem, bird | WRONG |
+| آموزش | training | education | 2 of 191 | 9 | teacher | right |
+| باز | again | open | 43 of 191 | 9 | mouth, smile, baby | WRONG |
+| باز | open | again | 62 of 191 | 9 | baby, kiss, smile | WRONG |
+
+### Spare Words
+| One word, two jobs | We kept | We tested | Place | Needed | What came first | Mark |
+| :--- | :--- | :--- | ---: | ---: | :--- | :--- |
+| cup | فنجان | جام | 50 of 247 | 12 | گل, آسمان, گرم | WRONG |
+| cup | جام | فنجان | 5 of 247 | 12 | چای, قهوه, گرم | right |

@@ -1,6 +1,6 @@
-# The Words for the Next Exam
+# The Words of the First Exam With Several Words
 
-> Agreed with the Owner on 2026-12-25 for [RFC-003](../rfcs/003-several-words-per-idea.md). **Nobody has seen a score for these words.** Please don't try them out: then the exam is not fair any more.
+> Agreed with the Owner on 2026-12-25 for [RFC-003](../rfcs/003-several-words-per-idea.md). **Used on 2026-12-25: the exam [failed](real-runs.md), 11 of 20.** We have seen the answers, so these words can't be an exam again.
 
 ## The Rule
 We read 20 random uses of each word, each from a different website, in texts that our filter calls `native`.

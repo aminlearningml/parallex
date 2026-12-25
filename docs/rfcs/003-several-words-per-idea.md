@@ -138,4 +138,6 @@ Each step is one pull request, with its tests.
 2. **The rule** in `comparison`, with the made-up words in the practice run. **We stop here and look at it together.**
 3. **The exam.** Only now the Engine counts the words in `ideas.csv` and writes `gaps.parquet`. The command is `parallex exam`. Like the first real run, it opens once, after a passed practice run.
 
-Then two more designs before the first hard idea: how big a gap counts, and proof sentences. Fear and luck can go first. Phrases open the door for the other three.
+**Result on 2026-12-25: the exam [failed](../research/real-runs.md), 11 of 20.** So this RFC is not done. We first look for a better way with practice words, and then need an exam with new words.
+
+After a passed exam, two more designs before the first hard idea: how big a gap counts, and proof sentences. Fear and luck can go first. Phrases open the door for the other three.

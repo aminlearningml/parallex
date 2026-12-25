@@ -24,6 +24,7 @@ import pyarrow.parquet as pq
 from parallex.comparison.profiles import (
     Language,
     Links,
+    cut_in_two,
     make_profile,
     redraw_profile,
     self_match,
@@ -119,6 +120,24 @@ class Ideas:
             links = count_together(one, parts)
             self.redrawn[key] = redraw_profile(links, one.by_chance, draws, chance)
         return self.redrawn[key]
+
+    def big_gaps_with_itself(self, language: str, word: str, size: float, draws: int) -> int:
+        """We cut the websites of a word in two halves, and act as if they were two words.
+
+        It is the same word, so every big gap here is a mistake of the rule.
+        """
+        one = self.languages[language]
+        links = count_together(one, [word])
+        chance = np.random.default_rng([self.seed, zlib.crc32(word.encode())])
+        use = np.array([anchor != word for anchor in one.anchors])
+        halves = cut_in_two(links, chance)
+        first, second = (same_size(make_profile(half, one.by_chance), use) for half in halves)
+        again = [redraw_profile(half, one.by_chance, draws, chance) for half in halves]
+        seen = np.zeros(len(use))
+        for one_draw, other_draw in zip(*again, strict=True):
+            seen += same_size(one_draw, use) - same_size(other_draw, use) > 0
+        big = use & (first - second >= size) & (seen >= STILL_THERE * draws)
+        return int(big.sum())
 
     def missing(self, idea: Idea, has: str) -> float:
         """How much is missing in the other language: the average gap, where 0 means nothing.

@@ -117,6 +117,22 @@ def redraw_profile(links: Links, by_chance: np.ndarray, draws: int, chance: np.r
     return profiles
 
 
+def cut_in_two(links: Links, chance: np.random.Generator) -> tuple[Links, Links]:
+    """Two halves of the websites of a word, picked by chance."""
+    order = chance.permutation(links.sites)
+    half = links.sites // 2
+    return part_of(links, order[:half]), part_of(links, order[half : 2 * half])
+
+
+def part_of(links: Links, chosen: np.ndarray) -> Links:
+    """Only these websites, with new numbers from 0."""
+    place = np.full(links.sites, -1)
+    place[chosen] = np.arange(len(chosen))
+    new = place[links.site]
+    rows = new >= 0
+    return Links(len(chosen), new[rows], links.anchor[rows], links.share[rows])
+
+
 def strength_of(total: np.ndarray, count: int, by_chance: np.ndarray) -> np.ndarray:
     # We add half a website that behaves like chance. So one lucky website can't make a strong link.
     near = (total + 0.5 * by_chance) / (count + 0.5)

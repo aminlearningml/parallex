@@ -25,6 +25,7 @@ from parallex.corpus import (
 from parallex.evals import (
     ALSO_REPORTED,
     SELF_MATCH,
+    judge_big_gaps,
     judge_made_up_words,
     mark,
     mark_exam,
@@ -34,7 +35,9 @@ from parallex.evals import (
     refuse_second_look,
     refuse_seen_words,
     refuse_without_practice,
+    table_of_big_gaps,
     table_of_made_up_words,
+    try_big_gaps,
     try_made_up_words,
     write_answer_sheet,
     write_exam_sheet,
@@ -208,10 +211,16 @@ def run_test(options: argparse.Namespace) -> None:
             for answer in result["answers"]
             if answer["clear"] and answer["right"]
         ]
-        made_up = try_made_up_words(Ideas(links, record["seed"]), known, record["seed"])
-        result["tests"] |= judge_made_up_words(made_up)
-        write_answer_sheet(result, origins, sheet, more=table_of_made_up_words(made_up))
-        record["made-up words"] = made_up
+        ideas = Ideas(links, record["seed"])
+        made_up = try_made_up_words(ideas, known, record["seed"])
+        # Only ideas of past exams. We have seen their answers, so there is nothing to spoil.
+        listed = read_ideas(options).items()
+        used = {name: idea for name, (use, idea) in listed if use == "used"}
+        big = try_big_gaps(ideas, known, used, **record["big gaps"])
+        result["tests"] |= judge_made_up_words(made_up) | judge_big_gaps(big)
+        more = [*table_of_big_gaps(big), "", *table_of_made_up_words(made_up)]
+        write_answer_sheet(result, origins, sheet, more=more)
+        record |= {"made-up words": made_up, "big gaps found": big}
 
     finish_record(folder, record, result, started)
     print(f"The answer sheet: {sheet}")

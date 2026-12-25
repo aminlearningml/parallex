@@ -76,6 +76,18 @@ def test_spare_pairs_never_help(tmp_path: Path):
     assert len(result["answers"]["not used"]) == 9
 
 
+NO_GAPS = {
+    "size": 2.0,
+    "draws": 100,
+    "everyday pairs": 0,
+    "a word against itself": {"en": None, "fa": None},
+    "an everyday pair": {"en": None, "fa": None},
+    "missing jobs": 0,
+    "missing jobs noticed": 0,
+    "ideas": {},
+}
+
+
 @pytest.fixture
 def engine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """An Engine with made-up words and texts, that finds every answer."""
@@ -106,6 +118,9 @@ def engine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(cli, "Ideas", lambda links, seed: None)
     nothing = {"made-up words": 0, "sizes": {}}
     monkeypatch.setattr(cli, "try_made_up_words", lambda ideas, pairs, seed: nothing)
+    # And no gaps. test_big_gaps.py tests those.
+    (lists / "ideas.csv").write_text("idea,language,word,use")
+    monkeypatch.setattr(cli, "try_big_gaps", lambda ideas, pairs, used, size, draws: NO_GAPS)
     settings = tmp_path / "settings.toml"
     settings.write_text("seed = 1\n[big_gaps]\nsize = 2.0\ndraws = 100")
     places = ["--settings", settings, "--data", tmp_path, "--word-lists", lists]

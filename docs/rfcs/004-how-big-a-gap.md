@@ -1,6 +1,6 @@
 # RFC-004: When Is a Gap a Difference?
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Related ADRs:** ADR-001, ADR-002
 
 > Merging this page means that the Owner approves this design.
@@ -109,5 +109,7 @@ Each step is one pull request, with its tests.
 
 1. **The rule** in `comparison`: the size and the "not luck" test.
 2. **The three tests** in the practice run, and the ordinary number next to each result. **We stop here and look at it together.**
+
+**Done on 2026-12-25.** The practice run passes all three tests. "Everyday words" are there the practice pairs that the Engine gets right.
 
 After that, the design for proof sentences. Then the first hard idea: fear or luck.

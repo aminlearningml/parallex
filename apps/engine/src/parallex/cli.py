@@ -11,6 +11,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
 from importlib.metadata import version
+from math import isnan
 from pathlib import Path
 
 from parallex.comparison import Idea, Ideas, compare, write_gaps
@@ -20,6 +21,7 @@ from parallex.corpus import (
     arabic_finder,
     build_corpus,
     find_signs,
+    find_words,
     leave_out_topics,
     mark_native,
     read_blocks,
@@ -48,10 +50,12 @@ from parallex.evals import (
     write_real_sheet,
 )
 from parallex.evidence import (
+    KINDS,
     Gap,
     Limits,
     Pair,
     Reading,
+    conclusion,
     pick_sentences,
     read_sentences,
     write_page,
@@ -59,6 +63,8 @@ from parallex.evidence import (
     write_test_page,
 )
 from parallex.learning import count_neighbors
+
+LANGUAGES = ("en", "fa")
 
 
 def main(arguments: list[str] | None = None) -> None:
@@ -82,12 +88,20 @@ def main(arguments: list[str] | None = None) -> None:
     proof.add_argument("idea", nargs="?", help="without it: 10 gaps with a reason we know")
     reason = steps.add_parser("reason", help="save the reason you see, and get new sentences")
     count = steps.add_parser("count", help="say how many new sentences show the reason")
-    for step in (reason, count):
+    words = steps.add_parser("words", help="say how else the other language can say it")
+    meaning = steps.add_parser("meaning", help="say how often a new word means the idea")
+    kind = steps.add_parser("kind", help="say what kind of reason it is")
+    for step in (reason, count, words, meaning, kind):
         step.add_argument("idea")
+    for step in (reason, count, words, kind):
         step.add_argument("number", type=int, help="the number of the gap on the page")
     reason.add_argument("reason", help="one line, between quotes")
     count.add_argument("--right", type=int, required=True, help="how many show the reason")
     count.add_argument("--bad", type=int, required=True, help="spam or translated, on both pages")
+    words.add_argument("words", nargs="*", help="nothing means: there is no other way to say it")
+    meaning.add_argument("word")
+    meaning.add_argument("--right", type=int, required=True, help="how many mean the idea")
+    kind.add_argument("kind", choices=KINDS)
     options = parser.parse_args(arguments)
 
     if options.step == "corpus":
@@ -106,6 +120,12 @@ def main(arguments: list[str] | None = None) -> None:
         run_reason(options)
     elif options.step == "count":
         run_count(options)
+    elif options.step == "words":
+        run_words(options)
+    elif options.step == "meaning":
+        run_meaning(options)
+    elif options.step == "kind":
+        run_kind(options)
     else:
         parser.print_help()
 
@@ -458,7 +478,151 @@ def run_count(options: argparse.Namespace) -> None:
     answer = reading.count(options.number, options.right, options.bad, numbers["read"], limits)
     print(f"{options.right} of {limits.test}, and we need {limits.right}: {answer}.")
     if answer == "clear reason":
-        print("It is not a difference yet. First: can the other language say it in another word?")
+        print(
+            "It is not a difference yet. How else would you say this in the other language?\n"
+            f'Type: parallex words "{options.idea}" {options.number} WORD WORD\n'
+            "Leave the words out when there is no other way to say it."
+        )
+
+
+def run_words(options: argparse.Namespace) -> None:
+    """Saves the words we may have forgotten, and gives sentences to check their meaning."""
+    settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
+    numbers = settings["proof"]
+    reading = need_reading(options)
+    lacks = "fa" if reading.clear_gap(options.number)["has"] == "en" else "en"
+    words = [one_word(word, lacks) for word in options.words]
+    unchecked = [word for word in words if word not in reading.about["new words"]]
+    found = pick_sentences(
+        **text_files(options, lacks),
+        pairs=[Pair((word,)) for word in unchecked],
+        most=numbers["meaning"],
+        seed=settings["seed"],
+        **how_we_counted(options)[lacks],
+    )
+    enough = {}
+    for word, one in zip(unchecked, found, strict=True):
+        enough[word] = len(one.sentences) == numbers["meaning"]
+        file = reading.folder / "sentences" / f"word-{word}.parquet"
+        write_sentences(**text_files(options, lacks), pairs=[Pair((word,))], found=[one], file=file)
+        write_test_page(
+            f"Does {word} belong to the idea {options.idea}?",
+            "In how many of these sentences does the word have the meaning of this idea? Then "
+            f'type: parallex meaning "{options.idea}" {word} --right 0 (with your number)',
+            one.sentences,
+            lacks,
+            numbers["longest"],
+            reading.folder / f"word-{word}.html",
+        )
+    # We save the words last. So if something breaks above, you can type them again.
+    for word in reading.write_other_words(options.number, words):
+        if enough[word]:
+            print(f"To check {word}: {reading.folder / f'word-{word}.html'}")
+        else:
+            reading.judge_word(word, 0, numbers["meaning"], numbers["belongs"])
+            print(f"{word} is on too few websites, so we can't use it.")
+    count_again(options, settings, reading)
+
+
+def one_word(typed: str, language: str) -> str:
+    """The word as we count it, so without vowel signs or capitals."""
+    found = [word for word, _, _ in find_words(typed, language)]
+    if len(found) != 1:
+        raise SystemExit(f"We can only count single words for now, not '{typed}'.")
+    return found[0]
+
+
+def run_meaning(options: argparse.Namespace) -> None:
+    """Does a new word belong to the idea? When all words are checked, we count again."""
+    settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
+    numbers = settings["proof"]
+    reading = need_reading(options)
+    word = one_word(options.word, "en" if options.word.isascii() else "fa")
+    belongs = reading.judge_word(word, options.right, numbers["meaning"], numbers["belongs"])
+    print(
+        f"{options.right} of {numbers['meaning']}, and we need {numbers['belongs']}: {word} "
+        + ("belongs to the idea." if belongs else "does not belong to the idea.")
+    )
+    count_again(options, settings, reading)
+
+
+def count_again(options: argparse.Namespace, settings: dict, reading: Reading) -> None:
+    """Counts the idea with its new words. The counts of the other steps don't change."""
+    if not (ready := reading.ready_to_count()):
+        return
+    about, big_gaps = reading.about, settings["big_gaps"]
+    words = {
+        language: about["words"][language] + reading.new_words(language) for language in LANGUAGES
+    }
+    links = reading.folder / "links"
+    if words == about["words"]:
+        links = options.data / "links"  # No new words, so these counts are still right.
+    else:
+        print("Counting again with the new words...")
+        for language in words:
+            count_neighbors(
+                need_texts(options, language),
+                words[language],
+                read_words(options, "anchors", language),
+                links / language,
+                read_forms(options)[language],
+                need_origins(options, language),
+            )
+    ideas = Ideas(links, about["seed"])
+    idea = Idea(*([[word] for word in words[language]] for language in ("en", "fa")))
+    gaps = {has: ideas.gaps(idea, has) for has in LANGUAGES}
+    big = {has: ideas.big_gaps(idea, has, **big_gaps) for has in LANGUAGES}
+    unclear = {has: ideas.unclear(idea, has, SELF_MATCH) for has in LANGUAGES}
+    for gap in ready:
+        has, place = gap["has"], ideas.anchors.index(tuple(gap["bridge"]))
+        size = float(gaps[has][place])
+        # We see too little of a new word, or it is the bridge word itself.
+        cannot_tell = bool(unclear[has]) or isnan(size)
+        gap["counted again"] = {
+            "size": None if cannot_tell else size,
+            "big": None if cannot_tell else bool(big[has][place]),
+        }
+    reading.save()
+    show_reading(options, reading)
+
+    if words != about["words"]:
+        known = {(gap["has"], tuple(gap["bridge"])) for gap in about["gaps"]}
+        new = [
+            f"{ideas.anchors[n][('en', 'fa').index(has)]} ({has})"
+            for has in LANGUAGES
+            for n in range(len(ideas.anchors))
+            if big[has][n] and (has, ideas.anchors[n]) not in known
+        ]
+        print(f"New big gaps, not read yet: {', '.join(new) or 'none'}")
+        rows = [
+            f"{options.idea},{language},{word},used"
+            for language in LANGUAGES
+            for word in reading.new_words(language)
+        ]
+        print("These words stay with the idea. Add them to ideas.csv:\n" + "\n".join(rows))
+
+
+def run_kind(options: argparse.Namespace) -> None:
+    """What kind of reason is it? A person decides, never the Engine."""
+    reading = need_reading(options)
+    reading.choose_kind(options.number, options.kind)
+    show_reading(options, reading)
+
+
+def show_reading(options: argparse.Namespace, reading: Reading) -> None:
+    for number, gap in enumerate(reading.about["gaps"], start=1):
+        if not (again := gap["counted again"]):
+            continue
+        after = "can't tell" if again["size"] is None else f"{again['size']:.1f}"
+        bridge = gap["bridge"][("en", "fa").index(gap["has"])]
+        print(
+            f"{number}. {bridge}: the gap was {gap['size']:.1f} and is {after}: {conclusion(gap)}"
+        )
+        if again["big"] and not gap["kind"]:
+            print(
+                f'   What kind of reason is it? parallex kind "{options.idea}" {number} KIND\n'
+                + "\n".join(f"   {kind}: {says}" for kind, says in KINDS.items())
+            )
 
 
 def find_readings(options: argparse.Namespace, name: str) -> list[Reading]:
@@ -492,6 +656,14 @@ def text_files(options: argparse.Namespace, language: str) -> dict:
     }
 
 
+def how_we_counted(options: argparse.Namespace) -> dict[str, dict]:
+    """What `pick_sentences` must know to find the same words as `learning`."""
+    return {
+        "en": {"forms": read_forms(options)["en"]},
+        "fa": {"find_foreign": read_arabic_finder(options)},
+    }
+
+
 def find_sentences(
     options: argparse.Namespace, settings: dict, asked: list[tuple[str, Callable]]
 ) -> list[Gap]:
@@ -499,10 +671,6 @@ def find_sentences(
 
     We ask for all gaps at once, because reading the texts is the slow part.
     """
-    more = {
-        "en": {"forms": read_forms(options)["en"]},
-        "fa": {"find_foreign": read_arabic_finder(options)},
-    }
     pairs, found = {}, {}
     for language in ("en", "fa"):
         pairs[language] = [Pair(*words(language)) for _, words in asked]
@@ -511,7 +679,7 @@ def find_sentences(
             pairs=pairs[language],
             most=how_many(settings),
             seed=settings["seed"],
-            **more[language],
+            **how_we_counted(options)[language],
         )
     return [
         Gap(has, pairs[has][n], found[has][n], pairs[lacks][n], found[lacks][n])

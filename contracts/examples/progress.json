@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "state": "running",
+  "seen": "2026-01-02T03:04:09.500+00:00",
+  "running": {
+    "request": "made-up-2",
+    "reason": "A made-up reason.",
+    "started": "2026-01-02T03:04:06+00:00",
+    "run": "2026-01-02-030406-practice",
+    "step": "comparing the words",
+    "word": "example",
+    "done": 3,
+    "total": 10,
+    "right": 2
+  },
+  "answered": [
+    {
+      "request": "made-up-1",
+      "status": "refused",
+      "date": "2026-01-02T03:00:00+00:00",
+      "why": "A made-up answer.",
+      "run": null,
+      "step": null
+    }
+  ]
+}

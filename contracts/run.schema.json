@@ -134,6 +134,10 @@
       ],
       "description": "null: the run is not finished, or it broke halfway."
     },
+    "step": {
+      "type": "string",
+      "description": "Where a practice run is, or where it broke. Only there while there is no result."
+    },
     "seconds": {
       "type": "number",
       "minimum": 0

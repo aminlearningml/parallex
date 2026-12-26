@@ -45,7 +45,7 @@ root_package = "parallex"
 [[tool.importlinter.contracts]]
 name = "The parts are used in one direction"
 type = "layers"
-layers = ["parallex.cli", "parallex.evals", "parallex.evidence", "parallex.comparison", "parallex.learning", "parallex.corpus"]
+layers = ["parallex.cli", "parallex.waiting", "parallex.evals", "parallex.evidence", "parallex.comparison", "parallex.learning", "parallex.corpus"]
 
 # Files inside a part are private. Others use its front door, the __init__.py.
 [[tool.importlinter.contracts]]

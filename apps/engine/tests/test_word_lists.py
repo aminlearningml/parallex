@@ -97,6 +97,7 @@ def test_the_hard_ideas_that_are_open():
         "worry": ["worry", "worried", "نگرانی", "نگران"],
         "luck": ["luck", "lucky", "unlucky", "خوش شانس", "بد شانس"],
         "patience": ["patience", "صبر", "شکیبایی", "بردباری", "حوصله"],
+        "love": ["love", "loved", "عشق", "عاشق", "دوست داشتن"],
     }
 
 

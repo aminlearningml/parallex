@@ -8,8 +8,9 @@
 - **On web pages it just missed our limit** when it worked alone: 95 of 100 right, where we asked for 96.
 - **Two grammar programs that must agree passed on web pages:** 97 of 100. We use only their "yes".
 - **For meaning and context, one free chat model is enough in practice:** Gemma 4 26B. A second vote did not help.
+- **On Persian sentences labeled by other people, that model failed.** It often doesn't notice that a word has another meaning: it refused 69 of 100, and needed 90.
 
-Parts 1 to 3 are about Persian grammar. Part 4 is about meaning and context, in Persian and English.
+Parts 1 to 3 are about Persian grammar. Parts 4 and 5 are about meaning: part 4 in Persian and English, part 5 only in Persian.
 
 ## The Grammar Question
 Do these two words form one verb here, as in صبر کردن, or do they only stand near each other? Linguists already answered it, in the [labeled sentences](../data/corpora-and-licensing.md) of PerDT and Seraji.
@@ -131,6 +132,28 @@ This was too easy to choose between them.
 - **We skipped 3 sentences** because Claude couldn't give them a sure reason. Real pages have such sentences too.
 - **Claude wrote the reasons and decided which are right.** No linguist checked them. In real gaps the reasons are about 10 sentences together, which is harder.
 
+## 5. Two Meanings of One Word
+In part 4, Claude decided which answers were right. Here the labels come from other people: 200 Persian pairs of [XL-WiC](../data/corpora-and-licensing.md). Both sentences of a pair have the same word. In half of the pairs it means the same, and in half it doesn't.
+
+The reader was Gemma 4 26B with the final instructions of RFC-006, step 3, and nothing was changed for this test. It read the first sentence, and the second one as its only example. We wrote the limits before any answer. They are the shares of parts 3 and 3b of the exam. We ran it once, on 2026-12-26.
+
+| Pairs with | Result | Needed | Passed? |
+| :--- | ---: | ---: | :--- |
+| the same meaning: it says yes | **96 of 100** | 80 | Yes |
+| a different meaning: it refuses | **69 of 100** | 90 | **No** |
+
+So the reader says yes too easily. Claude read the 31 mistakes and saw two habits:
+- **It takes the most common meaning,** in at least 8 of them. For قورباغه it said "frog", but the sentence was about breaststroke. For قانون it said "law", but someone was playing the instrument.
+- **It describes a word too broadly.** If both meanings are "a part of something", they look the same.
+
+**What makes this test harder or less fair:**
+- The reader normally gets 8 real sentences as examples, and here only one. So this is not a fair guess of its score in the exam.
+- The sentences are short, like the examples in a dictionary. Our web texts have more around them.
+- About 10 of the 31 labels are very fine, such as the rupee of India and the rupee of Sri Lanka. We didn't change them. Even without those 10, it would be 69 of 90, which is still too low.
+- The pairs are public, so the model may have seen them before. That could only make its score look better.
+
+We have now seen these 200 pairs, so they are only for practice. The other 800 stay closed for a later test.
+
 ## What This Does Not Show
 - **Grammar says nothing about meaning.** It says that دوست داشتن is one verb. It doesn't say that it means love.
 - **Nothing about other languages.** Each language needs its own test.
@@ -142,7 +165,7 @@ This was too easy to choose between them.
 | What | Version |
 | :--- | :--- |
 | Grammar programs | Stanza 1.15.1 with PyTorch 2.8.0, Persian packages `perdt` and `seraji`, Apache 2.0 |
-| Labeled sentences | Universal Dependencies, `fa_perdt` and `fa_seraji`, CC BY-SA 4.0 |
+| Labeled sentences | Universal Dependencies, `fa_perdt` and `fa_seraji`, CC BY-SA 4.0. For part 5: XL-WiC, Persian, the 200 `valid` pairs, CC BY-NC 4.0 |
 | Chat models | `gemma-4-26B_q4_0-it`, Gemma 4 12B, `Qwen3.5-9B-Q4_K_M`, `Ministral-3-8B-Instruct-2512-Q4_K_M`, all Apache 2.0, with llama.cpp |
 
 The scripts and answers are not in Git, because they hold the sentences.

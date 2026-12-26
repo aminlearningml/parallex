@@ -148,6 +148,12 @@ All parts must pass. The limits of part 4 are the ones we already use for phrase
 
 **The reader sees real uses** (added on 2026-12-26, after the first two practices). With each reason, it gets 8 real sentences with the word that the reason names, picked by chance from our native texts. In practice, the model believed that کابینه (ministers) is also a kitchen cabinet, and better instructions did not change that. So it must look at how native speakers use the word, and not trust its memory. The exam does the same. Its limits stay the same.
 
+**The reader reads each sentence in two ways** (added on 2026-12-26). It took the most common meaning of a word too quickly, and then said yes too easily. Now it answers the same question twice, and only two yeses count as a yes:
+1. **List first:** it writes down the very different things that the word can mean, copies the words around it that show which one it is, and only then decides.
+2. **Translate:** it translates the sentence. A wrong meaning gives a strange translation.
+
+*The price:* each sentence takes about twice as long, and the reader refuses a few more right reasons. We prefer that, because a wrong sentence does more harm than a missing one. We tried several other ways to ask, and none was better on every part. We took these instructions as they were, and changed nothing after they passed.
+
 **We count, not the reader.** On a page it says for each sentence what the word means there, or that the word is not there. If more than 4 of the 10 don't have the word, our code makes it "no clear reason". So part 2 mostly tests if the reader sees that a sentence does not belong. If the meanings fit together is tested later, by the 10 new sentences of a real gap.
 
 **Every practice gets new sentences.** We improve the instructions with the mistakes of the last practice, so only sentences that the reader has not seen can show that they work. The words are the same ten each time. The exam has other words.
@@ -258,7 +264,7 @@ Each step is one pull request or decision, and we can stop after any of them.
 
 1. **A small trial and an ADR for the AI models.** We try a few free models on Persian sentences that linguists labeled and that are not in the exam. No code before the Owner accepts it. Then this design can become Approved. *Done: grammar ([ADR-006](../adr/006-grammar-tool.md)), and meaning and context ([ADR-007](../adr/007-reading-model.md)).*
 2. **Build the exam and the practice,** tested with a pretend AI. *Done: `parallex ai-practice` and `parallex ai-mark`. The exam uses the same code. Its own command came in step 3.*
-3. **The reader and the panel.** Practice with the real model on whole gaps. *Built: `tools/ai_reader.py` runs next to the container and saves the model file, the runner and the instructions with its answers. `parallex ai-exam` opens only for exactly the reader that passed a practice. Time to think and a score for how sure it is did not help, so we left them out. The third practice passed on 2026-12-26, on sentences that the reader had not seen.*
+3. **The reader and the panel.** Practice with the real model on whole gaps. *Built: `tools/ai_reader.py` runs next to the container and saves the model file, the runner and the instructions with its answers. `parallex ai-exam` opens only for exactly the reader that passed a practice. Time to think and a score for how sure it is did not help, so we left them out. The third practice passed on 2026-12-26, on sentences that the reader had not seen. But then that reader [failed on Persian pairs that other people had labeled](../research/ai-reader-trial.md#5-two-meanings-of-one-word), so the Owner chose to improve it before the exam. **The reader is now a stricter one,** which passed a new practice and 200 new labeled pairs on the same day.*
 4. **The exam, once.** We stop here and look at the result together.
 5. **If it passes:** read the gaps of the hard ideas that are open.
 6. **Two people** check the first candidates.

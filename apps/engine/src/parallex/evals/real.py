@@ -33,6 +33,7 @@ def refuse_without_practice(texts: dict, code: str, word_lists: str, records: li
         if (
             record["kind"] == "practice"
             and same
+            and record["result"]  # Without it, the run is still going or it broke.
             and False not in record["result"]["tests"].values()
         ):
             return record

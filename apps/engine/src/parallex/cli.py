@@ -5,6 +5,8 @@ import csv
 import hashlib
 import json
 import os
+import signal
+import sys
 import time
 import tomllib
 from collections.abc import Callable
@@ -35,6 +37,7 @@ from parallex.evals import (
     judge_made_up_words,
     mark,
     mark_exam,
+    mark_pair,
     mark_real,
     old_answers,
     ordinary,
@@ -69,6 +72,7 @@ from parallex.evidence import (
     write_test_page,
 )
 from parallex.learning import count_neighbors
+from parallex.waiting import Steps, wait, write_json
 
 LANGUAGES = ("en", "fa")
 
@@ -88,6 +92,8 @@ def main(arguments: list[str] | None = None) -> None:
     run = steps.add_parser("run", help="compare the words and mark the answers (a practice run)")
     run.add_argument("--real", action="store_true", help="open the exam: the real test, once")
     run.add_argument("--again", metavar="WHY", help="open the exam again, and write down why")
+    run.add_argument("--tell", type=Path, help=argparse.SUPPRESS)  # Only `parallex wait` uses it.
+    steps.add_parser("wait", help="wait for the dashboard to ask for a practice run")
     exam = steps.add_parser("exam", help="open the exam for ideas with several words, once")
     exam.add_argument("--again", metavar="WHY", help="open it again, and write down why")
     for step in (run, exam):
@@ -121,6 +127,8 @@ def main(arguments: list[str] | None = None) -> None:
         run_learning(options)
     elif options.step == "run":
         run_test(options)
+    elif options.step == "wait":
+        run_wait(options)
     elif options.step == "exam":
         run_exam(options)
     elif options.step == "history":
@@ -277,7 +285,27 @@ def run_test(options: argparse.Namespace) -> None:
         answers = real_answers(result, *read_first(scores))
     else:
         pairs = read_pairs(options, "practice")
-        compare(links, [en for en, _ in pairs], choices, record["seed"], scores)
+        steps = Steps(options.tell, folder.name)
+        folder.mkdir(parents=True)
+
+        def start(step: str) -> None:
+            # Written down before we start. So if the run breaks, we know where it was.
+            write_record(folder, record | {"result": None, "step": step})
+            steps.tell(step)
+
+        start("reading the counts")
+        correct, seen = dict(pairs), []
+
+        def tell(word: str, rows: list[dict]) -> None:
+            if not seen:
+                start("comparing the words")
+            by_pair = {(row["en_word"], row["fa_word"]): row for row in rows}
+            seen.append(mark_pair(by_pair, (word, correct[word])))
+            right = sum(answer["clear"] and answer["right"] for answer in seen)
+            steps.tell("comparing the words", word, len(seen), len(pairs), right)
+
+        compare(links, [en for en, _ in pairs], choices, record["seed"], scores, tell)
+        start("the other tests")
         result = mark(scores, pairs)
         known = [
             (answer["en"], answer["fa"])
@@ -299,6 +327,23 @@ def run_test(options: argparse.Namespace) -> None:
     write_json(folder / "answers.json", answers)
     finish_record(folder, record, result, started)
     print(f"The answer sheet: {sheet}")
+
+
+def run_wait(options: argparse.Namespace) -> None:
+    """Waits until the dashboard asks for a practice run, and does it with `parallex run`."""
+    # Docker asks a program to stop with this signal. Then we want to clean up first.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    places = {
+        "--settings": options.settings,
+        "--data": options.data,
+        "--word-lists": options.word_lists,
+    }
+    command = ["parallex", *(str(part) for place in places.items() for part in place), "run"]
+    print("Waiting for the dashboard. Stop with Ctrl+C.", flush=True)
+    try:
+        wait(options.data, command)
+    except KeyboardInterrupt:
+        print("Stopped.")
 
 
 def run_exam(options: argparse.Namespace) -> None:
@@ -844,13 +889,6 @@ def finish_record(folder: Path, record: dict, result: dict, started: float) -> N
 
 def write_record(folder: Path, record: dict) -> None:
     write_json(folder / "run.json", record)
-
-
-def write_json(file: Path, content: dict) -> None:
-    """Writes a whole file or nothing, so the dashboard never reads half of one."""
-    half = file.with_suffix(".half")
-    half.write_text(json.dumps(content, indent=2, ensure_ascii=False), encoding="utf-8")
-    half.replace(file)
 
 
 def read_records(runs: Path) -> list[dict]:

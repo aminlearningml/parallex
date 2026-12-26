@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "progress.json",
+  "description": "What the waiting Engine is doing. Without this file, or when 'seen' is more than 10 seconds ago, the Engine is off.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "state",
+    "seen",
+    "running",
+    "answered"
+  ],
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "state": {
+      "enum": [
+        "waiting",
+        "running"
+      ]
+    },
+    "seen": {
+      "type": "string",
+      "description": "The last sign of life, with the time zone."
+    },
+    "running": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "request",
+        "reason",
+        "started",
+        "run",
+        "step",
+        "word",
+        "done",
+        "total",
+        "right"
+      ],
+      "properties": {
+        "request": {
+          "type": "string",
+          "description": "The name of the request, without .json."
+        },
+        "reason": {
+          "type": "string"
+        },
+        "started": {
+          "type": "string"
+        },
+        "run": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Its folder in runs/."
+        },
+        "step": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "null: it is just starting."
+        },
+        "word": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The last word that was compared."
+        },
+        "done": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "How many words were compared."
+        },
+        "total": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "How many words there are."
+        },
+        "right": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "How many are right so far, as the Engine marked them."
+        }
+      }
+    },
+    "answered": {
+      "type": "array",
+      "maxItems": 10,
+      "description": "What happened to the last requests, the newest first.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "request",
+          "status",
+          "date",
+          "why",
+          "run",
+          "step"
+        ],
+        "properties": {
+          "request": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "done",
+              "refused",
+              "broke"
+            ]
+          },
+          "date": {
+            "type": "string"
+          },
+          "why": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it was refused, or how it broke."
+          },
+          "run": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Its folder in runs/."
+          },
+          "step": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where it broke."
+          }
+        }
+      }
+    }
+  }
+}

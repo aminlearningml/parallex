@@ -106,12 +106,14 @@ def engine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         report = {"origin": "native", "corpus version": "test@1", "license": "ODC-By 1.0"}
         (folder / "report.json").write_text(json.dumps(report))
 
-    def perfect(links, en_words, fa_words, seed, file):
+    def perfect(links, en_words, fa_words, seed, file, seen=lambda word, rows: None):
         file.parent.mkdir(parents=True, exist_ok=True)
         marks = {
             (en, fa): RIGHT if answers[en] == fa else WRONG for en in en_words for fa in fa_words
         }
         write_scores(file, marks)
+        for en in en_words:
+            seen(en, [row for row in pq.read_table(file).to_pylist() if row["en_word"] == en])
 
     monkeypatch.setattr(cli, "compare", perfect)
     # There are no links to glue words from. test_ideas.py tests the made-up words.

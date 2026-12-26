@@ -1,13 +1,15 @@
 # Contracts
 
-The files that the parts of Parallex share. The Engine writes them and the dashboard reads them. Neither uses the other's code ([ADR-003](../docs/adr/003-tech-stack.md)).
+The files that the parts of Parallex share. The Engine writes them and the dashboard reads them, except the request, which goes the other way. Neither uses the other's code ([ADR-003](../docs/adr/003-tech-stack.md)).
 
 | File | What it describes |
 | :--- | :--- |
 | `run.schema.json` | `run.json`: what a run depended on, why it was made, and how it ended |
 | `answers.schema.json` | `answers.json`: every answer of a run, as the Engine marked it |
+| `request.schema.json` | `requests/<id>.json`: the dashboard asks for a practice run |
+| `progress.schema.json` | `progress.json`: what the waiting Engine is doing, and what happened to the last requests |
 | `examples/` | One of each. **All words and results in them are made up** |
 
 The formats are written in [JSON Schema](https://json-schema.org/). Both sides are tested against them, so a change that breaks one side fails in the same pull request.
 
-**To change a format:** adding a field is safe. When you remove or rename one, raise `format` in the schema and in `apps/engine/src/parallex/evals/answers.py`.
+**To change a format:** adding a field is safe. When you remove or rename one, raise `format` in the schema and in the code that writes it: `evals/answers.py` or `waiting.py` in `apps/engine/src/parallex/`.

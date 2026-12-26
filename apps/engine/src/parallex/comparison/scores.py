@@ -1,6 +1,7 @@
 """Compares every English word with every Persian word."""
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -16,8 +17,17 @@ from parallex.comparison.profiles import (
 )
 
 
-def compare(links: Path, en_words: list[str], fa_words: list[str], seed: int, file: Path) -> None:
-    """Writes one row for each English word with each Persian word."""
+def compare(
+    links: Path,
+    en_words: list[str],
+    fa_words: list[str],
+    seed: int,
+    file: Path,
+    seen: Callable[[str, list[dict]], None] = lambda word, rows: None,
+) -> None:
+    """Writes one row for each English word with each Persian word.
+
+    `seen` hears about each English word when it is done, with its rows."""
     en, fa = (read(links / language) for language in ("en", "fa"))
     if len(en.anchors) != len(fa.anchors):
         raise ValueError("The two languages were counted with different anchor lists.")
@@ -33,18 +43,20 @@ def compare(links: Path, en_words: list[str], fa_words: list[str], seed: int, fi
                 [a != en_word and b != fa_word for a, b in zip(en.anchors, fa.anchors, strict=True)]
             )
             scores[fa_word] = similarity(en_profiles[en_word], fa_profiles[fa_word], use)
-        for fa_word, score in scores.items():
-            rows.append(
-                {
-                    "en_word": en_word,
-                    "fa_word": fa_word,
-                    "score": score,
-                    # With a tie, both get the lower place. So equal scores never look like a win.
-                    "rank": sum(other >= score for other in scores.values()),
-                    "self_match_en": en_self[en_word],
-                    "self_match_fa": fa_self[fa_word],
-                }
-            )
+        found = [
+            {
+                "en_word": en_word,
+                "fa_word": fa_word,
+                "score": score,
+                # With a tie, both get the lower place. So equal scores never look like a win.
+                "rank": sum(other >= score for other in scores.values()),
+                "self_match_en": en_self[en_word],
+                "self_match_fa": fa_self[fa_word],
+            }
+            for fa_word, score in scores.items()
+        ]
+        rows += found
+        seen(en_word, found)
     file.parent.mkdir(parents=True, exist_ok=True)
     pq.write_table(pa.Table.from_pylist(rows), file)
 

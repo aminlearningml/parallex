@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "requests/<id>.json",
+  "description": "The dashboard asks the Engine for a practice run. The Engine takes the file away when it reads it. It refuses anything else than this.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "kind",
+    "reason",
+    "asked"
+  ],
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "kind": {
+      "const": "practice",
+      "description": "Never an exam: a person types that command."
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "pattern": "\\S",
+      "description": "One sentence: what is this run for?"
+    },
+    "asked": {
+      "type": "string",
+      "description": "When, with the time zone. After one minute the Engine refuses it."
+    }
+  }
+}

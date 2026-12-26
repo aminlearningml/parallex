@@ -1,0 +1,242 @@
+"""Does the waiting Engine do what the dashboard may ask, and nothing else? (RFC-007)"""
+
+import json
+import sys
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+from contracts import FOLDER, read_checked
+from test_answers import only_run
+from test_real_run import engine  # noqa: F401  The same made-up Engine.
+
+from parallex import cli
+from parallex.waiting import refusal, wait
+
+NOW = datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC)
+
+# A tiny stand-in for `parallex run`. It writes down how it was started.
+STARTED = "import sys, json, pathlib; here = pathlib.Path({here!r}); "
+SAVE = "(here / 'started.jsonl').open('a').write(json.dumps(sys.argv[1:]) + '\\n'); "
+
+
+def request(**other) -> dict:
+    return {"format": 1, "kind": "practice", "reason": "to try", "asked": NOW.isoformat()} | other
+
+
+def ask(data: Path, name: str, content: dict | str) -> Path:
+    file = data / "requests" / f"{name}.json"
+    file.parent.mkdir(exist_ok=True)
+    file.write_text(content if isinstance(content, str) else json.dumps(content))
+    return file
+
+
+class Watch:
+    """Runs the waiting Engine for a few turns, and keeps every progress.json it wrote."""
+
+    def __init__(self, data: Path, monkeypatch: pytest.MonkeyPatch):
+        self.data, self.seen = data, []
+        replace = Path.replace
+
+        def keep(half: Path, file: Path) -> None:
+            replace(half, file)
+            if file.name == "progress.json":
+                self.seen.append(read_checked(file, "progress"))
+
+        monkeypatch.setattr(Path, "replace", keep)
+
+    def __call__(self, then: str = "", turns: int = 1) -> list[dict]:
+        code = STARTED.format(here=str(self.data)) + SAVE + then
+        left = iter(range(turns))
+        wait(
+            self.data,
+            [sys.executable, "-c", code],
+            every=0.01,
+            going_on=lambda: next(left, None) is not None,
+        )
+        return self.seen[-1]["answered"]
+
+    def started(self) -> list[list[str]]:
+        file = self.data / "started.jsonl"
+        return [json.loads(line) for line in file.read_text().splitlines()] if file.exists() else []
+
+
+@pytest.fixture
+def watch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Watch:
+    return Watch(tmp_path, monkeypatch)
+
+
+def just_now() -> str:
+    return datetime.now(UTC).isoformat()
+
+
+@pytest.mark.parametrize("name", ["request", "progress"])
+def test_the_examples_follow_the_formats(name: str):
+    read_checked(FOLDER / "examples" / f"{name}.json", name)
+
+
+def test_the_example_request_is_accepted():
+    example = json.loads((FOLDER / "examples" / "request.json").read_text())
+
+    assert refusal(example, datetime.fromisoformat(example["asked"])) is None
+
+
+@pytest.mark.parametrize(
+    ("asked", "why"),
+    [
+        (request(kind="exam"), "Only a practice run"),
+        (request(kind="real"), "Only a practice run"),
+        (request(kind=["practice"]), "Only a practice run"),
+        (request(real=True), "doesn't know"),
+        (request(format=2), "not a request"),
+        (["practice"], "not a request"),
+        (None, "not a request"),
+        (request(reason=" \n"), "needs a reason"),
+        (request(reason=None), "needs a reason"),
+        (request(reason="a" * 301), "too long"),
+        (request(asked=(NOW - timedelta(seconds=61)).isoformat()), "too old"),
+        (request(asked=(NOW + timedelta(hours=1)).isoformat()), "too old"),
+        (request(asked="2026-01-02T03:04:05"), "when it was made"),
+        (request(asked="yesterday"), "when it was made"),
+        (request(asked=5), "when it was made"),
+    ],
+)
+def test_anything_else_is_refused(asked: object, why: str):
+    assert why in refusal(asked, NOW)
+
+
+def test_a_request_of_a_moment_ago_is_fine():
+    assert refusal(request(), NOW + timedelta(seconds=59)) is None
+
+
+def test_a_request_starts_one_practice_run(tmp_path: Path, watch: Watch):
+    file = ask(tmp_path, "one", request(asked=just_now(), reason="does it\n work?"))
+    (answer,) = watch(turns=3)
+
+    assert (answer["request"], answer["status"], answer["why"]) == ("one", "done", None)
+    assert not file.exists()
+    ((tell, reason),) = watch.started()
+    assert tell.startswith("--tell=") and reason == "--reason=does it work?"
+    # Nobody is waiting any more, and the dashboard can see that.
+    assert not (tmp_path / "progress.json").exists()
+
+
+@pytest.mark.parametrize("content", ["{", "\udcff", request(kind="exam"), request()])
+def test_a_refused_request_starts_nothing(tmp_path: Path, watch: Watch, content: dict | str):
+    if content == "\udcff":
+        ask(tmp_path, "bad", "").write_bytes(b"\xff\xfe\x00")
+    else:
+        if isinstance(content, dict) and content["kind"] == "exam":
+            content = content | {"asked": just_now()}
+        ask(tmp_path, "bad", content)
+    (answer,) = watch()
+
+    assert answer["status"] == "refused" and answer["why"]
+    assert not list((tmp_path / "requests").iterdir())
+    assert watch.started() == []
+
+
+def test_a_reason_can_never_open_the_exam(tmp_path: Path, engine, watch: Watch):  # noqa: F811
+    ask(tmp_path, "trick", request(asked=just_now(), reason="--real"))
+    watch()
+    (words,) = watch.started()
+
+    # As `parallex run` would read them. The folder of the first one is gone by now.
+    engine("run", f"--tell={tmp_path / 'at.json'}", *words[1:])
+    record = json.loads((only_run(tmp_path, "practice") / "run.json").read_text("utf-8"))
+    assert record["kind"] == "practice"
+    assert not list(tmp_path.glob("runs/*-real"))
+
+
+def test_when_a_run_breaks_it_says_why_and_goes_on(tmp_path: Path, watch: Watch):
+    ask(tmp_path, "1", request(asked=just_now()))
+    ask(tmp_path, "2", request(asked=just_now()))
+    at = {"run": "a-run", "step": "a step", "word": None, "done": None, "total": None}
+    then = (
+        f"pathlib.Path(sys.argv[1][7:]).write_text(json.dumps({at | {'right': None}!r})); "
+        "sys.exit('first line\\nthe reason it broke')"
+    )
+    second, first = watch(then)
+
+    assert (first["request"], second["request"]) == ("1", "2")
+    assert first["status"] == "broke" and first["why"] == "the reason it broke"
+    assert (first["run"], first["step"]) == ("a-run", "a step")
+
+
+def test_the_progress_shows_the_run_while_it_is_going(tmp_path: Path, watch: Watch):
+    ask(tmp_path, "one", request(asked=just_now()))
+    at = {"run": "a-run", "step": "comparing", "word": "dog", "done": 3, "total": 9, "right": 2}
+    watch(
+        f"pathlib.Path(sys.argv[1][7:]).write_text(json.dumps({at!r})); "
+        "import time; time.sleep(0.5)"
+    )
+    running = [shown["running"] for shown in watch.seen if shown["state"] == "running"]
+
+    assert running[0]["request"] == "one" and running[0]["reason"] == "to try"
+    assert at.items() <= running[-1].items()
+    assert watch.seen[0]["state"] == watch.seen[-1]["state"] == "waiting"
+
+
+def test_stopping_the_engine_stops_the_run_too(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    from parallex import waiting
+
+    ask(tmp_path, "one", request(asked=just_now()))
+    runs, start = [], waiting.subprocess.Popen
+    monkeypatch.setattr(
+        waiting.subprocess, "Popen", lambda *a, **k: runs.append(start(*a, **k)) or runs[-1]
+    )
+
+    def stop(seconds: float) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(waiting.time, "sleep", stop)
+    with pytest.raises(KeyboardInterrupt):
+        wait(tmp_path, [sys.executable, "-c", "import time; time.sleep(60)"])
+
+    assert runs[0].poll() is not None
+    assert not (tmp_path / "progress.json").exists()
+
+
+# --- What a practice run tells ------------------------------------------------------------------
+
+
+def test_a_practice_run_tells_every_word_as_it_marks_it(
+    tmp_path: Path,
+    engine,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+):
+    told, tell = [], cli.Steps.tell
+    monkeypatch.setattr(cli.Steps, "tell", lambda self, *a: told.append(a) or tell(self, *a))
+    engine("run", "--tell", str(tmp_path / "at.json"))
+    record = read_checked(only_run(tmp_path, "practice") / "run.json", "run")
+
+    assert [each[0] for each in told if len(each) == 1] == [
+        "reading the counts",
+        "comparing the words",
+        "the other tests",
+    ]
+    words = [each[1:] for each in told if len(each) > 1]
+    assert words[0] == ("try0", 1, 30, 1)
+    # The last count is the one in the result.
+    assert words[-1] == ("try29", 30, 30, record["result"]["right"])
+    assert json.loads((tmp_path / "at.json").read_text())["run"].endswith("-practice")
+    assert "step" not in record
+
+
+def test_a_broken_practice_run_keeps_its_last_step(
+    tmp_path: Path,
+    engine,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+):
+    def broken(*_, **__):
+        raise RuntimeError("broken")
+
+    monkeypatch.setattr(cli, "Ideas", broken)
+    with pytest.raises(RuntimeError):
+        engine("run")
+    record = read_checked(only_run(tmp_path, "practice") / "run.json", "run")
+
+    assert record["result"] is None and record["step"] == "the other tests"
+    # And a run without a result never opens an exam.
+    with pytest.raises(SystemExit, match="not passed a practice run"):
+        engine("run", "--real")

@@ -34,9 +34,27 @@ class Source:
 def read_blocks(source: Source, blocks: int, seed: int) -> Iterator[list[dict]]:
     """The texts of some random blocks. The same seed gives the same blocks, in the same order."""
     hub = HfFileSystem()
+    yield from read_places(hub, pick(find_files(hub, source), blocks, seed))
+
+
+def read_all_blocks(source: Source) -> Iterator[list[dict]]:
+    """Every text of a small collection."""
+    hub = HfFileSystem()
+    places = {}
+    for name in sorted(find_files(hub, source)):
+        with hub.open(name) as file:
+            blocks = pq.ParquetFile(file).num_row_groups
+        places[name] = [(number + 0.5) / blocks for number in range(blocks)]  # The middle of each
+    yield from read_places(hub, places)
+
+
+def find_files(hub: HfFileSystem, source: Source) -> dict[str, int]:
+    """The files of a collection, with their sizes."""
     files = hub.ls(f"datasets/{source.dataset}@{source.version}/{source.folder}", detail=True)
-    sizes = {file["name"]: file["size"] for file in files if file["name"].endswith(".parquet")}
-    places = pick(sizes, blocks, seed)
+    return {file["name"]: file["size"] for file in files if file["name"].endswith(".parquet")}
+
+
+def read_places(hub: HfFileSystem, places: dict[str, list[float]]) -> Iterator[list[dict]]:
     with ThreadPoolExecutor(AT_ONCE) as pool:
         parts = [
             (name, positions, start)
@@ -73,7 +91,10 @@ def read_file(hub: HfFileSystem, name: str, positions: list[float], start: int) 
                 # A set, so the same block is never read twice.
                 numbers = sorted({int(p * parquet.num_row_groups) for p in positions})
                 part = numbers[start : start + PART]
-                return [parquet.read_row_group(n, columns=COLUMNS).to_pylist() for n in part]
+                columns = [column for column in COLUMNS if column in parquet.schema_arrow.names]
+                blocks = [parquet.read_row_group(n, columns=columns).to_pylist() for n in part]
+                # Wikipedia has no crawl file. Then we write down the file that we read.
+                return [[{"file_path": name} | text for text in block] for block in blocks]
         except Exception:
             if attempt == TRIES:
                 raise

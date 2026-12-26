@@ -40,6 +40,23 @@ version = "9bb295ddab0e05d785b879661af7260fed5140fc"
 folder = "data/CC-MAIN-2024-10"
 license = "ODC-By 1.0"
 
+# Wikipedia, the second source (RFC-010). The rule for "came back" was chosen with this version.
+# One block is 1,000 articles. English has more and longer ones, so we read a part of it.
+
+[wikipedia.fa]
+blocks = "all" # 980
+dataset = "wikimedia/wikipedia"
+version = "b04c8d1ceb2f5cd4588862100d08de323dccfbaa"
+folder = "20231101.fa"
+license = "CC BY-SA 4.0"
+
+[wikipedia.en]
+blocks = 500 # About 230 million words
+dataset = "wikimedia/wikipedia"
+version = "b04c8d1ceb2f5cd4588862100d08de323dccfbaa"
+folder = "20231101.en"
+license = "CC BY-SA 4.0"
+
 # Personal writing (RFC-009): from the same collections, but only texts in which the writer often
 # says "I". Few texts pass, so we must read many blocks. Persian had a `share` of 0.02 before. It
 # failed the first reading test.

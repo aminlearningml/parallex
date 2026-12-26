@@ -1,6 +1,6 @@
 # RFC-010: Read Wikipedia
 
-- **Status:** Draft
+- **Status:** Approved
 - **Related ADRs:** ADR-001, ADR-002, ADR-003
 
 > Merging this page means that the Owner approves this design.
@@ -37,7 +37,7 @@ flowchart LR
 ### 1. The Texts
 | | Persian | English |
 | :--- | :--- | :--- |
-| **How much** | All of it: about 980,000 articles, 152 million words | A random part, about 210 million words |
+| **How much** | All of it: about 980,000 articles, 152 million words | A random part, about 230 million words |
 | **Source** | [wikimedia/wikipedia](https://huggingface.co/datasets/wikimedia/wikipedia), version 20231101 | The same |
 | **License** | CC BY-SA, with credit | The same |
 
@@ -110,7 +110,7 @@ There is no new pass or fail limit. If the numbers are far from the trial, we lo
 ## Step-by-Step Build Plan
 Each step is one pull request, with its tests.
 
-1. **Get the articles,** and leave out the translated ones.
+1. **Get the articles,** and leave out the translated ones. *Built on 2026-12-26.*
 2. **Count the words,** phrases too.
 3. **The rule and the labels,** then the practice words. **We stop here and look at it together.**
 

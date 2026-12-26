@@ -142,6 +142,7 @@ test("the graph gets no answers, so the list stays small", async () => {
     "step",
     "stopped",
     "tooLittle",
+    "repeats",
     "attributes",
     "code",
     "wordLists",

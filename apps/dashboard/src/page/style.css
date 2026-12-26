@@ -61,7 +61,7 @@ code {
 .ticks {
   position: relative;
   flex: 0 0 52px;
-  margin-top: 40px;
+  margin-top: 56px;
   font-size: 14px;
   color: var(--quiet);
 }
@@ -84,7 +84,7 @@ code {
   position: relative;
   display: flex;
   margin: 0;
-  padding: 40px 0 0;
+  padding: 56px 0 0;
   box-sizing: border-box;
   list-style: none;
 }
@@ -92,11 +92,11 @@ code {
   position: absolute;
   left: 0;
   right: 0;
-  margin-top: 40px;
+  margin-top: 56px;
   border-top: 1px solid var(--line);
 }
 .run {
-  flex: 1 0 53px; /* Wide enough for "counted" in a row. */
+  flex: 1 0 112px; /* Wide enough to read the reason under the dot. */
 }
 .run button {
   display: block;
@@ -122,10 +122,24 @@ code {
 .under {
   display: grid;
   justify-items: center;
-  grid-template-rows: repeat(3, 20px);
+  grid-template-rows: repeat(2, 20px);
   padding-top: 8px;
   font-size: 13px;
   color: var(--quiet);
+}
+/* The first lines of the reason. The whole text is in the pop-up. */
+.why {
+  display: -webkit-box;
+  overflow: hidden;
+  /* The text may never make its column wider. */
+  width: 0;
+  min-width: calc(100% - 16px);
+  margin: 2px 8px 6px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
 }
 .under strong {
   color: var(--ink);
@@ -166,7 +180,7 @@ code {
   background: var(--ink);
 }
 /* The dot is on the line, so the line must be wider to be seen. */
-.expected.wide {
+.expected.covered {
   width: 48px;
   margin-left: -24px;
 }
@@ -194,8 +208,16 @@ code {
   font-size: 14px;
   font-weight: 700;
 }
+.count {
+  display: block;
+  color: var(--quiet);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.2;
+  white-space: nowrap;
+}
 .share.above {
-  margin-top: -36px;
+  margin-top: -52px;
 }
 .share.below {
   margin-top: 13px;
@@ -289,6 +311,35 @@ dialog p {
 }
 .six dd {
   margin: 0;
+}
+/* The runs behind one dot. */
+.same {
+  margin-top: 16px;
+}
+.same ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sibling {
+  width: 100%;
+  min-height: 40px;
+  margin-top: 4px;
+  padding: 6px 12px;
+  border: 1px solid #d5dce8;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sibling[aria-pressed="true"] {
+  border-color: var(--good);
+  background: #edf2fb;
+}
+.same strong {
+  margin-right: 8px;
 }
 .outcome {
   margin-bottom: 22px;

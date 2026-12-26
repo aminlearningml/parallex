@@ -46,7 +46,7 @@ function isAbout(one: Answer): (other: Answer) => boolean {
 }
 
 /** `first` is left out, because some old runs didn't save it. */
-function sameAnswers(one: Details, other: Details): boolean {
+export function sameAnswers(one: Details, other: Details): boolean {
   return (
     one.answers.length === other.answers.length &&
     one.answers.every((answer) => {

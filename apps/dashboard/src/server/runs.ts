@@ -16,6 +16,7 @@ import type {
   Test,
 } from "../shared/run.ts";
 import type { ReadersFile } from "./readers.ts";
+import { sameAnswers } from "./wrong.ts";
 
 type RunFile = {
   kind: Kind;
@@ -68,7 +69,15 @@ export async function readFormats(contracts: string): Promise<Formats> {
 /** Every run, from old to new. One bad file never hides the other runs. */
 export async function readRuns(data: string, formats: Formats): Promise<Runs> {
   const { runs, problems } = await readEvery(data, formats);
-  return { runs: runs.map(forGraph), problems };
+  return {
+    runs: runs.map((run, n) => forGraph({ ...run, repeats: repeats(runs[n - 1], run) })),
+    problems,
+  };
+}
+
+function repeats(before: Details | undefined, run: Details): boolean {
+  const isResult = ({ kind, score }: Details) => kind === "practice" && score !== null;
+  return before !== undefined && isResult(before) && isResult(run) && sameAnswers(before, run);
 }
 
 /** The same runs, with all their answers. */
@@ -120,6 +129,7 @@ async function readRun(folder: string, id: string, formats: Formats): Promise<De
     step: run.step ?? null,
     stopped: run.stopped !== undefined,
     tooLittle: found?.answers.filter((answer) => answer.mark === "not enough text").length ?? 0,
+    repeats: false, // One run alone can't know it. readRuns does.
     attributes: run.attributes,
     code: run.code,
     wordLists: run["word lists"],

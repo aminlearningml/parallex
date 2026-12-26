@@ -53,6 +53,14 @@ export function sentenceOf(run: Run): string {
   return start + happened + result + why;
 }
 
+/** The same for a dot that stands for several runs. */
+export function groupInWords(group: Run[], times: string): string {
+  const [first] = group;
+  if (!first) return "";
+  const more = group.length > 1 ? ` Done ${times}, with exactly the same answers.` : "";
+  return sentenceOf(first) + more;
+}
+
 export function timeOf(date: string): string {
   return new Date(date).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 }

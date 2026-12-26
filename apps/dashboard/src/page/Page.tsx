@@ -5,6 +5,7 @@ import { Different } from "./Different.tsx";
 import type { Attribute } from "./different.ts";
 import { EngineNow, NewRun, type Sending } from "./Engine.tsx";
 import { Graph } from "./Graph.tsx";
+import { groupsOf } from "./groups.ts";
 import { Models } from "./Models.tsx";
 import { Popup } from "./Popup.tsx";
 import { Wrong } from "./Wrong.tsx";
@@ -34,8 +35,8 @@ export function Page({ found, engine, lost }: Shown) {
         <>
           <h1>What did we expect, and what happened?</h1>
           <p className="quiet">
-            Every practice run and exam of the Parallex Engine, from old to new. Press one to see
-            more.
+            Every practice run and exam of the Parallex Engine, from old to new. Runs in a row with
+            exactly the same answers share one dot. Press a dot to see more.
           </p>
           {lost && (
             <p className="problem" role="alert">
@@ -87,7 +88,13 @@ export function Page({ found, engine, lost }: Shown) {
             />
           )}
           {open && engine && (
-            <Popup key={open} id={open} engine={engine} close={() => setOpen(null)} />
+            <Popup
+              id={open}
+              group={groupsOf(found?.runs ?? []).find((each) => each.some(({ id }) => id === open))}
+              engine={engine}
+              open={setOpen}
+              close={() => setOpen(null)}
+            />
           )}
         </>
       )}

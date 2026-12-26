@@ -67,7 +67,7 @@ function roughly(count: number): string {
     : rounded.toLocaleString("en-GB");
 }
 
-function isSame(attribute: Attribute, one: Run, other: Run): boolean {
+export function isSame(attribute: Attribute, one: Run, other: Run): boolean {
   return attribute.same
     ? attribute.same(one, other)
     : attribute.labelOf(one) === attribute.labelOf(other);

@@ -34,7 +34,7 @@ When the Engine runs, the Owner can't easily see what happened. The dashboard mu
 ## Proposed Design
 
 ### The Screen
-**1. The graph.** One dot for each run, from old to new. A circle is a practice run and a diamond is an exam. A black line shows what we expected, and red means "below what we expected".
+**1. The graph.** One dot for each run, from old to new. A circle is a practice run and a diamond is an exam. A black line shows what we expected, and red means "below what we expected". Practice runs in a row with exactly the same answers share one dot, so every dot shows something new. The reason stands under it, and the pop-up lists every run behind it.
 
 **2. What was different.** One row for each attribute, under the graph. Press a row to see where it changed, and the results before and after.
 

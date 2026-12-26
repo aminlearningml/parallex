@@ -631,6 +631,8 @@ def make_puzzles(options: argparse.Namespace, settings: dict, solved: bool) -> l
     """The gaps we made ourselves: the ones that the Owner has read, or all the others."""
     with open(options.word_lists / "solved-puzzles.csv", encoding="utf-8", newline="") as file:
         seen = {(row["idea"], row["gone"]) for row in csv.DictReader(file)}
+    with open(options.word_lists / "close-meanings.csv", encoding="utf-8", newline="") as file:
+        close = {row["idea"] for row in csv.DictReader(file)}
     used = {name: idea for name, (use, idea) in read_ideas(options).items() if use == "used"}
     ideas = Ideas(options.data / "links", settings["seed"])
     known = [
@@ -647,7 +649,8 @@ def make_puzzles(options: argparse.Namespace, settings: dict, solved: bool) -> l
         ):  # Of each word that is gone, the biggest gap that has enough.
             words, bridge = one.words(one.has)
             left = one.fa if one.has == "en" else one.en
-            puzzle = Puzzle(one.has, one.gone, words, bridge, left, sentences)
+            is_close = one.idea in close
+            puzzle = Puzzle(one.has, one.gone, words, bridge, left, sentences, is_close)
             puzzles.setdefault((one.idea, one.gone), puzzle)
     return list(puzzles.values())
 

@@ -131,9 +131,15 @@ Practice comes first, on the 10 puzzles that the Owner already solved, and on la
 | **1. Hidden word** | Which word did we take away? | We took it away ourselves | 13 of 16 |
 | **2. No reason** | 10 pages of sentences that don't belong together. Does the reader say "no clear reason"? | We mixed them ourselves | 9 of 10 |
 | **3. Right or wrong reason** | 50 sentences with the reason of their own gap, and 50 with the reason of another gap. Can the panel tell? | We know which word we took away, and we swapped them ourselves | It says yes to 40 of the 50 right ones, and no to 48 of the 50 wrong ones |
+| **3b. The other meaning.** *Added on 2026-12-26* | 50 sentences with the other meaning of the same word, such as *cabinet* as ministers in a sentence about a kitchen. Does the reader refuse it? | The two words of each idea are on our list. The Engine swaps them | It says no to 45 of the 50 |
 | **4. Persian grammar** | 200 Persian sentences. Do these two words form one verb here, as in صبر کردن, or do they only stand near each other? | Linguists labeled them ([PerDT and Seraji](../data/corpora-and-licensing.md)) | Right in 95% of its "yes" answers, and finds 80% of the real ones. **The grammar program did this in the [trial](../research/ai-reader-trial.md),** on 2,055 sentences it had not learned from. On web texts, two grammar programs that must agree had 97 of 100 right. Only their "yes" counts |
 
-All four parts must pass. The limits of part 4 are the ones we already use for phrases (eval F). Part 1 asks for the same share as the Owner's reading test, 8 of 10.
+All parts must pass. The limits of part 4 are the ones we already use for phrases (eval F). Part 1 asks for the same share as the Owner's reading test, 8 of 10.
+
+**Why part 3b** (the Owner, 2026-12-26): the wrong reasons of part 3 are about a different word, so they are easy to refuse. An almost right reason is the mistake that matters most.
+- **Why 45 and not 48:** on 43 sentences of practice words, Claude found 1 or 2 where the other meaning was the true one. So even a perfect reader would lose a few.
+- **Six ideas are left out,** because their two meanings are too close, such as *training* and *education*. We chose them from the words alone, without reading sentences of the exam ([list](../../apps/engine/word-lists/close-meanings.csv)).
+- **What it doesn't test:** a reason with the right meaning, but an almost right topic. Only the [practice](../research/ai-reader-trial.md#4-meaning-and-context) tested that.
 
 **Why part 1 has 16:** on today's texts, 24 different words can be taken away with enough sentences left. The Owner's test used 10 of the same list, and 16 of the 24 were not in it. *When we built it on 2026-12-26, exactly 16 had the 20 sentences that the exam needs, so there is no spare.*
 
@@ -228,13 +234,13 @@ Each answer is saved with the exact model name, the version of the instructions,
 | Test | Passes when | Runs |
 | :--- | :--- | :--- |
 | **Small tests,** with a pretend AI, so they are fast | Tricks are mixed in, the panel never sees what it shouldn't, saved answers can't change, and a strange answer counts as "can't tell" | Every pull request |
-| **The exam** | All four parts pass | Once. The Owner decides when |
+| **The exam** | All parts pass | Once. The Owner decides when |
 | **Two people (eval E)** | Both say yes to at least 12 of 15 | Before we publish anything |
 | **How often do people and AI agree?** | No limit yet. We report it | With eval E |
 
 If the model or the instructions change, the old pass no longer counts.
 
-**Non-claims:** passing the exam doesn't mean that the AI understands a language as a person does. It means that the panel did these four jobs well enough.
+**Non-claims:** passing the exam doesn't mean that the AI understands a language as a person does. It means that the panel did these jobs well enough.
 
 ## Step-by-Step Build Plan
 Each step is one pull request or decision, and we can stop after any of them.

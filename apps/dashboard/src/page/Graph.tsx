@@ -13,7 +13,7 @@ import {
 } from "./graph.ts";
 
 /** One dot for each run, from old to new, and a black line for what we expected. */
-export function Graph({ runs }: { runs: Run[] }) {
+export function Graph({ runs, open }: { runs: Run[]; open: (id: string) => void }) {
   const low = lowest(runs);
   const box = useRef<HTMLDivElement>(null);
   // With many runs the graph is wider than the page. The newest one matters most, so we start there.
@@ -45,16 +45,23 @@ export function Graph({ runs }: { runs: Run[] }) {
             const day = dayOf(run.date);
             const before = runs[n - 1];
             return (
-              <li key={run.id} className="run" title={sentenceOf(run)}>
-                <span className="only-read-aloud">{sentenceOf(run)}</span>
-                <div className="column" aria-hidden="true" style={{ height: HEIGHT }}>
-                  <Dot run={run} low={low} />
-                </div>
-                <div className="under" aria-hidden="true">
-                  <span>{timeOf(run.date)}</span>
-                  <strong>{run.kind === "practice" ? "" : "Exam"}</strong>
-                  <span>{before && dayOf(before.date) === day ? "" : day}</span>
-                </div>
+              <li key={run.id} className="run">
+                <button
+                  type="button"
+                  title={sentenceOf(run)}
+                  aria-label={sentenceOf(run)}
+                  aria-haspopup="dialog"
+                  onClick={() => open(run.id)}
+                >
+                  <span className="column" style={{ height: HEIGHT }}>
+                    <Dot run={run} low={low} />
+                  </span>
+                  <span className="under">
+                    <span>{timeOf(run.date)}</span>
+                    <strong>{run.kind === "practice" ? "" : "Exam"}</strong>
+                    <span>{before && dayOf(before.date) === day ? "" : day}</span>
+                  </span>
+                </button>
               </li>
             );
           })}
@@ -74,7 +81,7 @@ function Dot({ run, low }: { run: Run; low: number }) {
   const shape = run.kind === "practice" ? "circle" : "diamond";
   const covered = Math.abs(top - expected) < 12 ? " wide" : "";
   return (
-    <div className={color}>
+    <span className={color}>
       <span
         className="stem"
         style={{ top: Math.min(top, expected), height: Math.abs(top - expected) }}
@@ -87,6 +94,6 @@ function Dot({ run, low }: { run: Run; low: number }) {
       >
         {percent(share)}
       </span>
-    </div>
+    </span>
   );
 }

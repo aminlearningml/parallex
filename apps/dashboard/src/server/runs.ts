@@ -3,17 +3,23 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Ajv2020, type ValidateFunction } from "ajv/dist/2020.js";
-import type { Kind, Problem, Run, Runs, Score } from "../shared/run.ts";
+import type { Answer, Details, Kind, Problem, Run, Runs, Score, Test } from "../shared/run.ts";
 
 type RunFile = {
   kind: Kind;
   date: string;
   exam?: number;
-  reason: { text: string | null };
+  reason: { text: string | null; added_later: boolean };
+  attributes: { words_in_the_texts: Details["words"] };
+  code: string;
+  "word lists": string;
   result: object | null;
+  seconds?: number;
 };
 
-export type Formats = { run: ValidateFunction<RunFile>; answers: ValidateFunction<Score> };
+type AnswersFile = Score & { tests: Test[]; answers: Answer[] };
+
+export type Formats = { run: ValidateFunction<RunFile>; answers: ValidateFunction<AnswersFile> };
 
 /** The formats of the files, from contracts/. */
 export async function readFormats(contracts: string): Promise<Formats> {
@@ -22,7 +28,7 @@ export async function readFormats(contracts: string): Promise<Formats> {
   const read = async (name: string) => readJson(join(contracts, `${name}.schema.json`));
   return {
     run: ajv.compile<RunFile>((await read("run")) as object),
-    answers: ajv.compile<Score>((await read("answers")) as object),
+    answers: ajv.compile<AnswersFile>((await read("answers")) as object),
   };
 }
 
@@ -32,7 +38,7 @@ export async function readRuns(data: string, formats: Formats): Promise<Runs> {
   const problems: Problem[] = [];
   for (const id of await folders(join(data, "runs"))) {
     try {
-      runs.push(await readRun(join(data, "runs", id), id, formats));
+      runs.push(forGraph(await readRun(join(data, "runs", id), id, formats)));
     } catch (error) {
       if (!(error instanceof FileProblem)) throw error;
       problems.push({ file: `runs/${id}/${error.file}`, problem: error.message });
@@ -42,22 +48,50 @@ export async function readRuns(data: string, formats: Formats): Promise<Runs> {
   return { runs, problems };
 }
 
-async function readRun(folder: string, id: string, formats: Formats): Promise<Run> {
+/** One run with all its answers. null: there is no such run. */
+export async function readDetails(
+  data: string,
+  id: string,
+  formats: Formats,
+): Promise<Details | Problem | null> {
+  // The id comes from outside. So we only accept the name of a folder that is really there.
+  if (!(await folders(join(data, "runs"))).includes(id)) return null;
+  try {
+    return await readRun(join(data, "runs", id), id, formats);
+  } catch (error) {
+    if (!(error instanceof FileProblem)) throw error;
+    return { file: `runs/${id}/${error.file}`, problem: error.message };
+  }
+}
+
+async function readRun(folder: string, id: string, formats: Formats): Promise<Details> {
   const run = await readChecked(folder, "run.json", formats.run);
-  const finished = run.result !== null;
+  const found =
+    run.result === null ? null : await readChecked(folder, "answers.json", formats.answers);
   return {
     id,
     kind: run.kind,
     exam: run.exam ?? null,
     date: run.date,
     reason: run.reason.text,
-    score: finished ? pick(await readChecked(folder, "answers.json", formats.answers)) : null,
+    score: found && pick(found),
+    addedLater: run.reason.added_later,
+    seconds: run.seconds ?? null,
+    words: run.attributes.words_in_the_texts,
+    code: run.code,
+    wordLists: run["word lists"],
+    tests: found?.tests ?? [],
+    answers: found?.answers ?? [],
   };
 }
 
-/** Only what the graph needs. The answers themselves stay here. */
 function pick({ result, right, counted, expected }: Score): Score {
   return { result, right, counted, expected };
+}
+
+/** Only what the graph needs. The page asks for it every few seconds, so we keep it small. */
+function forGraph({ id, kind, exam, date, reason, score }: Details): Run {
+  return { id, kind, exam, date, reason, score };
 }
 
 class FileProblem extends Error {

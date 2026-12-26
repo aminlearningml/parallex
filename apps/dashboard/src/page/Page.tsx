@@ -1,12 +1,17 @@
+import { useState } from "react";
 import type { Runs } from "../shared/run.ts";
 import { Graph } from "./Graph.tsx";
+import { Popup } from "./Popup.tsx";
 
 /** `found` is null until the first answer of the server. */
 export function Page({ found, lost }: { found: Runs | null; lost: boolean }) {
+  const [open, setOpen] = useState<string | null>(null);
   return (
     <main>
       <h1>What did we expect, and what happened?</h1>
-      <p className="quiet">Every practice run and exam of the Parallex Engine, from old to new.</p>
+      <p className="quiet">
+        Every practice run and exam of the Parallex Engine, from old to new. Press one to see more.
+      </p>
       {lost && (
         <p className="problem" role="alert">
           The dashboard's server doesn't answer. Start it again, and this page continues by itself.
@@ -18,7 +23,7 @@ export function Page({ found, lost }: { found: Runs | null; lost: boolean }) {
             {found.runs.length ? (
               <>
                 <Legend />
-                <Graph runs={found.runs} />
+                <Graph runs={found.runs} open={setOpen} />
               </>
             ) : (
               <p>
@@ -40,6 +45,7 @@ export function Page({ found, lost }: { found: Runs | null; lost: boolean }) {
           )}
         </>
       )}
+      {open && <Popup key={open} id={open} close={() => setOpen(null)} />}
     </main>
   );
 }

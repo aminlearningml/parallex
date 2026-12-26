@@ -3,7 +3,7 @@
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Run } from "../src/shared/run.ts";
+import type { Answer, Details, Run } from "../src/shared/run.ts";
 
 export const CONTRACTS = process.env.PARALLEX_CONTRACTS ?? "../../contracts";
 
@@ -34,6 +34,36 @@ export function makeRun(more: Partial<Run> = {}): Run {
     date: "2026-01-02T03:04:05+00:00",
     reason: "to try it",
     score: { result: "passed", right: 9, counted: 10, expected: { share: 0.8, right: null } },
+    ...more,
+  };
+}
+
+export function makeAnswer(more: Partial<Answer> = {}): Answer {
+  return {
+    part: "practice",
+    asked: "ask",
+    kept: null,
+    correct: "good",
+    place: 2,
+    choices: 20,
+    needed_place: 5,
+    first: ["other", "good", "third"],
+    mark: "right",
+    counts: true,
+    ...more,
+  };
+}
+
+export function makeDetails(more: Partial<Details> = {}): Details {
+  return {
+    ...makeRun(),
+    addedLater: false,
+    seconds: 1.5,
+    words: { en: 1000, fa: null },
+    code: "a",
+    wordLists: "b",
+    tests: [],
+    answers: [makeAnswer()],
     ...more,
   };
 }

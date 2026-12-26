@@ -45,7 +45,7 @@ test("the Engine decides the color, not the page", () => {
   // Enough right answers, but another test of this run failed.
   const page = show([makeRun({ score: score(94, { result: "failed" }) })]);
 
-  expect(page).toContain('<div class="failed"><span class="stem"');
+  expect(page).toContain('<span class="failed"><span class="stem"');
 });
 
 test("a run without a result is shown as such", () => {

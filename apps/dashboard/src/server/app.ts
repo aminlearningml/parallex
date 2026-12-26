@@ -3,7 +3,7 @@
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
-import { type Formats, readRuns } from "./runs.ts";
+import { type Formats, readDetails, readRuns } from "./runs.ts";
 
 const OUR_NAMES = new Set(["localhost", "127.0.0.1"]);
 
@@ -23,6 +23,12 @@ export function makeApp(data: string, formats: Formats, page = "dist"): Hono {
   app.get("/api/runs", async (context) => {
     context.header("Cache-Control", "no-store");
     return context.json(await readRuns(data, formats));
+  });
+  app.get("/api/runs/:id", async (context) => {
+    context.header("Cache-Control", "no-store");
+    const found = await readDetails(data, context.req.param("id"), formats);
+    if (!found) return context.json({ problem: "There is no such run." }, 404);
+    return context.json(found, "problem" in found ? 422 : 200);
   });
   app.use("*", serveStatic({ root: page }));
   return app;

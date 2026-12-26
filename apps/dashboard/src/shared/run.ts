@@ -28,3 +28,37 @@ export type Score = {
 export type Problem = { file: string; problem: string };
 
 export type Runs = { runs: Run[]; problems: Problem[] };
+
+export type Mark = "right" | "wrong" | "not enough text";
+
+/** One tested word. The names are the same as in contracts/answers.schema.json. */
+export type Answer = {
+  part: "practice" | "everyday" | "easy" | "not used" | "several words";
+  asked: string;
+  /** Only for ideas with several words: the translation that was not hidden. */
+  kept: string | null;
+  correct: string;
+  place: number;
+  choices: number | null;
+  needed_place: number;
+  /** The words that came first. null: an old run that didn't save them. */
+  first: string[] | null;
+  mark: Mark;
+  counts: boolean;
+};
+
+export type Test = { name: string; result: Result | "can't tell" };
+
+/** Everything the pop-up shows about one run. */
+export type Details = Run & {
+  /** The reason was written after the run, from our notes. */
+  addedLater: boolean;
+  seconds: number | null;
+  /** How many words the texts had. */
+  words: { en: number | null; fa: number | null };
+  code: string;
+  wordLists: string;
+  /** Empty when there is no result. */
+  tests: Test[];
+  answers: Answer[];
+};

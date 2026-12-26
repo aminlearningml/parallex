@@ -1,0 +1,117 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, test } from "vitest";
+import { About } from "../src/page/Popup.tsx";
+import {
+  howWasItTested,
+  inWords,
+  whatFor,
+  whatHappened,
+  whatWasTested,
+  whatWeExpected,
+} from "../src/page/questions.ts";
+import { AT_ONCE, chipsOf, samplesAt, shuffle } from "../src/page/samples.ts";
+import { makeAnswer, makeDetails } from "./example.ts";
+
+const exam = makeDetails({
+  kind: "exam",
+  exam: 1,
+  score: { result: "failed", right: 11, counted: 20, expected: { share: 0.7, right: 14 } },
+  answers: [
+    makeAnswer({ part: "several words", choices: 247, needed_place: 12 }),
+    makeAnswer({ part: "several words", choices: 191, needed_place: 9 }),
+  ],
+});
+
+test("the six answers use the numbers of the run", () => {
+  expect(whatFor(exam)).toBe("to try it");
+  expect(whatWasTested(exam)).toMatch(/^20 words of ideas/);
+  expect(howWasItTested(exam)).toContain("top 12 of 247, or top 9 of 191");
+  expect(whatWeExpected(exam)).toBe("14 of 20 right");
+  expect(whatHappened(exam)).toBe("11 of 20 right (55%)");
+});
+
+test("a reason that is missing or added later is shown as such", () => {
+  expect(whatFor(makeDetails({ reason: null }))).toBe("Nobody wrote it down.");
+  expect(whatFor(makeDetails({ addedLater: true }))).toContain("Added later");
+});
+
+test("it says what the numbers don't show", () => {
+  const run = makeDetails({
+    tests: [
+      { name: "one", result: "passed" },
+      { name: "two", result: "can't tell" },
+    ],
+    answers: [makeAnswer(), makeAnswer({ mark: "not enough text", counts: false })],
+  });
+
+  expect(inWords(run)).toBe(
+    "The run passed. 1 more had too little text, so they don't count. 1 of its 2 tests passed.",
+  );
+  // And it names the one that did not pass.
+  expect(renderToStaticMarkup(<About run={run} />)).toContain("two: <strong>can&#x27;t tell");
+});
+
+test("every order of the samples is about as likely", () => {
+  const seen: Record<string, number> = {};
+  let seed = 1;
+  // Random, but the same in every test.
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  for (let n = 0; n < 6000; n++) {
+    const order = shuffle(["a", "b", "c"], random).join("");
+    seen[order] = (seen[order] ?? 0) + 1;
+  }
+
+  expect(Object.keys(seen)).toHaveLength(6);
+  for (const times of Object.values(seen)) expect(Math.abs(times - 1000)).toBeLessThan(150);
+});
+
+test("'Show others' shows every answer once before it repeats", () => {
+  const mixed = Array.from({ length: 12 }, (_, n) => makeAnswer({ asked: `${n}` }));
+  const shown = [0, 1, 2].flatMap((turn) => samplesAt(mixed, turn, false));
+
+  expect(shown).toEqual(mixed);
+  expect(samplesAt(mixed, 3, false)).toEqual(mixed.slice(0, AT_ONCE));
+});
+
+test("'only wrong ones' shows only wrong ones, and nothing when there are none", () => {
+  const wrong = makeAnswer({ asked: "wrong", mark: "wrong" });
+  const unclear = makeAnswer({ mark: "not enough text", counts: false });
+
+  expect(samplesAt([makeAnswer(), wrong, unclear], 0, true)).toEqual([wrong]);
+  expect(samplesAt([makeAnswer()], 3, true)).toEqual([]);
+});
+
+test("the correct word stands at its own place, also when it is far down", () => {
+  const words = (more: object) =>
+    chipsOf(makeAnswer(more)).map(({ place, word, correct }) => [place, word, correct]);
+
+  expect(words({})).toEqual([
+    [1, "other", false],
+    [2, "good", true],
+    [3, "third", false],
+  ]);
+  expect(words({ place: 40, first: ["other"] })).toEqual([
+    [1, "other", false],
+    [40, "good", true],
+  ]);
+  expect(words({ first: null })).toEqual([[2, "good", true]]);
+});
+
+test("a run that broke still says what it was for", () => {
+  const page = renderToStaticMarkup(
+    <About run={makeDetails({ score: null, answers: [], tests: [] })} />,
+  );
+
+  expect(page).toContain("to try it");
+  expect(page).toContain("There is no result");
+});
+
+test("words from the web are shown as text, never as part of the page", () => {
+  const bad = makeAnswer({ asked: "<img src=x>", first: ["<script>"], correct: "<b>" });
+  const page = renderToStaticMarkup(<About run={makeDetails({ answers: [bad] })} />);
+
+  expect(page).not.toMatch(/<img|<script|<b>/);
+});

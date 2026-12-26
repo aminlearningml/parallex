@@ -80,3 +80,6 @@ export type Details = Run & {
   /** The answers that the Owner marked as odd, by their place in `answers`. */
   odd: number[];
 };
+
+/** The words with another mark than in an older run. A word that only one of the two tested is not in it. */
+export type ChangedWords = { nowRight: string[]; nowWrong: string[]; nowTooLittle: string[] };

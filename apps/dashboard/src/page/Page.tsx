@@ -90,7 +90,7 @@ export function Page({ found, engine, lost }: Shown) {
           {open && engine && (
             <Popup
               id={open}
-              group={groupsOf(found?.runs ?? []).find((each) => each.some(({ id }) => id === open))}
+              groups={groupsOf(found?.runs ?? [])}
               engine={engine}
               open={setOpen}
               close={() => setOpen(null)}

@@ -61,12 +61,15 @@ We read 20 random uses, one per website. Our rule: 15 of 20 must mean the idea.
 | دوست داشتن, all uses | **10 of 20** | 9 were "want to", as in *دوست دارید بدانید* (would you like to know). 1 was a typing mistake |
 | دوست داشتن with someone or something, as in *تو را دوست دارم* | 19 of 20 | Unclear |
 | love | 18 of 20 | "I'd love the time away", a song title |
+| "afraid of" | 15 of 20 | Advice and "not afraid of being criticized" |
 | صبر without صبر کردن | 17 of 20 | "Wait" and "waiting game" |
 | خوش شانس، بدشانس, with their other forms | 19 of 20 | A lucky draw |
 
 For *love* we counted liking a thing too, because the Owner described دوست داشتن as "a mother, or pizza".
 
 About 36% of all uses of دوست داشتن have someone or something that our simple test can see.
+
+*Afraid* alone had about 11 of 20 ([words for fear](fear-words.md)). "Afraid of" is 119 of the 445 uses of *afraid* here.
 
 For luck we already read شانس alone: 6 of 20 mean luck. Most of the others mean "chance", as in شانس موفقیت.
 

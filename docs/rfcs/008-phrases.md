@@ -74,13 +74,20 @@ The word lists are proposals. Each word must still pass 15 of 20 in our `native`
 
 **One rule for love, to agree on:** love means to love or like **someone or something**. "I'd love to come" and *دوست دارم بیایم* mean "I want to", so they don't count as love, in both languages. Otherwise Persian love would mostly be about plans and wishes.
 
+### The Same Kinds of Words in Both Languages
+For fear we count the Persian verb (می‌ترسم), but not "I'm afraid", the usual English way to say it. That is not a fair comparison: a gap could come from our lists.
+
+**The rule:** before we count an idea, we write down for both languages the noun, the verb, the word that describes a person, and the phrase. Each one is either in the list, or left out with a reason. If a form is out in one language only, we show that next to the result.
+
+Phrases help here too. *Afraid* alone failed, because of advice such as "don't be afraid to try". But **"afraid of"** passed with 15 of 20, exactly on the line. So it gets a card, and fear is counted again with it.
+
 ### A Mistake We Found in Our Bridge Words
 *Friend / دوست* is one of the 174 word pairs that connect the two languages. But **62% of the uses of دوست are the verb "to love, to like"**. So this bridge is weak, and it was used in every run so far, also for fear.
 
 Phrases repair this: when دوست داشتن is hidden, only real friends are left. The same goes for گوش (ear), where 35% are verbs such as "to listen". Then:
 1. We read 20 uses of both words again. If fewer than 15 fit, the pair goes out.
 2. We do a new practice run, with the same limits.
-3. We count fear and worry again. Old results stay in our records, marked as made with the old bridge.
+3. We count fear (now with "afraid of") and worry again. Old results stay in our records, marked as made with the old bridge.
 
 We don't open the old exams again. If the practice run gets clearly worse, we stop and look at it together.
 
@@ -124,6 +131,12 @@ English uses the same cards when it needs them. Another language needs its own c
 ### Who Reads
 **Not the Owner.** For now Claude reads, as it did for fear, and every sentence with its verdict is saved in `data/`. When the AI panel has passed its exam, it reads the same sentences again. Nothing is published before two people have checked it (eval E).
 
+**Claude alone is a weak spot:** it suggests the words, reads the sentences and judges them. Until the panel can help, we make it harder to fool ourselves:
+1. The cards and the limits are in Git **before** the reading starts.
+2. **The reader is blind.** Finds and places that we did not take come mixed, without saying which is which. They are read in a fresh session that did not write the cards.
+3. **10 sentences with a known answer** from the linguists are mixed in. If the reader gets more than one wrong, we don't use that reading.
+4. Every result says "read by one AI".
+
 This changes one agreed line. [Eval F](../research/validation-and-claims.md) says that the Owner labels more sentences if there are fewer than 50. We would replace it with the rules above.
 
 ### Other Checks
@@ -141,13 +154,15 @@ This changes one agreed line. [Eval F](../research/validation-and-claims.md) say
 | **"With someone or something" is a simple test.** It looks for را, a short word for a person, or یکدیگر. It misses *کسانی که دوست دارید* (the people you love) | Fewer uses, and that is fine. We report how many we skip |
 | **The labels have mistakes** | We read web pages too |
 
+**"No big gap" doesn't mean "the same".** Our rule for gaps also misses real differences: with made-up words it found less than half of the links that we had planted ([RFC-003](003-several-words-per-idea.md)). So for these ideas we write "we found no big gap", never "the languages agree".
+
 **What a pass doesn't show:** that Persian and English see an idea differently. It only means that we count the right words.
 
 ## Step-by-Step Build Plan
 Each step is one pull request, with its tests.
 
 1. **The cards and the finder,** with test 1. Nothing is counted yet.
-2. **Tests 2 and 3** for the phrases of luck, patience and love, on native texts. **We stop here and look at the results together.**
+2. **Tests 2 and 3** for the phrases of luck, patience, love and "afraid of", on native texts. **We stop here and look at the results together.**
 3. **Counting,** and the repaired bridge words, with a new practice run. Then fear and worry again.
 4. **Luck,** the first idea with phrases. Then patience, then love.
 5. **More text for sadness.** Its size and time come first, and the Owner decides.

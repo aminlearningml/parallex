@@ -1,11 +1,11 @@
 # RFC-006: AI Readers That Must Pass an Exam
 
 - **Status:** Draft
-- **Related ADRs:** ADR-001, ADR-002, ADR-003, ADR-006
+- **Related ADRs:** ADR-001, ADR-002, ADR-003, ADR-006, ADR-007
 
-> This is a draft to read and change. Merging it means that the Owner agrees with the design. No code follows yet: first we need an ADR that chooses the free AI models (step 1 below).
+> This is a draft to read and change. Merging it means that the Owner agrees with the design. The free tools are chosen (step 1 below). No code is written yet.
 >
-> **Changed on 2026-12-26,** after the [trial](../research/ai-reader-trial.md): a grammar program does the grammar, not a chat model ([ADR-006](../adr/006-grammar-tool.md)). The models for meaning and context are still open.
+> **Changed on 2026-12-26,** after the [trial](../research/ai-reader-trial.md): a grammar program does the grammar, not a chat model ([ADR-006](../adr/006-grammar-tool.md)). **One specialist, Gemma, does meaning and context together** ([ADR-007](../adr/007-reading-model.md)), because a second vote did not help in practice. Below, "the panel" means these two.
 
 ## Problem & Goal
 Today one person, the Owner, reads the sentences behind every gap, writes the reason, names forgotten words and chooses the kind of reason ([RFC-005](005-proof-sentences.md)). That has three problems:
@@ -79,7 +79,9 @@ Each specialist gets the same sentence, with the ones before and after it, and i
 | **Meaning** | Which meaning does the word have here? Is it a name or a fixed expression? |
 | **Context** | What is the text about? Is it an advert, spam, or does it sound translated? |
 
-Grammar gives a fact and doesn't vote. It speaks only when it is sure that two words belong together. The other two see that fact, and then each one votes: does this sentence show the reason? Yes, no, or can't tell.
+Grammar gives a fact and doesn't vote. It speaks only when it is sure that two words belong together. The meaning and context specialist sees that fact, and then answers: does this sentence show the reason? Yes, no, or can't tell.
+
+**One specialist does both jobs** ([ADR-007](../adr/007-reading-model.md)). We first planned two votes, and we keep that plan here, in case the exam or a new language shows that one is not enough:
 
 1. **They vote alone first.** We save these votes. They never change.
 2. **They discuss only when they disagree,** for one round. Each one sees the vote and argument of the other, and votes again. We save that too.
@@ -89,7 +91,7 @@ Grammar gives a fact and doesn't vote. It speaks only when it is sure that two w
 
 **Why different models?** A name such as "grammar expert" doesn't give a model new knowledge. A panel of models from different companies [did better than one big judge](https://arxiv.org/html/2404.18796v2) in one study. But models also make the same mistakes: [another study](https://arxiv.org/pdf/2605.29800) counted nine judges as worth about two. So two votes are not two independent people.
 
-We read only summaries of these studies, and none of them is about Persian. **So our own practice decides:** we compare one specialist alone, two votes, and two votes with discussion. We keep the simplest one, unless a bigger one makes clearly fewer mistakes. A third voter may join if practice shows that it helps.
+We read only summaries of these studies, and none of them is about Persian. **So our own practice decides:** we compare one specialist alone, two votes, and two votes with discussion. We keep the simplest one, unless a bigger one makes clearly fewer mistakes. *Result on 2026-12-26: one specialist made 3 mistakes in 100 questions, and two votes made 3 or more. We did not try discussion.*
 
 ### History, Society and Scholars' Work
 This is the right place for scholars, but also the place where an AI most easily invents a nice story about a people. So the background specialist has strict rules:
@@ -212,8 +214,8 @@ Each answer is saved with the exact model name, the version of the instructions,
 | :--- | :--- |
 | **The AI sounds sure but is wrong** | Trick sentences in every reading, the exam, and two people at the end |
 | **It brings its own ideas about a people** | The panel sees one sentence at a time and answers only about that sentence. The reason must be about words, not about people. Background needs a source |
-| **All specialists make the same mistake** | Likely sometimes, even with different models. Tricks and people can catch it |
-| **They talk each other into a wrong answer** | The first votes are saved and can't change. A yes needs both |
+| **The specialist makes a mistake that nobody notices** | Likely sometimes. Tricks and people can catch it |
+| **One model has nobody to correct it** | Trick sentences in every reading, the exam, and two people. If that is not enough, we add a second vote |
 | **An AI invents a source** | The Engine checks each source and quote. If it can't, the statement is removed |
 | **It has seen the exam before.** The labeled sentences are public, and so are our old idea words | Possible for parts 1 and 4. We can't rule it out, so a pass means "good enough to try", not "as good as a linguist" |
 | **The exam is easier than the real work** | Likely. No part tests every job, such as "does this word mean the idea here?", which decides if a word stays. Eval E on real gaps is the real test |
@@ -225,7 +227,7 @@ Each answer is saved with the exact model name, the version of the instructions,
 ## Verification & Eval Plan
 | Test | Passes when | Runs |
 | :--- | :--- | :--- |
-| **Small tests,** with a pretend AI, so they are fast | Tricks are mixed in, the panel never sees what it shouldn't, first votes can't change, and a strange answer counts as "can't tell" | Every pull request |
+| **Small tests,** with a pretend AI, so they are fast | Tricks are mixed in, the panel never sees what it shouldn't, saved answers can't change, and a strange answer counts as "can't tell" | Every pull request |
 | **The exam** | All four parts pass | Once. The Owner decides when |
 | **Two people (eval E)** | Both say yes to at least 12 of 15 | Before we publish anything |
 | **How often do people and AI agree?** | No limit yet. We report it | With eval E |
@@ -237,9 +239,9 @@ If the model or the instructions change, the old pass no longer counts.
 ## Step-by-Step Build Plan
 Each step is one pull request or decision, and we can stop after any of them.
 
-1. **A small trial and an ADR for the AI models.** We try a few free models on Persian sentences that linguists labeled and that are not in the exam. No code before the Owner accepts it. Then this design can become Approved. *Grammar is done ([ADR-006](../adr/006-grammar-tool.md)). Meaning and context are open.*
+1. **A small trial and an ADR for the AI models.** We try a few free models on Persian sentences that linguists labeled and that are not in the exam. No code before the Owner accepts it. Then this design can become Approved. *Done: grammar ([ADR-006](../adr/006-grammar-tool.md)), and meaning and context ([ADR-007](../adr/007-reading-model.md)).*
 2. **Build the exam and the practice,** tested with a pretend AI.
-3. **The reader and the panel.** Practice with the real models, and choose one specialist, two votes, or two votes with discussion.
+3. **The reader and the panel.** Practice with the real model on whole gaps, and compare two small things: time to think, and a score that shows how sure it is.
 4. **The exam, once.** We stop here and look at the result together.
 5. **If it passes:** read the gaps of the hard ideas that are open.
 6. **Two people** check the first candidates.

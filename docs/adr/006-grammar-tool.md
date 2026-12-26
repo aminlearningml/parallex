@@ -48,5 +48,5 @@ What matters here:
 - **What would make us revisit this:** people who know Persian find many wrong "yes" answers, or a language we want has no model.
 
 ## Not Decided Here
-- **Which chat models judge meaning and context.** Gemma 4 26B did best so far, with 8 of 10 puzzles. But we tested only a few puzzles, so this needs more practice and its own decision.
+- **Which chat models judge meaning and context.** Gemma 4 26B did best so far, with 8 of 10 puzzles. But we tested only a few puzzles, so this needs more practice and its own decision. *Decided later in [ADR-007](007-reading-model.md).*
 - Whether chat models are good enough for those jobs at all.

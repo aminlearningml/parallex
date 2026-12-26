@@ -118,8 +118,9 @@ def main(arguments: list[str] | None = None) -> None:
     personal = steps.add_parser("personal", help="get texts in which people write about themselves")
     personal.add_argument("--blocks", type=int, help="read fewer blocks, for a quick try")
     wikipedia = steps.add_parser(
-        "wikipedia", help="get the articles of Wikipedia, the second source"
+        "wikipedia", help="get and count the articles of Wikipedia, the second source"
     )
+    wikipedia.add_argument("--count-only", action="store_true", help="use the articles we have")
     wikipedia.add_argument("--blocks", type=int, help="read fewer blocks, for a quick try")
     learning = steps.add_parser("learning", help="count which words stand near each other")
     learning.add_argument("--all-texts", action="store_true", help="also texts that are not native")
@@ -244,10 +245,31 @@ def run_personal(options: argparse.Namespace) -> None:
 
 
 def run_wikipedia(options: argparse.Namespace) -> None:
-    """Gets the articles, apart from the web texts, and marks the translated ones (RFC-010)."""
+    """Gets the articles, apart from the web texts, and counts their words (RFC-010)."""
+    if not options.count_only:
+        get_articles(options)
+    count_wikipedia(options, words_to_study(options), wikipedia(options).data / "links")
+
+
+def wikipedia(options: argparse.Namespace) -> argparse.Namespace:
+    """The same options, but for the folder of Wikipedia. It looks like the one of the web texts."""
+    return argparse.Namespace(**vars(options) | {"data": options.data / "wikipedia"})
+
+
+def count_wikipedia(options: argparse.Namespace, studied: dict[str, list[str]], links: Path):
+    """As for the web texts, but once: the two filters are only for web pages."""
+    articles = wikipedia(options)
+    for language in LANGUAGES:
+        need_origins(articles, language, step="wikipedia")  # Before the slow part
+    find_the_phrases(articles)
+    count_ways(articles, studied, links, [(language, "") for language in studied])
+
+
+def get_articles(options: argparse.Namespace) -> None:
+    """Marks the translated articles too."""
     settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
     finders = {"fa": {"find_foreign": read_arabic_finder(options)}}
-    folder = options.data / "wikipedia"
+    folder = wikipedia(options).data
     with open(options.word_lists / "wikipedia-signs.csv", encoding="utf-8", newline="") as file:
         rows = list(csv.DictReader(file))
     for language, details in settings["wikipedia"].items():
@@ -358,19 +380,27 @@ def need_personal(options: argparse.Namespace, language: str) -> Path:
     return texts
 
 
-def need_origins(options: argparse.Namespace, language: str, way: str = "") -> Path:
+def need_origins(
+    options: argparse.Namespace, language: str, way: str = "", step: str = "origin"
+) -> Path:
     origins = options.data / "origins" / way / f"{language}.parquet"
     if not origins.exists():
-        raise SystemExit(f"{origins} is not there yet. Run this first: parallex origin")
+        raise SystemExit(f"{origins} is not there yet. Run this first: parallex {step}")
     return origins
 
 
 def run_learning(options: argparse.Namespace) -> None:
+    studied = words_to_study(options)
+    find_the_phrases(options)
+    count_both_ways(options, studied, options.data / "links", options.all_texts)
+
+
+def words_to_study(options: argparse.Namespace) -> dict[str, list[str]]:
     # We also count the words of the real test here. Counting shows no answers: nothing compares
     # them with a Persian word until somebody opens an exam: `parallex run --real` for the first
     # one, and `parallex exam` for the ideas with several words.
     ideas = [idea for _, idea in read_ideas(options).values()]
-    studied = {
+    return {
         "fa": [*read_words(options, "choices", "fa"), ALSO_REPORTED[1], *parts_of(ideas, "fa")],
         "en": [
             *read_words(options, "practice", "en"),
@@ -380,8 +410,6 @@ def run_learning(options: argparse.Namespace) -> None:
             *parts_of(ideas, "en"),
         ],
     }
-    find_the_phrases(options)
-    count_both_ways(options, studied, options.data / "links", options.all_texts)
 
 
 def find_the_phrases(options: argparse.Namespace) -> None:
@@ -421,9 +449,20 @@ def count_both_ways(
     options: argparse.Namespace, studied: dict[str, list[str]], links: Path, all_texts: bool = False
 ) -> None:
     """Counts the words of each language. Persian twice: once for each filter (RFC-004)."""
-    forms = read_forms(options)
     ways = [(language, way) for language in studied for way in ("", SIMPLE)]
     ways.remove(("en", SIMPLE))  # For English, both filters are the same.
+    count_ways(options, studied, links, ways, all_texts)
+
+
+def count_ways(
+    options: argparse.Namespace,
+    studied: dict[str, list[str]],
+    links: Path,
+    ways: list[tuple[str, str]],
+    all_texts: bool = False,
+) -> None:
+    """Counts the words in each of these: a language, and a way to choose its texts."""
+    forms = read_forms(options)
     # We look for all files first, because counting takes long.
     found = [
         (

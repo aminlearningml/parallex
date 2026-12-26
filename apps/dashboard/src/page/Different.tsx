@@ -20,17 +20,24 @@ export function Different({ runs, chosen, open }: Shown) {
       </section>
     );
   }
-  const changes = changesOf(runs, chosen);
+  const { compared, without } = changesOf(runs, chosen);
   return (
     <section className="different" ref={box} aria-live="polite">
       <h2>{chosen.name}</h2>
       {chosen.note && <p>{chosen.note}</p>}
-      {changes.length === 0 && <p>It was the same in every run.</p>}
+      {compared.length + without === 0 && <p>It was the same in every run.</p>}
       <ol>
-        {changes.map((change) => (
+        {compared.map((change) => (
           <One key={change.at.id} change={change} open={open} />
         ))}
       </ol>
+      {without > 0 && (
+        <p className="without">
+          At {without} {compared.length > 0 ? "other " : ""}
+          {without === 1 ? "change" : "changes"}, there is no result both before and after to
+          compare.
+        </p>
+      )}
     </section>
   );
 }
@@ -45,17 +52,11 @@ function One({ change, open }: { change: Change; open: (id: string) => void }) {
       <p className="small">
         Since {dayOf(at.date)}, {timeOf(at.date)}
       </p>
-      {before && after ? (
-        <>
-          <div className="pair">
-            <Side name="Before" run={before} open={open} />
-            <Side name="After" run={after} open={open} />
-          </div>
-          <p>{alsoInWords(also)}</p>
-        </>
-      ) : (
-        <p>There is no result {before ? "after" : "before"} this change to compare with.</p>
-      )}
+      <div className="pair">
+        <Side name="Before" run={before} open={open} />
+        <Side name="After" run={after} open={open} />
+      </div>
+      <p>{alsoInWords(also)}</p>
     </li>
   );
 }

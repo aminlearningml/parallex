@@ -92,27 +92,53 @@ export type Change = {
   at: Run;
   from: string;
   to: string;
-  /** The runs closest to the change that can show it. null: there is none. */
-  before: Run | null;
-  after: Run | null;
+  /** The results closest to the change: the last one with the old value, the first with the new. */
+  before: Run;
+  after: Run;
   /** What else changed between those two. */
   also: string[];
 };
 
-/** Every place where the attribute changed, from old to new. */
-export function changesOf(runs: Run[], attribute: Attribute): Change[] {
+export type Changes = {
+  /** Each pair of results once, from old to new. */
+  compared: Change[];
+  /** How many times it changed without a result on both sides. */
+  without: number;
+};
+
+/** Every place where the attribute changed, with the results before and after. */
+export function changesOf(runs: Run[], attribute: Attribute): Changes {
   const canShow = (run: Run) => run.kind === attribute.seenIn && run.score !== null;
-  const inside = ({ start, count }: Part) => runs.slice(start, start + count);
   const parts = partsOf(runs, attribute);
-  return parts.slice(1).flatMap((part, n) => {
-    const old = parts[n];
+  // Two computers can have different settings, so a value can go back and forth. Then several
+  // changes lead to the same two results. We keep the last one, the closest to both.
+  const compared = new Map<string, Change>();
+  let without = 0;
+  for (const [n, part] of parts.entries()) {
+    const old = parts[n - 1];
+    const last = runs[part.start - 1];
     const at = runs[part.start];
-    if (!old || !at) return [];
-    const before = inside(old).findLast(canShow) ?? null;
-    const after = inside(part).find(canShow) ?? null;
-    const also = before && after ? alsoDifferent(before, after, attribute) : [];
-    return [{ at, from: old.label, to: part.label, before, after, also }];
-  });
+    if (!old || !last || !at) continue;
+    const before = runs
+      .slice(0, part.start)
+      .findLast((run) => canShow(run) && isSame(attribute, run, last));
+    const after = runs.slice(part.start).find((run) => canShow(run) && isSame(attribute, run, at));
+    if (!before || !after) {
+      without++;
+      continue;
+    }
+    const pair = `${before.id} ${after.id}`;
+    compared.delete(pair); // So the kept one also stands at its own place.
+    compared.set(pair, {
+      at,
+      from: old.label,
+      to: part.label,
+      before,
+      after,
+      also: alsoDifferent(before, after, attribute),
+    });
+  }
+  return { compared: [...compared.values()], without };
 }
 
 function alsoDifferent(before: Run, after: Run, attribute: Attribute): string[] {

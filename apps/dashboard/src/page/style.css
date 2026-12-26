@@ -75,11 +75,14 @@ code {
   min-width: 0;
   overflow-x: auto;
 }
+/* As wide as the runs need. The rows take the same width, so they stand under their dots. */
+.wide {
+  width: max-content;
+  min-width: 100%;
+}
 .runs {
   position: relative;
   display: flex;
-  width: max-content;
-  min-width: 100%;
   margin: 0;
   padding: 40px 0 0;
   box-sizing: border-box;
@@ -93,7 +96,7 @@ code {
   border-top: 1px solid var(--line);
 }
 .run {
-  flex: 1 0 64px;
+  flex: 1 0 53px; /* Wide enough for "counted" in a row. */
 }
 .run button {
   display: block;
@@ -434,6 +437,9 @@ dialog p {
 .different li {
   margin-top: 14px;
 }
+.different .without {
+  margin-top: 14px;
+}
 .pair {
   display: flex;
   flex-wrap: wrap;
@@ -458,7 +464,7 @@ dialog p {
   color: var(--color);
 }
 .rows {
-  width: max-content;
+  width: 0;
   min-width: 100%;
   margin-top: 14px;
 }
@@ -483,7 +489,8 @@ dialog p {
   color: var(--good);
 }
 .parts {
-  display: flex;
+  display: grid;
+  font-size: 12px;
   margin-top: 3px;
 }
 .parts > span {
@@ -492,7 +499,7 @@ dialog p {
   box-sizing: border-box;
   min-width: 0;
   min-height: 36px;
-  padding: 3px 6px;
+  padding: 3px 2px 3px 4px;
   border: solid #fff;
   border-width: 0 1px;
   border-radius: 6px;

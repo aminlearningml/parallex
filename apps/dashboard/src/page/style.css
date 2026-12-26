@@ -75,11 +75,6 @@ code {
   min-width: 0;
   overflow-x: auto;
 }
-/* As wide as the runs need. The rows take the same width, so they stand under their dots. */
-.wide {
-  width: max-content;
-  min-width: 100%;
-}
 .runs {
   position: relative;
   display: flex;
@@ -96,7 +91,8 @@ code {
   border-top: 1px solid var(--line);
 }
 .run {
-  flex: 1 0 112px; /* Wide enough to read the reason under the dot. */
+  flex: 1 1 0; /* Every column is as wide as the others. Graph.tsx says how narrow it may get. */
+  min-width: 0;
 }
 .run button {
   display: block;
@@ -131,15 +127,13 @@ code {
 .why {
   display: -webkit-box;
   overflow: hidden;
-  /* The text may never make its column wider. */
-  width: 0;
-  min-width: calc(100% - 16px);
   margin: 2px 8px 6px;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
   font-size: 13px;
   line-height: 1.4;
   text-align: left;
+  overflow-wrap: anywhere;
 }
 .under strong {
   color: var(--ink);
@@ -204,6 +198,8 @@ code {
   transform: rotate(45deg);
 }
 .share {
+  padding: 0 3px;
+  background: #fff; /* So no line runs through the numbers. */
   transform: translateX(-50%);
   font-size: 14px;
   font-weight: 700;
@@ -626,8 +622,6 @@ dialog p {
   color: var(--color);
 }
 .rows {
-  width: 0;
-  min-width: 100%;
   margin-top: 14px;
 }
 .row {

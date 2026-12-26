@@ -14,6 +14,9 @@ import {
 } from "./graph.ts";
 import { type Group, groupsOf, timesOf } from "./groups.ts";
 
+/** Wide enough to read the reason under a dot. We never measure the text, because browsers do that differently. */
+const COLUMN = 96;
+
 type Shown = {
   runs: Run[];
   /** Opens one run. */
@@ -49,7 +52,7 @@ export function Graph({ runs, open, now, chosen, choose }: Shown) {
         ))}
       </div>
       <div className="scroll" ref={box}>
-        <div className="wide">
+        <div style={{ minWidth: groups.length * COLUMN }}>
           <ol className="runs">
             {ticks(low).map((share) => (
               <li

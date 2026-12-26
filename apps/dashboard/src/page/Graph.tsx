@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import type { Run } from "../shared/run.ts";
+import { ATTRIBUTES, type Attribute, partsOf } from "./different.ts";
 import {
   dayOf,
   fromTop,
@@ -12,8 +13,17 @@ import {
   timeOf,
 } from "./graph.ts";
 
-/** One dot for each run, from old to new, and a black line for what we expected. */
-export function Graph({ runs, open }: { runs: Run[]; open: (id: string) => void }) {
+type Shown = {
+  runs: Run[];
+  open: (id: string) => void;
+  /** The attribute whose row is pressed. */
+  chosen: Attribute | null;
+  choose: (attribute: Attribute) => void;
+};
+
+/** One dot for each run, from old to new, a black line for what we expected, and the attributes. */
+export function Graph({ runs, open, chosen, choose }: Shown) {
+  const starts = chosen ? partsOf(runs, chosen).map((part) => part.start) : [];
   const low = lowest(runs);
   const box = useRef<HTMLDivElement>(null);
   // With many runs the graph is wider than the page. The newest one matters most, so we start there.
@@ -45,7 +55,7 @@ export function Graph({ runs, open }: { runs: Run[]; open: (id: string) => void 
             const day = dayOf(run.date);
             const before = runs[n - 1];
             return (
-              <li key={run.id} className="run">
+              <li key={run.id} className={n > 0 && starts.includes(n) ? "run changed" : "run"}>
                 <button
                   type="button"
                   title={sentenceOf(run)}
@@ -66,8 +76,36 @@ export function Graph({ runs, open }: { runs: Run[]; open: (id: string) => void 
             );
           })}
         </ol>
+        <div className="rows">
+          {ATTRIBUTES.map((attribute) => (
+            <Row
+              key={attribute.name}
+              attribute={attribute}
+              runs={runs}
+              on={attribute === chosen}
+              choose={() => choose(attribute)}
+            />
+          ))}
+        </div>
       </div>
     </div>
+  );
+}
+
+/** One attribute. Each part is as wide as its runs, so it stands right under their dots. */
+function Row(props: { attribute: Attribute; runs: Run[]; on: boolean; choose: () => void }) {
+  const { attribute, runs, on, choose } = props;
+  return (
+    <button type="button" className="row" aria-pressed={on} onClick={choose}>
+      <strong className="name">{attribute.name}</strong>
+      <span className="parts">
+        {partsOf(runs, attribute).map(({ start, count, label }) => (
+          <span key={start} style={{ flex: `${count} 0 ${count * 64}px` }}>
+            <span>{label}</span>
+          </span>
+        ))}
+      </span>
+    </button>
   );
 }
 

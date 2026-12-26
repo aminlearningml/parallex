@@ -41,7 +41,7 @@ test("it says what the numbers don't show", () => {
       { name: "one", result: "passed" },
       { name: "two", result: "can't tell" },
     ],
-    answers: [makeAnswer(), makeAnswer({ mark: "not enough text", counts: false })],
+    tooLittle: 1,
   });
 
   expect(inWords(run)).toBe(

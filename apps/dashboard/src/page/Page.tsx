@@ -1,11 +1,14 @@
 import { useState } from "react";
 import type { Runs } from "../shared/run.ts";
+import { Different } from "./Different.tsx";
+import type { Attribute } from "./different.ts";
 import { Graph } from "./Graph.tsx";
 import { Popup } from "./Popup.tsx";
 
 /** `found` is null until the first answer of the server. */
 export function Page({ found, lost }: { found: Runs | null; lost: boolean }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<Attribute | null>(null);
   return (
     <main>
       <h1>What did we expect, and what happened?</h1>
@@ -23,7 +26,13 @@ export function Page({ found, lost }: { found: Runs | null; lost: boolean }) {
             {found.runs.length ? (
               <>
                 <Legend />
-                <Graph runs={found.runs} open={setOpen} />
+                <Graph
+                  runs={found.runs}
+                  open={setOpen}
+                  chosen={chosen}
+                  choose={(attribute) => setChosen(attribute === chosen ? null : attribute)}
+                />
+                <Different runs={found.runs} chosen={chosen} open={setOpen} />
               </>
             ) : (
               <p>

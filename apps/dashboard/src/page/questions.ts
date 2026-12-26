@@ -44,14 +44,13 @@ export function whatHappened({ score }: Details): string {
 }
 
 /** What the numbers don't show: the other tests of this run, and the words that don't count. */
-export function inWords({ score, tests, answers }: Details): string {
+export function inWords({ score, tests, tooLittle }: Details): string {
   if (!score) return "";
   const said = [];
   if (score.result === "passed") said.push("The run passed.");
   if (score.result === "failed") said.push("The run failed.");
   if (score.result === "not finished") said.push("There was not enough text to decide.");
-  const unclear = answers.filter((answer) => answer.mark === "not enough text").length;
-  if (unclear) said.push(`${unclear} more had too little text, so they don't count.`);
+  if (tooLittle) said.push(`${tooLittle} more had too little text, so they don't count.`);
   const good = tests.filter((test) => test.result === "passed").length;
   if (tests.length > 1) said.push(`${good} of its ${tests.length} tests passed.`);
   return said.join(" ");

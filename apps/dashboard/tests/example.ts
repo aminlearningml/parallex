@@ -34,6 +34,15 @@ export function makeRun(more: Partial<Run> = {}): Run {
     date: "2026-01-02T03:04:05+00:00",
     reason: "to try it",
     score: { result: "passed", right: 9, counted: 10, expected: { share: 0.8, right: null } },
+    tooLittle: 0,
+    attributes: {
+      word_forms: "counted",
+      origin: { en: "native", fa: "native" },
+      words_in_the_texts: { en: 1000, fa: 1000 },
+      several_words: "a way",
+    },
+    code: "a",
+    wordLists: "b",
     ...more,
   };
 }
@@ -59,9 +68,6 @@ export function makeDetails(more: Partial<Details> = {}): Details {
     ...makeRun(),
     addedLater: false,
     seconds: 1.5,
-    words: { en: 1000, fa: null },
-    code: "a",
-    wordLists: "b",
     tests: [],
     answers: [makeAnswer()],
     ...more,

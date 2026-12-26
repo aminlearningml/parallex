@@ -39,9 +39,11 @@ from parallex.corpus import (
     find_signs,
     find_words,
     leave_out_topics,
+    mark_articles,
     mark_native,
     mark_phrases,
     pick_personal,
+    read_all_blocks,
     read_blocks,
     read_cards,
 )
@@ -115,6 +117,10 @@ def main(arguments: list[str] | None = None) -> None:
     origin.add_argument("--personal", action="store_true", help="mark the personal texts")
     personal = steps.add_parser("personal", help="get texts in which people write about themselves")
     personal.add_argument("--blocks", type=int, help="read fewer blocks, for a quick try")
+    wikipedia = steps.add_parser(
+        "wikipedia", help="get the articles of Wikipedia, the second source"
+    )
+    wikipedia.add_argument("--blocks", type=int, help="read fewer blocks, for a quick try")
     learning = steps.add_parser("learning", help="count which words stand near each other")
     learning.add_argument("--all-texts", action="store_true", help="also texts that are not native")
     run = steps.add_parser("run", help="compare the words and mark the answers (a practice run)")
@@ -160,6 +166,8 @@ def main(arguments: list[str] | None = None) -> None:
         run_origin(options)
     elif options.step == "personal":
         run_personal(options)
+    elif options.step == "wikipedia":
+        run_wikipedia(options)
     elif options.step == "learning":
         run_learning(options)
     elif options.step == "run":
@@ -233,6 +241,28 @@ def run_personal(options: argparse.Namespace) -> None:
         report = {"blocks": blocks, **counts, **report}
         write_json(folder / f"{language}.json", report)
         show(report)
+
+
+def run_wikipedia(options: argparse.Namespace) -> None:
+    """Gets the articles, apart from the web texts, and marks the translated ones (RFC-010)."""
+    settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
+    finders = {"fa": {"find_foreign": read_arabic_finder(options)}}
+    folder = options.data / "wikipedia"
+    with open(options.word_lists / "wikipedia-signs.csv", encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    for language, details in settings["wikipedia"].items():
+        source, blocks = source_of(details), options.blocks or details["blocks"]
+        if blocks == "all":
+            texts = read_all_blocks(source)
+        else:
+            texts = read_blocks(source, blocks, settings["seed"])
+        more = finders.get(language, {})
+        show(build_corpus(language, source, texts, folder / "texts", **more, articles=True))
+        # The danger is English inside Persian, so the English articles have no signs (RFC-002).
+        signs = [Sign(row["sign"], row["pattern"]) for row in rows if row["language"] == language]
+        translated = read_rows(options, "wikipedia-translated", language, "article")
+        texts = folder / "texts" / f"{language}.parquet"
+        show(mark_articles(texts, translated, signs, folder / "origins"))
 
 
 def read_arabic_finder(options: argparse.Namespace) -> Callable[[str], list[tuple[int, int]]]:

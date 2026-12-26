@@ -37,11 +37,15 @@ def build_corpus(
     blocks: Iterable[list[dict]],
     folder: Path,
     find_foreign: Callable[[str], list[tuple[int, int]]] = lambda text: [],
+    articles: bool = False,
 ) -> dict:
     """Writes <language>.parquet with the texts, and <language>.json with where they came from.
 
     `find_foreign` says which passages are in another language. They stay in `text`, but not in
     `clean_text`, so nobody counts them.
+
+    `articles` is for Wikipedia. It is one website, so there each article counts once (RFC-010).
+    The number of the article then stands where the website stands.
     """
     counts = Counter()
     sites = set()
@@ -54,7 +58,7 @@ def build_corpus(
             kept = []
             for raw in block:
                 counts["texts read"] += 1
-                site = site_of(raw["url"])
+                site = raw["id"] if articles else site_of(raw["url"])
                 foreign = find_foreign(raw["text"])
                 clean_text = clean(leave_out(raw["text"], foreign), language)
                 start = clean_text[:200]
@@ -92,7 +96,12 @@ def build_corpus(
 
     # Only a finished file gets its real name, so nobody can use half a corpus by mistake.
     unfinished.replace(folder / f"{language}.parquet")
-    report = {"language": language, **vars(source), **counts, "websites": len(sites)}
+    report = {
+        "language": language,
+        **vars(source),
+        **counts,
+        "articles" if articles else "websites": len(sites),
+    }
     (folder / f"{language}.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     return report
 

@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from parallex.corpus import clean
+
 LISTS = Path(__file__).parent.parent / "word-lists"
 
 # The words of the first 10 ideas (docs/research/first-ten-ideas.md).
@@ -159,3 +161,28 @@ def test_a_word_of_a_left_out_topic_is_never_a_word_we_count():
     counted |= {row["word"] for row in read("ideas")}
 
     assert not counted & {row["word"] for row in read("left-out-topics")}
+
+
+def test_a_word_that_makes_a_text_personal_is_never_a_word_we_count():
+    # We pick texts because they have these words. So they are common there because of us, and a
+    # gap about one of them would say nothing about the language.
+    counted = set(IDEAS_EN + EASY_FA + HARD_FA)
+    for name in ["anchors", "choices", "practice", "everyday", "easy", "forms", "idea-forms"]:
+        for row in read(name):
+            counted |= set(row.values())
+    counted |= {row["word"] for row in read("ideas")}
+
+    assert not counted & {row["word"] for row in read("personal-words")}
+
+
+def test_the_words_that_make_a_text_personal_have_the_spelling_we_count():
+    for row in read("personal-words"):
+        assert clean(row["word"], row["language"]) == row["word"]
+
+
+def test_a_personal_website_is_on_the_list_once_and_without_www():
+    sites = [(row["language"], row["site"]) for row in read("personal-sites")]
+
+    assert len(set(sites)) == len(sites)
+    for _, site in sites:
+        assert re.fullmatch(r"(?!www\.)[a-z0-9]+(\.[a-z]+)+", site), site

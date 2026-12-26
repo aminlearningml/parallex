@@ -9,9 +9,11 @@ from parallex.corpus.clean import clean, find_words
 from parallex.corpus.fetch import Source, read_blocks
 from parallex.corpus.looks import mark_native
 from parallex.corpus.origin import Sign, find_signs
+from parallex.corpus.personal import Personal, pick_personal
 from parallex.corpus.topics import leave_out_topics
 
 __all__ = [
+    "Personal",
     "Sign",
     "Source",
     "arabic_finder",
@@ -21,5 +23,6 @@ __all__ = [
     "find_words",
     "leave_out_topics",
     "mark_native",
+    "pick_personal",
     "read_blocks",
 ]

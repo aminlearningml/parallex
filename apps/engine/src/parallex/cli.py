@@ -9,6 +9,7 @@ import signal
 import sys
 import time
 import tomllib
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -18,6 +19,7 @@ from pathlib import Path
 
 from parallex.comparison import METHOD, Idea, Ideas, compare, follow, write_gaps
 from parallex.corpus import (
+    Personal,
     Sign,
     Source,
     arabic_finder,
@@ -26,6 +28,7 @@ from parallex.corpus import (
     find_words,
     leave_out_topics,
     mark_native,
+    pick_personal,
     read_blocks,
 )
 from parallex.evals import (
@@ -88,6 +91,8 @@ def main(arguments: list[str] | None = None) -> None:
     corpus = steps.add_parser("corpus", help="get and clean the texts")
     corpus.add_argument("--blocks", type=int, help="read fewer blocks, for a quick try")
     steps.add_parser("origin", help="find the texts that look native")
+    personal = steps.add_parser("personal", help="get texts in which people write about themselves")
+    personal.add_argument("--blocks", type=int, help="read fewer blocks, for a quick try")
     learning = steps.add_parser("learning", help="count which words stand near each other")
     learning.add_argument("--all-texts", action="store_true", help="also texts that are not native")
     run = steps.add_parser("run", help="compare the words and mark the answers (a practice run)")
@@ -124,6 +129,8 @@ def main(arguments: list[str] | None = None) -> None:
         run_corpus(options)
     elif options.step == "origin":
         run_origin(options)
+    elif options.step == "personal":
+        run_personal(options)
     elif options.step == "learning":
         run_learning(options)
     elif options.step == "run":
@@ -155,11 +162,40 @@ def run_corpus(options: argparse.Namespace) -> None:
     finders = {"fa": {"find_foreign": read_arabic_finder(options)}}
     for language, details in settings["corpora"].items():
         blocks = options.blocks or details["blocks"]
-        source = Source(**{name: value for name, value in details.items() if name != "blocks"})
-        texts = read_blocks(source, blocks, settings["seed"])
+        texts = read_blocks(source_of(details), blocks, settings["seed"])
         report = build_corpus(
-            language, source, texts, options.data / "texts", **finders.get(language, {})
+            language,
+            source_of(details),
+            texts,
+            options.data / "texts",
+            **finders.get(language, {}),
         )
+        show(report)
+
+
+def source_of(details: dict) -> Source:
+    return Source(**{name: value for name, value in details.items() if name != "blocks"})
+
+
+def run_personal(options: argparse.Namespace) -> None:
+    """Reads the same collections as `corpus`, but keeps only the personal texts, on their own."""
+    settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
+    finders = {"fa": {"find_foreign": read_arabic_finder(options)}}
+    folder = options.data / "personal" / "texts"
+    for language, details in settings["personal"].items():
+        source = source_of(settings["corpora"][language])
+        rule = Personal(
+            frozenset(read_rows(options, "personal-sites", language, "site")),
+            frozenset(read_rows(options, "personal-words", language, "word")),
+            details["share"],
+        )
+        blocks = options.blocks or details["blocks"]
+        counts = Counter()
+        texts = pick_personal(read_blocks(source, blocks, settings["seed"]), language, rule, counts)
+        report = build_corpus(language, source, texts, folder, **finders.get(language, {}))
+        report["picked as personal"] = report.pop("texts read", 0)
+        report = {"blocks": blocks, **counts, **report}
+        write_json(folder / f"{language}.json", report)
         show(report)
 
 
@@ -968,6 +1004,12 @@ def fingerprint(folder: Path, files: str) -> str:
 def read_words(options: argparse.Namespace, name: str, language: str) -> list[str]:
     with open(options.word_lists / f"{name}.csv", encoding="utf-8", newline="") as file:
         return [row[language] for row in csv.DictReader(file)]
+
+
+def read_rows(options: argparse.Namespace, name: str, language: str, column: str) -> list[str]:
+    """One column of a list that has a row for each language, not a pair of words."""
+    with open(options.word_lists / f"{name}.csv", encoding="utf-8", newline="") as file:
+        return [row[column] for row in csv.DictReader(file) if row["language"] == language]
 
 
 def show(report: dict) -> None:

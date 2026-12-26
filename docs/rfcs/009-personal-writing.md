@@ -1,9 +1,7 @@
 # RFC-009: Pick Personal Writing
 
-- **Status:** Draft
+- **Status:** Approved
 - **Related ADRs:** ADR-001, ADR-002, ADR-003, ADR-005
-
-> This is a draft to read and change. Merging it means that the Owner agrees with the design.
 
 ## Problem & Goal
 [ADR-005](../adr/005-everyday-language.md) says that personal writing becomes its own corpus. Those texts are already in FineWeb2 and FineWeb, but only about 1 in 100 words is personal. This design decides how we pick them.
@@ -36,8 +34,10 @@ flowchart LR
 ```
 
 1. **From a blog website?** A list of websites in a file, such as `blog.ir`, `persianblog.ir` and `blogspot.com`.
-2. **Does the writer say "I" a lot?** A list of words such as من, دلم and رفتم, or *I* and *my*. At least 2 in 100 words in Persian, and 3 in 100 in English. A text needs at least 60 words.
+2. **Does the writer say "I" a lot?** A list of words such as من, خودم and رفتم, or *I* and *my*. At least 2 in 100 words in Persian, and 3 in 100 in English. A text needs at least 60 words.
 3. **Looks native?** The filter of [RFC-002](002-translated-text.md), with its lists for health and porn. It learns from the main corpus, because personal texts have too few translator names to learn from.
+
+**Words of our ideas are not on the list.** The first list had دلم, دارم and مادرم. But دلم گرفته means "I am sad", and دوست دارم "I love". If we pick texts that have these words, they look common only because of us. Without 14 such words, and with some new forms such as نمیکنم, the list still picks 758 of the 833 texts it picked before. *Changed on 2026-12-26, while building step 1.*
 
 English says "I" more often, because Persian can put it inside the verb. So the two limits are not the same.
 
@@ -83,7 +83,7 @@ It needs no new package.
 | :--- | :--- |
 | The two sides have other topics: English blogs are often about hobbies, and Persian ones more about feelings, family and faith | We can't remove this. A result says "in personal blogs", and we look at the websites behind it |
 | Invented stories say "I" too | The exam counts them as not personal |
-| Words with "I" are more common only because we picked them | A gap about a word on the "I" list never counts |
+| Words with "I" are more common only because we picked them | No word that we study is on the "I" list, and a test guards that |
 | Persian blogs are older | We can't fix it now. We write it with every result |
 | One busy blog decides a result | Each website already counts once |
 

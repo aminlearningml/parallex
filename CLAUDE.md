@@ -27,6 +27,7 @@ Read `docs/brief/one-page-brief.md` and `docs/00-roadmap.md` before proposing wo
 - Start the Engine: `docker compose -f apps/engine/compose.yaml run --rm --build engine`
 - Get the texts (add `--blocks 8` for a quick try): the same command with `parallex corpus` at the end
 - Find the texts that look native (after the texts are there): the same command with `parallex origin` at the end
+- Get the personal blog texts, apart from the main texts (add `--blocks 8` for a quick try): the same command with `parallex personal` at the end
 - Count nearby words in the native texts (after `origin`): the same command with `parallex learning` at the end
 - Practice run (after the counting): the same command with `parallex run --reason "why"` at the end. Every run needs a reason, in one sentence. Its numbers stay in `data/`, never in Git
 - The real run opens the exam, **once**: the same command with `parallex run --real --reason "why"` at the end. Only the Owner decides when. Never run it to try something out

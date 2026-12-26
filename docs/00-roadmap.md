@@ -18,11 +18,12 @@ Goal: Answer the open question from the brief, and make the decisions below, **b
 - [x] **ADR-002:** Analysis method (distributional representation, multi-anchor alignment, confidence scoring, proof retrieval, Persian normalization)
 - [x] **ADR-003:** Tech stack, service boundaries, and containerized local dev environment ([decision](adr/003-tech-stack.md))
 - [x] **Baseline Evals:** Define concrete pass/fail evals in `docs/research/validation-and-claims.md` (known answers, cross-corpus stability, bilingual human check)
+- [x] **ADR-005:** Everyday language: personal blogs, forums, films and series ([decision](adr/005-everyday-language.md))
 
 ## Phase 1 — Thin End-to-End Vertical Slice (~10 Ideas)
 Goal: Prove the whole pipeline end-to-end on a tiny set (e.g., 5 concrete/aligned ideas like numbers/family + 5 abstract/divergent ideas like emotions).
 
-The first design is [RFC-001](rfcs/001-first-run.md): from web texts to known answers. The next one is [RFC-002](rfcs/002-translated-text.md): keep translated texts out. Then [RFC-003](rfcs/003-several-words-per-idea.md): several words for one idea. Then [RFC-004](rfcs/004-how-big-a-gap.md): when a gap is a difference. Then [RFC-005](rfcs/005-proof-sentences.md): real sentences that show why. A draft, [RFC-006](rfcs/006-ai-reader.md), asks if a panel of AI models may read those sentences after it passes an exam. Another draft, [RFC-008](rfcs/008-phrases.md), is about phrases such as دوست داشتن.
+The first design is [RFC-001](rfcs/001-first-run.md): from web texts to known answers. The next one is [RFC-002](rfcs/002-translated-text.md): keep translated texts out. Then [RFC-003](rfcs/003-several-words-per-idea.md): several words for one idea. Then [RFC-004](rfcs/004-how-big-a-gap.md): when a gap is a difference. Then [RFC-005](rfcs/005-proof-sentences.md): real sentences that show why. A draft, [RFC-006](rfcs/006-ai-reader.md), asks if a panel of AI models may read those sentences after it passes an exam. Its grammar part is chosen in [ADR-006](adr/006-grammar-tool.md): a grammar program, not a chat model. Another draft, [RFC-008](rfcs/008-phrases.md), is about phrases such as دوست داشتن.
 
 - [ ] Reproducible containerized ingestion + Persian/English normalization + provenance manifest
 - [ ] Distributional learning + multi-anchor alignment + confidence score

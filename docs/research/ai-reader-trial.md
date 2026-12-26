@@ -1,0 +1,73 @@
+# AI Reader Trial: Can a Free Model Judge Persian Grammar?
+
+> Done 2026-12-25 and 2026-12-26 for [RFC-006](../rfcs/006-ai-reader.md), step 1. A trial to help us choose tools. It is not a Parallex result, and no hard idea was scored.
+
+## The Short Answer
+- **Chat models are not good enough at grammar.** We tried four. None passed, alone or as a pair.
+- **A small free program made only for grammar passed our limits,** on two sets of labeled sentences.
+- We did not test it on web texts yet. All these sentences are mostly edited text.
+
+## The Question
+Do these two words form one verb here, as in صبر کردن, or do they only stand near each other? Linguists already answered it, in the [labeled sentences](../data/corpora-and-licensing.md) of PerDT and Seraji.
+
+To pass, 95% of the "yes" answers must be right (precision), and at least 80% of the real verbs must be found (recall). These are the limits of eval F.
+
+## 1. Chat Models
+All of them ran on our own computers, for free.
+
+**First test, 80 sentences from PerDT.** We tried several ways of asking, and show the best one for each model. So these numbers look a bit too good.
+
+| Model | Precision | Recall |
+| :--- | ---: | ---: |
+| Gemma 4 26B, with time to think | 88% (38 of 43) | 95% |
+| Gemma 4 12B, explains first | 78% (35 of 45) | 88% |
+| Qwen3.5 9B, one-word answers | 88% (22 of 25) | 55% |
+| Ministral 3 8B, one-word answers | 86% (6 of 7) | 15% |
+
+**Second test, 100 new sentences from PerDT,** with a clearer explanation of the rule. We left out the kinds of sentences that linguists label both ways, so this test is a bit easier.
+
+| Model | Precision | Recall |
+| :--- | ---: | ---: |
+| Gemma 4 26B, with time to think | 87% (48 of 55) | 96% |
+| Qwen3.5 9B, one-word answers | 97% (28 of 29) | 56% |
+| Qwen3.5 9B, with time to think | 100% (13 of 13) | 26% |
+| Both say yes: Gemma thinks, Qwen in one word | 97% (28 of 29) | 56% |
+
+- **Qwen ran out of space** in 46 of 100 sentences when it could think, and then gave no answer.
+- **The pair added nothing here.** Gemma agreed with every one-word "yes" of Qwen, also with the wrong one.
+
+**Hidden word,** on the 10 puzzles that the Owner had solved: Gemma 26B and Gemma 12B 8 of 10, Qwen 6, Ministral 5.
+
+## 2. A Program Made for Grammar
+[Stanza](https://stanfordnlp.github.io/stanza/) is a free program from Stanford. It marks how the words in a sentence belong together. Its Persian model learned from the PerDT sentences, so we tested it only on sentences that were kept out of its training. We changed no setting.
+
+| Sentences | Which cases | Precision | Recall |
+| :--- | :--- | ---: | ---: |
+| PerDT test part, 1,455 sentences | Clear cases, chosen as in the second test above | **99.0%** (572 of 578) | **98.6%** (572 of 580) |
+| | Unclear ones too | 96.4% (757 of 785) | 97.2% (757 of 779) |
+| Seraji test part, 600 sentences | Clear cases | **96.9%** (154 of 159) | **96.9%** (154 of 159) |
+| | Unclear ones too | 96.4% (345 of 358) | 93.2% (345 of 370) |
+
+It needed less than a minute for each set, on four processor cores and without a graphics chip.
+
+**Is this fair to the chat models?** They got 100 sentences from the training part of PerDT, which we can't give to Stanza. So we made 200 sets of 100 cases from the test part, built in the same way. On average Stanza found 49 of 50, with fewer than 1 wrong "yes".
+
+**We corrected one thing after the first count.** Seraji writes the same fact in two ways: sometimes the noun points to the verb, and sometimes the verb points to the noun, also with the label "compound". Our first count read only the first way, and gave 80% precision for the clear cases. 26 of the 31 "wrong" answers were of the second kind, such as آغاز شد. The table reads both ways.
+
+**How this fits the [phrase trial](phrase-trial.md):** there, Stanza had 93% precision and 98% recall, on another selection: 49 fixed verbs, from both sets together. We did not check if the two ways of writing in Seraji explain the difference.
+
+## What This Does Not Show
+- **Nothing about web texts.** The phrase trial showed that a rule can be perfect on labeled sentences and wrong on web pages.
+- **Nothing about meaning.** Grammar says that دوست داشتن is one verb. It doesn't say that it means love.
+- **Nothing about other languages.** Each language has its own model and its own score.
+- **The labels are not perfect.** Linguists don't always label the same expression in the same way.
+- **Stanza learned the habits of the people who labeled PerDT.** That helps it in the PerDT test. Seraji was labeled by other people.
+
+## Repeat It
+| What | Version |
+| :--- | :--- |
+| Grammar program | Stanza 1.15.1 with PyTorch 2.8.0, Persian package `perdt`, Apache 2.0 |
+| Labeled sentences | Universal Dependencies, `fa_perdt` and `fa_seraji`, CC BY-SA 4.0 |
+| Chat models | `gemma-4-26B_q4_0-it`, Gemma 4 12B, `Qwen3.5-9B-Q4_K_M`, `Ministral-3-8B-Instruct-2512-Q4_K_M`, all Apache 2.0, with llama.cpp |
+
+The scripts and answers are not in Git, because they hold the labeled sentences.

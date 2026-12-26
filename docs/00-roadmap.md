@@ -18,7 +18,7 @@ Goal: Answer the open question from the brief, and make the decisions below, **b
 - [x] **ADR-002:** Analysis method (distributional representation, multi-anchor alignment, confidence scoring, proof retrieval, Persian normalization)
 - [x] **ADR-003:** Tech stack, service boundaries, and containerized local dev environment ([decision](adr/003-tech-stack.md))
 - [x] **Baseline Evals:** Define concrete pass/fail evals in `docs/research/validation-and-claims.md` (known answers, cross-corpus stability, bilingual human check)
-- [ ] **ADR-005:** Everyday language: personal blogs, forums, films and series ([proposal](adr/005-everyday-language.md))
+- [x] **ADR-005:** Everyday language: personal blogs, forums, films and series ([decision](adr/005-everyday-language.md))
 
 ## Phase 1 — Thin End-to-End Vertical Slice (~10 Ideas)
 Goal: Prove the whole pipeline end-to-end on a tiny set (e.g., 5 concrete/aligned ideas like numbers/family + 5 abstract/divergent ideas like emotions).

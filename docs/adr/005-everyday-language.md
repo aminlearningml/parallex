@@ -1,6 +1,6 @@
 # ADR-005: Where We Get Everyday Language
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-26
 - **Decision Owner:** You
 - **Related ADRs:** ADR-001, ADR-002
@@ -19,11 +19,11 @@ Three findings decide what each source can do. Numbers and limits: [everyday lan
 | :--- | :--- | :--- | :--- |
 | **A. Films and series as a full corpus** | Real spoken style | Too small. No film names. Unclear rights | Easy before we publish |
 | **B. Personal blogs and forums only** | Large enough. Page addresses. Same collections in both languages | Writing, not talk. Many posts are years old | Easy |
-| **C. Both, each with its own job (proposed)** | Blogs give the numbers, films let us look at real talk | Two things to build and explain | Easy |
+| **C. Both, each with its own job** | Blogs give the numbers, films let us look at real talk | Two things to build and explain | Easy |
 | **D. X, Telegram, Bluesky** | How people write today | X costs money, Telegram forbids it, Bluesky has almost no Persian | Hard: a post we have shown can't be taken back |
 
 ## Decision
-**Option C.** The Owner chose to do both together. The jobs below are Claude's proposal.
+**Option C.** The Owner chose to do both together, and accepted these jobs on 2026-12-26.
 
 1. **Personal writing** becomes its own corpus in both languages: blogs and forums from FineWeb2 and FineWeb where people write about themselves.
    - We compare Persian personal writing with English personal writing, never with news.
@@ -45,7 +45,7 @@ Three findings decide what each source can do. Numbers and limits: [everyday lan
   - We must read many more blocks: at least about 3,500 for Persian and 5,500 for English, and more after the filter for translated texts. We keep only the personal texts.
   - The rule finds texts that say "I" a lot. It lets in some stories and technical questions, and misses quiet personal texts.
   - The two sides can have other topics. Many English texts we read were about hobbies and technology. That can look like a language difference.
-  - The uploaders of the film sets marked them as free to use, but they probably don't own the films. Counting them on our own computer is a risk the Owner accepts or refuses here.
+  - The uploaders of the film sets marked them as free to use, but they probably don't own the films. Counting them on our own computer is a risk the Owner accepted.
 - **What would make us revisit this:** a film set with film names and clear rights, or a native speaker who finds that many "personal" texts are not personal.
 
 ## Not Decided Here

@@ -1,8 +1,8 @@
 # Corpora, Provenance & Licensing
 
-> Status: **Chosen in [ADR-001](../adr/001-text-sources.md):** FineWeb2 and FineWeb, Wikipedia, and literature (Ganjoor and Project Gutenberg). The other rows are not in use. Checked 2026-12-24.
+> Status: **Chosen in [ADR-001](../adr/001-text-sources.md):** FineWeb2 and FineWeb, Wikipedia, and literature (Ganjoor and Project Gutenberg). Rows that neither ADR names are not in use. Checked 2026-12-24.
 >
-> **Proposed in [ADR-005](../adr/005-everyday-language.md):** personal blogs and forums from FineWeb2 and FineWeb, and film and TV talk that we only look at. Checked 2026-12-26.
+> **Also chosen, in [ADR-005](../adr/005-everyday-language.md):** personal blogs and forums from FineWeb2 and FineWeb, and film and TV talk that we only look at. Checked 2026-12-26.
 >
 > A license here covers the **collection**. The copyright of each web page stays with its author.
 

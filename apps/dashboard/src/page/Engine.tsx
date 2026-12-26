@@ -1,9 +1,9 @@
 import { type FormEvent, useState } from "react";
-import type { Answered, Engine, Running } from "../shared/engine.ts";
+import type { Answered, Ask, Engine, Running } from "../shared/engine.ts";
 import { ask } from "./ask.ts";
 import { Dialog } from "./Dialog.tsx";
 
-export const START = "docker compose -f apps/engine/compose.yaml up --build wait";
+export const START = "docker compose -f apps/dashboard/compose.yaml up --build";
 
 export type Sending = { request: string; at: number };
 
@@ -28,30 +28,77 @@ export function EngineNow({ engine, sent, start, open }: Shown) {
       <div className="now" aria-live="polite">
         <h2>
           <i className={`light ${state}`} />
+          {state === "missing" && "The Engine doesn't answer"}
           {state === "off" && "The Engine is off"}
           {state === "waiting" && (asking ? "Asking the Engine" : "The Engine is ready")}
           {state === "running" && "The Engine is doing a practice run"}
         </h2>
-        {state === "off" && (
+        {state === "missing" && (
           <p>
-            You can still look at every run. To start a new one, first turn the Engine on:{" "}
-            <code>{START}</code>
+            It starts together with this page, so wait a moment. Does it take longer? Stop the
+            dashboard with Ctrl+C, and start it again: <code>{START}</code>
           </p>
+        )}
+        {state === "off" && (
+          <p>You can still look at every run. To start a new one, first turn the Engine on.</p>
         )}
         {running && <p>What for? {running.reason}</p>}
         {answer && !running && <Ended answer={answer} open={open} />}
       </div>
-      <button
-        type="button"
-        className="plain main"
-        disabled={state !== "waiting" || asking}
-        aria-haspopup="dialog"
-        onClick={start}
-      >
-        New run
-      </button>
+      {state !== "missing" && (
+        <div className="choices">
+          {/* A new state has a new button, so an old press never counts for it. */}
+          <Switch key={running?.request ?? state} engine={engine} />
+          {!running && (
+            <button
+              type="button"
+              className="plain main"
+              disabled={state !== "waiting" || asking}
+              aria-haspopup="dialog"
+              onClick={start}
+            >
+              New run
+            </button>
+          )}
+        </div>
+      )}
       {running && <HowFar running={running} />}
     </section>
+  );
+}
+
+/** Turns the Engine on or off. During a run, it stops the run. */
+function Switch({ engine: { state, running, answered } }: { engine: Engine }) {
+  const [pressed, setPressed] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const press = async (wish: Ask) => {
+    setProblem(null);
+    setPressed("");
+    try {
+      const request = await ask(wish);
+      setPressed(request);
+      // After a while without an answer, you can press again.
+      setTimeout(() => setPressed((now) => (now === request ? null : now)), PATIENCE);
+    } catch (error) {
+      setProblem((error as Error).message);
+      setPressed(null);
+    }
+  };
+  const answer = answered.find((each) => each.request === pressed);
+  const busy = pressed !== null && !answer;
+  const [name, wish]: [string, Ask] = running
+    ? [busy ? "Stopping" : "Stop this run", { kind: "stop", request: running.request }]
+    : state === "off"
+      ? [busy ? "Turning on" : "Turn on", { kind: "on" }]
+      : [busy ? "Turning off" : "Turn off", { kind: "off" }];
+  const why = problem ?? (answer?.status === "refused" ? answer.why : null);
+  return (
+    <>
+      {why && <p role="alert">{why}</p>}
+      <button type="button" className="plain" disabled={busy} onClick={() => press(wish)}>
+        {name}
+      </button>
+    </>
   );
 }
 
@@ -62,7 +109,9 @@ function Ended({ answer, open }: { answer: Answered; open: (run: string) => void
     <p>
       {status === "done"
         ? "Your run is done."
-        : `Your run broke${step ? ` at: ${step}` : ""}. ${why}`}{" "}
+        : status === "stopped"
+          ? "You stopped the run, so it has no result."
+          : `Your run broke${step ? ` at: ${step}` : ""}. ${why}`}{" "}
       {run && (
         <button type="button" className="link" onClick={() => open(run)}>
           See the run

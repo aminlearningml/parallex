@@ -6,18 +6,18 @@ import { join } from "node:path";
 import type { Engine } from "../shared/engine.ts";
 import { FileProblem, type Formats, readChecked } from "./runs.ts";
 
-const SILENT = 10_000; // After 10 seconds without a sign of life, the Engine is off.
-const OFF: Engine = { state: "off", running: null, answered: [] };
+const SILENT = 10_000; // After 10 seconds without a sign of life, there is no Engine.
+const MISSING: Engine = { state: "missing", running: null, answered: [] };
 
 export async function readEngine(data: string, formats: Formats, now = Date.now()) {
   try {
     const found = await readChecked(data, "progress.json", formats.progress);
     const { state, seen, running, answered } = found;
-    // Also when "seen" can't be read as a time, we say it is off.
-    if (!(now - Date.parse(seen) <= SILENT)) return OFF;
+    // Also when "seen" can't be read as a time, we say it is missing.
+    if (!(now - Date.parse(seen) <= SILENT)) return MISSING;
     return { state, running, answered } satisfies Engine;
   } catch (error) {
-    if (error instanceof FileProblem) return OFF;
+    if (error instanceof FileProblem) return MISSING;
     throw error;
   }
 }
@@ -36,8 +36,11 @@ export async function ask(data: string, formats: Formats, wish: unknown): Promis
     return { problem: "The Engine doesn't know this request.", status: 400 };
   }
   const { state } = await readEngine(data, formats);
-  if (state === "off") return { problem: "The Engine is off.", status: 409 };
-  if (state === "running" && request.kind === "practice") {
+  const { kind } = request;
+  if (state === "missing") return { problem: "The Engine doesn't answer.", status: 409 };
+  if (state === "off" && kind !== "on") return { problem: "The Engine is off.", status: 409 };
+  // During a run, a mark can wait. The rest would only come as a surprise later.
+  if (state === "running" && kind !== "mark" && kind !== "stop") {
     return { problem: "The Engine does one run at a time.", status: 409 };
   }
   // The time comes first, so the Engine does them in order.

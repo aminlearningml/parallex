@@ -26,6 +26,7 @@ type RunFile = {
   "word lists": string;
   result: object | null;
   step?: string;
+  stopped?: string;
   seconds?: number;
 };
 
@@ -33,7 +34,7 @@ type AnswersFile = Score & { tests: Test[]; answers: Answer[] };
 
 type MarksFile = { marks: { answer: number }[] };
 type ProgressFile = {
-  state: "waiting" | "running";
+  state: "off" | "waiting" | "running";
   seen: string;
   running: Running | null;
   answered: Answered[];
@@ -105,6 +106,7 @@ async function readRun(folder: string, id: string, formats: Formats): Promise<De
     reason: run.reason.text,
     score: found && pick(found),
     step: run.step ?? null,
+    stopped: run.stopped !== undefined,
     tooLittle: found?.answers.filter((answer) => answer.mark === "not enough text").length ?? 0,
     attributes: run.attributes,
     code: run.code,

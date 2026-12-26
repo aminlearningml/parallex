@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "progress.json",
-  "description": "What the waiting Engine is doing. Without this file, or when 'seen' is more than 10 seconds ago, the Engine is off.",
+  "description": "What the waiting Engine is doing. Without this file, or when 'seen' is more than 10 seconds ago, there is no Engine.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -16,7 +16,9 @@
       "const": 1
     },
     "state": {
+      "description": "off: it is there, but it starts nothing.",
       "enum": [
+        "off",
         "waiting",
         "running"
       ]
@@ -123,7 +125,8 @@
             "enum": [
               "done",
               "refused",
-              "broke"
+              "broke",
+              "stopped"
             ]
           },
           "date": {

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "requests/<id>.json",
-  "description": "The dashboard asks the Engine for a practice run, or for a mark on a sample. The Engine takes the file away when it reads it. It refuses anything else than this.",
+  "description": "The dashboard asks the Engine for a practice run, for a mark on a sample, to turn on or off, or to stop a run. The Engine takes the file away when it reads it. It refuses anything else than this.",
   "oneOf": [
     {
       "type": "object",
@@ -68,6 +68,58 @@
         "asked": {
           "type": "string",
           "description": "When, with the time zone. A mark starts nothing, so it may be old."
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "kind",
+        "asked"
+      ],
+      "properties": {
+        "format": {
+          "const": 1
+        },
+        "kind": {
+          "enum": [
+            "on",
+            "off"
+          ],
+          "description": "off: the Engine keeps listening, but starts nothing until 'on'."
+        },
+        "asked": {
+          "type": "string",
+          "description": "When, with the time zone. After one minute the Engine refuses it."
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "kind",
+        "request",
+        "asked"
+      ],
+      "properties": {
+        "format": {
+          "const": 1
+        },
+        "kind": {
+          "const": "stop"
+        },
+        "request": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Which run: the name of the request that started it."
+        },
+        "asked": {
+          "type": "string",
+          "description": "When, with the time zone. After one minute the Engine refuses it."
         }
       }
     }

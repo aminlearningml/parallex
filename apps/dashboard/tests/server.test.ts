@@ -140,6 +140,7 @@ test("the graph gets no answers, so the list stays small", async () => {
     "reason",
     "score",
     "step",
+    "stopped",
     "tooLittle",
     "attributes",
     "code",

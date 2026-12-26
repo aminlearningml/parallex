@@ -44,6 +44,7 @@ export function expectedOf({ expected, counted }: Score): string {
 export function sentenceOf(run: Run): string {
   const start = `${nameOf(run)}, ${timeOf(run.date)}. `;
   const why = run.reason ? ` What for: ${run.reason}` : "";
+  if (run.stopped) return `${start}No result: you stopped it.${why}`;
   if (!run.score) return `${start}No result: it is still running, or it broke halfway.${why}`;
   const { score } = run;
   const share = percent(shareOf(score));

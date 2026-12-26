@@ -191,3 +191,11 @@ test("every column has a name, and its meaning fits the run", () => {
   expect(word?.means).toContain("the correct translation");
   expect(columnsOf([makeAnswer({ kept: "other" })])[0]?.means).toContain("hide from the Engine");
 });
+
+test("a run that you stopped doesn't look like a broken one", () => {
+  const stopped = makeDetails({ score: null, answers: [], tests: [], stopped: true });
+  const page = renderToStaticMarkup(<About run={stopped} marking={marking()} />);
+
+  expect(page).toContain("you stopped this run");
+  expect(page).not.toContain("broke");
+});

@@ -36,6 +36,10 @@ def mark(run: object, answer: object, odd: object = True) -> dict:
     }
 
 
+def turn(kind: str, **more) -> dict:
+    return {"format": 1, "kind": kind, "asked": just_now()} | more
+
+
 def ask(data: Path, name: str, content: dict | str) -> Path:
     file = data / "requests" / f"{name}.json"
     file.parent.mkdir(exist_ok=True)
@@ -82,12 +86,14 @@ def just_now() -> str:
     return datetime.now(UTC).isoformat()
 
 
-@pytest.mark.parametrize("name", ["practice.request", "mark.request", "progress", "marks"])
+@pytest.mark.parametrize(
+    "name", ["practice.request", "mark.request", "on.request", "stop.request", "progress", "marks"]
+)
 def test_the_examples_follow_the_formats(name: str):
     read_checked(FOLDER / "examples" / f"{name}.json", name.split(".")[-1])
 
 
-@pytest.mark.parametrize("kind", ["practice", "mark"])
+@pytest.mark.parametrize("kind", ["practice", "mark", "on", "stop"])
 def test_the_example_request_is_accepted(kind: str):
     example = json.loads((FOLDER / "examples" / f"{kind}.request.json").read_text())
 
@@ -118,6 +124,10 @@ def test_the_example_request_is_accepted(kind: str):
         (mark("a-run", "0"), "not complete"),
         (mark(None, 0), "not complete"),
         (mark("a-run", 0, odd=1), "not complete"),
+        ({"format": 1, "kind": "off", "asked": "2026-01-02T03:03:00Z"}, "too old"),
+        ({"format": 1, "kind": "on", "asked": NOW.isoformat(), "real": True}, "doesn't know"),
+        ({"format": 1, "kind": "stop", "asked": NOW.isoformat()}, "doesn't know"),
+        ({"format": 1, "kind": "stop", "request": 1, "asked": NOW.isoformat()}, "which run"),
     ],
 )
 def test_anything_else_is_refused(asked: object, why: str):
@@ -214,6 +224,62 @@ def test_stopping_the_engine_stops_the_run_too(tmp_path: Path, monkeypatch: pyte
 
     assert runs[0].poll() is not None
     assert not (tmp_path / "progress.json").exists()
+
+
+# --- On, off and stop ---------------------------------------------------------------------------
+
+
+def test_when_it_is_off_it_only_listens(tmp_path: Path, watch: Watch):
+    make_run(tmp_path)
+    ask(tmp_path, "1", turn("off"))
+    ask(tmp_path, "2", request(asked=just_now()))
+    ask(tmp_path, "3", mark("a-run", 0))
+    ask(tmp_path, "4", turn("on"))
+    ask(tmp_path, "5", request(asked=just_now()))
+    answered = watch()
+
+    assert [each["status"] for each in answered] == ["done", "done", "refused", "refused", "done"]
+    assert answered[3]["why"] == "The Engine is off."
+    assert len(watch.started()) == 1
+    assert "off" in [shown["state"] for shown in watch.seen]
+    assert watch.seen[-1]["state"] == "waiting"
+
+
+def test_a_run_can_be_stopped_and_it_says_so(tmp_path: Path, watch: Watch):
+    run = tmp_path / "runs" / "a-run"
+    run.mkdir(parents=True)
+    example = json.loads((FOLDER / "examples" / "practice.run.json").read_text("utf-8"))
+    (run / "run.json").write_text(json.dumps(example | {"result": None, "step": "a step"}))
+    ask(tmp_path, "1", request(asked=just_now(), reason="long"))
+    ask(tmp_path, "2", request(asked=just_now()))  # This one must still start.
+    ask(tmp_path, "3", turn("stop", request="other"))
+    ask(tmp_path, "4", turn("stop", request="1"))
+    at = {"run": "a-run", "step": "a step", "word": None, "done": None, "total": None}
+    answered = watch(
+        "import time; "
+        f"pathlib.Path(sys.argv[1][7:]).write_text(json.dumps({at | {'right': None}!r})); "
+        "time.sleep(20 if 'long' in sys.argv[2] else 0)"
+    )
+    how = {each["request"]: each["status"] for each in answered}
+
+    # It can be stopped before it wrote anything. Then there is no run to change.
+    assert how == {"1": "stopped", "4": "done", "2": "done", "3": "refused"}
+    first = next(each for each in answered if each["request"] == "1")
+    assert ("stopped" in read_checked(run / "run.json", "run")) == (first["run"] == "a-run")
+
+
+def test_a_stopped_run_is_not_a_broken_one(tmp_path: Path):
+    from parallex.waiting import save_stopped
+
+    run = tmp_path / "a-run"
+    run.mkdir()
+    example = json.loads((FOLDER / "examples" / "practice.run.json").read_text("utf-8"))
+    (run / "run.json").write_text(json.dumps(example | {"result": None, "step": "a step"}))
+    save_stopped(tmp_path, "a-run")
+    save_stopped(tmp_path, None)
+
+    record = read_checked(run / "run.json", "run")
+    assert record["stopped"] and record["result"] is None and record["step"] == "a step"
 
 
 # --- Marks --------------------------------------------------------------------------------------

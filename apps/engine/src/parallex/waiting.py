@@ -1,8 +1,8 @@
 """Waits for requests of the dashboard, and does them one by one (RFC-007).
 
 It is a very small message queue: the dashboard leaves a file, and we pick it up. A request can ask
-for two things: a practice run, or a mark on a sample that looks odd. An exam opens once, so a
-person types that command.
+for a practice run, for a mark on a sample that looks odd, or to turn us on or off or stop a run. An
+exam opens once, so a person types that command.
 """
 
 import json
@@ -19,9 +19,15 @@ LONGEST_REASON = 300
 REMEMBER = 10  # How many answers to requests we keep in progress.json.
 
 # What a request must say, next to its format, its kind and when it was made.
-FIELDS = {"practice": {"reason"}, "mark": {"run", "answer", "odd"}}
+FIELDS = {
+    "practice": {"reason"},
+    "mark": {"run", "answer", "odd"},
+    "on": set(),
+    "off": set(),
+    "stop": {"request"},
+}
 
-DONE, REFUSED, BROKE = "done", "refused", "broke"
+DONE, REFUSED, BROKE, STOPPED = "done", "refused", "broke", "stopped"
 
 
 def write_json(file: Path, content: dict) -> None:
@@ -58,12 +64,13 @@ class Progress:
 
     def __init__(self, file: Path):
         self.file = file
+        self.on = True  # Off: we are still here, but we only listen for "on".
         self.answered: list[dict] = []  # The newest first.
 
     def show(self, running: dict | None = None) -> None:
         content = {
             "format": FORMAT,
-            "state": "running" if running else "waiting",
+            "state": "running" if running else "waiting" if self.on else "off",
             "seen": now().isoformat(timespec="milliseconds"),
             "running": running,
             "answered": self.answered,
@@ -115,6 +122,13 @@ def do_request(file: Path, command: list[str], progress: Progress, every: float)
     asked = read_request(text)
     if why := refusal(asked, now()):
         progress.answer(file.stem, REFUSED, why)
+    elif asked["kind"] in ("on", "off"):
+        progress.on = asked["kind"] == "on"
+        progress.answer(file.stem, DONE)
+    elif asked["kind"] == "stop":  # A run looks for this itself, so here it comes too late.
+        progress.answer(file.stem, REFUSED, "That run is not going any more.")
+    elif not progress.on:
+        progress.answer(file.stem, REFUSED, "The Engine is off.")
     elif asked["kind"] == "mark":
         if why := save_mark(progress.file.parent / "runs", asked):
             progress.answer(file.stem, REFUSED, why)
@@ -144,11 +158,14 @@ def refusal(asked: object, at: datetime) -> str | None:
         kinds = {"run": str, "answer": int, "odd": bool}
         fits = all(type(asked[name]) is kind for name, kind in kinds.items())
         return None if fits else "The mark is not complete."
-    reason = asked["reason"]
-    if not isinstance(reason, str) or not reason.strip():
-        return "Every run needs a reason: what is it for?"
-    if len(reason) > LONGEST_REASON:
-        return f"The reason is too long: at most {LONGEST_REASON} characters."
+    if asked["kind"] == "stop" and not isinstance(asked["request"], str):
+        return "The request doesn't say which run to stop."
+    if asked["kind"] == "practice":
+        reason = asked["reason"]
+        if not isinstance(reason, str) or not reason.strip():
+            return "Every run needs a reason: what is it for?"
+        if len(reason) > LONGEST_REASON:
+            return f"The reason is too long: at most {LONGEST_REASON} characters."
     try:
         age = (at - datetime.fromisoformat(asked["asked"])).total_seconds()
     except (TypeError, ValueError):  # Not a date, or one without a time zone.
@@ -187,6 +204,7 @@ def start_run(
     So it always uses the newest code, and if it breaks, we are still here.
     """
     started = now().isoformat(timespec="seconds")
+    data, stop = progress.file.parent, None
     with tempfile.TemporaryDirectory() as folder:
         at, errors = Path(folder) / "at.json", Path(folder) / "errors"
         with errors.open("wb") as said:
@@ -198,6 +216,8 @@ def start_run(
                     progress.show(
                         {"request": request, "reason": reason, "started": started} | where
                     )
+                    if stop is None and (stop := take_stop(data / "requests", request)):
+                        run.terminate()
                     time.sleep(min(every, 0.25))
             finally:
                 if run.poll() is None:  # Somebody stops us.
@@ -206,11 +226,39 @@ def start_run(
         where = read_where(at)
         if run.returncode == 0:
             progress.answer(request, DONE, run=where["run"])
-            return
-        lines = errors.read_text(encoding="utf-8", errors="replace").strip().splitlines()
-        print("\n".join(lines), flush=True)
-        why = lines[-1] if lines else f"It stopped with code {run.returncode}."
-        progress.answer(request, BROKE, why, run=where["run"], step=where["step"])
+        elif stop:
+            save_stopped(data / "runs", where["run"])
+            progress.answer(request, STOPPED, run=where["run"], step=where["step"])
+        else:
+            say_broken(request, run.returncode, errors, where, progress)
+        if stop:
+            progress.answer(stop, DONE)
+
+
+def say_broken(request: str, code: int, errors: Path, where: dict, progress: Progress) -> None:
+    lines = errors.read_text(encoding="utf-8", errors="replace").strip().splitlines()
+    print("\n".join(lines), flush=True)
+    why = lines[-1] if lines else f"It stopped with code {code}."
+    progress.answer(request, BROKE, why, run=where["run"], step=where["step"])
+
+
+def take_stop(requests: Path, request: str) -> str | None:
+    """Looks if somebody asks to stop this run, and takes that request away. All others wait."""
+    for file in sorted(requests.glob("*.json")):
+        asked = read_request(file.read_bytes())
+        if refusal(asked, now()) is None and asked["kind"] == "stop":
+            if asked["request"] == request:
+                file.unlink()
+                return file.stem
+    return None
+
+
+def save_stopped(runs: Path, run: str | None) -> None:
+    """Writes in run.json that a person stopped it. Otherwise it looks like a run that broke."""
+    if run is None or not (file := runs / run / "run.json").exists():
+        return  # It was stopped before it wrote anything.
+    record = json.loads(file.read_text(encoding="utf-8"))
+    write_json(file, record | {"stopped": now().isoformat(timespec="seconds")})
 
 
 def read_where(at: Path) -> dict:

@@ -50,8 +50,14 @@ class Puzzle:
     close: bool = False  # Its two meanings are too close, so a sentence can fit both.
 
 
-def make_questions(puzzles: list[Puzzle], seed: int) -> tuple[list[dict], list[dict]]:
-    """The questions for the reader, and the answers for us. Both have the same ids."""
+def make_questions(
+    puzzles: list[Puzzle], uses: dict[tuple[str, str], list[Sentence]], seed: int
+) -> tuple[list[dict], list[dict]]:
+    """The questions for the reader, and the answers for us. Both have the same ids.
+
+    `uses` has real sentences with each word that a reason can name. The reader sees them, so it
+    doesn't have to trust its own memory about what the word means.
+    """
     chance = np.random.default_rng(seed)
     both = [
         *hidden_words(puzzles),
@@ -61,6 +67,11 @@ def make_questions(puzzles: list[Puzzle], seed: int) -> tuple[list[dict], list[d
     ]
     order = chance.permutation(len(both))
     questions = [{"id": n, **both[place][0]} for n, place in enumerate(order)]
+    for question in questions:
+        if question["kind"] == "sentence":
+            other = "fa" if question["language"] == "en" else "en"
+            real = uses[other, question["meaning"]]
+            question["real uses"] = [{"word": as_written(use), **show(use)} for use in real]
     answers = [{"id": n, **both[place][1]} for n, place in enumerate(order)]
     return questions, answers
 
@@ -155,9 +166,21 @@ def reason(puzzle: Puzzle, sentence: Sentence, meaning: str) -> dict:
         "kind": "sentence",
         "language": puzzle.has,
         "word": sentence.word,
+        "meaning": meaning,
         "reason": f"Here «{sentence.word}» means the same as «{meaning}».",
         **show(sentence),
     }
+
+
+def words_of_reasons(puzzles: list[Puzzle]) -> list[tuple[str, str]]:
+    """Every word that a reason can name, with its language."""
+    return sorted(
+        {
+            ("fa" if puzzle.has == "en" else "en", word)
+            for puzzle in puzzles
+            for word in (puzzle.gone, puzzle.left[0])
+        }
+    )
 
 
 def others(puzzle: Puzzle, puzzles: list[Puzzle]) -> list[str]:
@@ -176,6 +199,11 @@ def page(puzzle: Puzzle, sentences: list[Sentence]) -> dict:
         "we already have": list(puzzle.left),
         "sentences": [show(sentence) for sentence in sentences],
     }
+
+
+def as_written(use: Sentence) -> str:
+    """The word exactly as it stands in the sentence, for example with an Arabic letter."""
+    return use.sentence[use.word_start - use.start : use.word_end - use.start]
 
 
 def show(sentence: Sentence) -> dict:

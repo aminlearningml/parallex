@@ -76,6 +76,7 @@ from parallex.evals import (
     table_of_made_up_words,
     try_big_gaps,
     try_made_up_words,
+    words_of_reasons,
     write_answer_sheet,
     write_exam_sheet,
     write_real_sheet,
@@ -86,6 +87,7 @@ from parallex.evidence import (
     Limits,
     Pair,
     Reading,
+    Sentence,
     conclusion,
     pick_sentences,
     read_sentences,
@@ -97,6 +99,7 @@ from parallex.learning import count_neighbors
 from parallex.waiting import Steps, wait, write_json
 
 LANGUAGES = ("en", "fa")
+USES = 8  # Real sentences that show the AI reader what a word means
 
 
 def main(arguments: list[str] | None = None) -> None:
@@ -143,8 +146,12 @@ def main(arguments: list[str] | None = None) -> None:
     meaning.add_argument("--right", type=int, required=True, help="how many mean the idea")
     kind.add_argument("kind", choices=KINDS)
     steps.add_parser("ai-practice", help="make practice questions for the AI that reads sentences")
+    ai_exam = steps.add_parser("ai-exam", help="open the exam for the AI reader, once")
+    ai_exam.add_argument("reader", type=Path, help="reader.json of the practice that it passed")
+    ai_exam.add_argument("--again", metavar="WHY", help="open it again, and write down why")
+    ai_exam.add_argument("--reason", metavar="WHY", help="one sentence: what is this exam for?")
     ai_mark = steps.add_parser("ai-mark", help="mark what the AI answered")
-    ai_mark.add_argument("folder", type=Path, help="the folder that ai-practice made")
+    ai_mark.add_argument("folder", type=Path, help="the folder with the questions")
     options = parser.parse_args(arguments)
 
     if options.step == "corpus":
@@ -177,6 +184,8 @@ def main(arguments: list[str] | None = None) -> None:
         run_kind(options)
     elif options.step == "ai-practice":
         run_ai_practice(options)
+    elif options.step == "ai-exam":
+        run_ai_exam(options)
     elif options.step == "ai-mark":
         run_ai_mark(options)
     else:
@@ -696,24 +705,70 @@ def make_known_reasons(
 def run_ai_practice(options: argparse.Namespace) -> None:
     """Questions for the AI that reads sentences, about the gaps that the Owner has read (RFC-006).
 
-    The exam will ask about the other gaps. There is no command for it yet: first the reader must
-    exist, so that we can check that nobody changed it between the practice and the exam.
+    The exam asks about the other gaps, so practice never shows a sentence of the exam.
     """
+    write_ai_questions(options, "practice", solved=True)
+
+
+def run_ai_exam(options: argparse.Namespace) -> None:
+    """The exam for the AI reader, once. Only for the reader that passed the practice."""
+    reason = need_reason(options)
+    folders = options.data / "ai-reader"
+    before = len(list(folders.glob("*-exam")))
+    if before and not (options.again or "").strip():
+        raise SystemExit(
+            f"No exam: it was already opened ({before} before this). A second look is not a fair "
+            'test any more. If you still need it: parallex ai-exam --again "why"'
+        )
+    practice = [
+        json.loads(file.read_text("utf-8")) for file in folders.glob("*-practice/marks.json")
+    ]
+    if not options.reader.exists():
+        raise SystemExit(f"{options.reader} is not there. It is in the folder of the practice.")
+    reader = json.loads(options.reader.read_text(encoding="utf-8"))
+    if not any(marks["passed"] and marks["reader"] == reader for marks in practice):
+        raise SystemExit("No exam: this reader has not passed a practice yet.")
+    about = {"reason": reason, "why again": options.again, "reader": reader}
+    write_ai_questions(options, "exam", solved=False, about=about)
+
+
+def write_ai_questions(
+    options: argparse.Namespace, kind: str, solved: bool, about: dict | None = None
+) -> None:
     settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
-    puzzles = make_puzzles(options, settings, solved=True)
-    questions, answers = make_questions(puzzles, settings["seed"])
-    folder = options.data / "ai-reader" / f"{datetime.now(UTC):%Y-%m-%d-%H%M%S}-practice"
+    folders = options.data / "ai-reader"
+    # Instructions get better with the mistakes of a practice. So the next one needs new sentences,
+    # or a pass would only show that the instructions fit the old ones.
+    before = list(folders.glob("*-practice/questions.json")) if solved else []
+    seen = {
+        line["sentence"]
+        for file in before
+        for question in json.loads(file.read_text(encoding="utf-8"))["questions"]
+        for line in question.get("sentences", [question])
+    }
+    # The sentences stand in a random order. So we take more of them, and leave out the seen ones.
+    puzzles = make_puzzles(options, settings, solved, seen, times=1 + 2 * len(before))
+    uses = find_uses(options, settings, words_of_reasons(puzzles))
+    questions, answers = make_questions(puzzles, uses, settings["seed"] + len(before))
+    folder = folders / f"{datetime.now(UTC):%Y-%m-%d-%H%M%S}-{kind}"
     folder.mkdir(parents=True)
+    if about:
+        write_json(folder / "exam.json", about)
     write_json(folder / "questions.json", {"questions": questions})
     write_json(folder / "answers-open-later.json", {"answers": answers})
     show(dict(Counter(answer["part"] for answer in answers)))
     print(f"The questions: {folder / 'questions.json'}")
 
 
-def make_puzzles(options: argparse.Namespace, settings: dict, solved: bool) -> list[Puzzle]:
-    """The gaps we made ourselves: the ones that the Owner has read, or all the others."""
+def make_puzzles(
+    options: argparse.Namespace, settings: dict, solved: bool, seen: set[str], times: int
+) -> list[Puzzle]:
+    """The gaps we made ourselves: the ones that the Owner has read, or all the others.
+
+    Without the sentences that a reader has `seen` before.
+    """
     with open(options.word_lists / "solved-puzzles.csv", encoding="utf-8", newline="") as file:
-        seen = {(row["idea"], row["gone"]) for row in csv.DictReader(file)}
+        owner_read = {(row["idea"], row["gone"]) for row in csv.DictReader(file)}
     with open(options.word_lists / "close-meanings.csv", encoding="utf-8", newline="") as file:
         close = {row["idea"] for row in csv.DictReader(file)}
     used = {name: idea for name, (use, idea) in read_ideas(options).items() if use == "used"}
@@ -721,15 +776,14 @@ def make_puzzles(options: argparse.Namespace, settings: dict, solved: bool) -> l
     known = [
         one
         for one in find_known_reasons(ideas, used, **settings["big_gaps"])
-        if ((one.idea, one.gone) in seen) == solved
+        if ((one.idea, one.gone) in owner_read) == solved
     ]
-    gaps = find_sentences(options, settings, [(one.has, one.words) for one in known])
+    gaps = find_sentences(options, settings, [(one.has, one.words) for one in known], times)
     puzzles: dict[tuple[str, str], Puzzle] = {}
     for one, gap in zip(known, gaps, strict=True):
-        sentences = gap.found.sentences
-        if (
-            len(sentences) >= 2 * READ
-        ):  # Of each word that is gone, the biggest gap that has enough.
+        sentences = [one for one in gap.found.sentences if one.sentence not in seen]
+        # Of each word that is gone, we use the biggest gap that has enough sentences.
+        if len(sentences) >= 2 * READ:
             words, bridge = one.words(one.has)
             left = one.fa if one.has == "en" else one.en
             is_close = one.idea in close
@@ -738,11 +792,36 @@ def make_puzzles(options: argparse.Namespace, settings: dict, solved: bool) -> l
     return list(puzzles.values())
 
 
+def find_uses(
+    options: argparse.Namespace, settings: dict, words: list[tuple[str, str]]
+) -> dict[tuple[str, str], list[Sentence]]:
+    """Some random sentences with each word, from texts of native speakers."""
+    uses = {}
+    for language in ("en", "fa"):
+        mine = [word for spoken, word in words if spoken == language]
+        found = pick_sentences(
+            **text_files(options, language),
+            pairs=[Pair(tuple(word.split(" + "))) for word in mine],
+            most=USES,
+            seed=settings["seed"],
+            **how_we_counted(options, language),
+        )
+        uses |= {(language, word): one.sentences for word, one in zip(mine, found, strict=True)}
+    if few := [word for (_, word), sentences in uses.items() if len(sentences) < USES]:
+        raise SystemExit(f"{len(few)} words have fewer than {USES} real sentences.")
+    return uses
+
+
 def run_ai_mark(options: argparse.Namespace) -> None:
-    """Marks said.jsonl, which the reader wrote: one line for each question, {"id", "answer"}."""
+    """Marks what tools/ai_reader.py wrote: said.jsonl, with one line for each question."""
     folder = options.folder
     if not (folder / "said.jsonl").exists():
         raise SystemExit(f"{folder / 'said.jsonl'} is not there yet, so there is nothing to mark.")
+    reader = json.loads((folder / "reader.json").read_text(encoding="utf-8"))
+    if (folder / "exam.json").exists():
+        exam = json.loads((folder / "exam.json").read_text(encoding="utf-8"))
+        if exam["reader"] != reader:
+            raise SystemExit("This is not the reader that passed the practice, so it can't count.")
     answers = json.loads((folder / "answers-open-later.json").read_text(encoding="utf-8"))
     said: dict[int, str] = {}
     for line in (folder / "said.jsonl").read_text(encoding="utf-8").splitlines():
@@ -750,17 +829,19 @@ def run_ai_mark(options: argparse.Namespace) -> None:
         if reply["id"] in said:
             raise SystemExit(f"Question {reply['id']} has two answers, and only one can count.")
         said[reply["id"]] = reply["answer"]
+    if missing := len(answers["answers"]) - len(said):
+        raise SystemExit(f"The reader is not done: {missing} questions to go.")
     forms = read_forms(options)
 
     def one_form(word: str, language: str) -> str:
         cleaned = " ".join(part for part, _, _ in find_words(word, language))
         return forms[language].get(cleaned, cleaned)
 
-    result = mark_reader(answers["answers"], said, one_form)
+    result = {"reader": reader} | mark_reader(answers["answers"], said, one_form)
     write_json(folder / "marks.json", result)
     for name, part in result["parts"].items():
         print(f"{name:20} {part['right']} of {part['of']}, needed {part['needed']}")
-    show({"no answer": result["no answer"], "this practice": result["passed"]})
+    show({"no answer": result["no answer"], "all parts together": result["passed"]})
 
 
 def make_reading(
@@ -1058,11 +1139,15 @@ def how_we_counted(options: argparse.Namespace, language: str) -> dict:
 
 
 def find_sentences(
-    options: argparse.Namespace, settings: dict, asked: list[tuple[str, Callable]]
+    options: argparse.Namespace,
+    settings: dict,
+    asked: list[tuple[str, Callable]],
+    times: int = 1,
 ) -> list[Gap]:
     """For each gap: the language that has it, and a function that gives its words in a language.
 
-    We ask for all gaps at once, because reading the texts is the slow part.
+    We ask for all gaps at once, because reading the texts is the slow part. With `times`, we take
+    that many times the sentences that a gap needs.
     """
     pairs, found = {}, {}
     for language in ("en", "fa"):
@@ -1070,7 +1155,7 @@ def find_sentences(
         found[language] = pick_sentences(
             **text_files(options, language),
             pairs=pairs[language],
-            most=how_many(settings),
+            most=times * how_many(settings),
             seed=settings["seed"],
             **how_we_counted(options, language),
         )

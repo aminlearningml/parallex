@@ -136,7 +136,7 @@ This was too easy to choose between them.
 In part 4, Claude decided which answers were right. Here the labels come from other people: Persian pairs of [XL-WiC](../data/corpora-and-licensing.md). Both sentences of a pair have the same word. In half of the pairs it means the same, and in half it doesn't.
 
 ### First Test, 200 Pairs: Failed
-The reader was Gemma 4 26B with the first instructions of RFC-006, step 3, and nothing was changed for this test. It read the first sentence, and the second one as its only example. We wrote the limits before any answer. They are the shares of parts 3 and 3b of the exam. We ran it once, on 2026-12-26.
+The reader was Gemma 4 26B with the instructions that RFC-006, step 3, had at that time, and nothing was changed for this test. It read the first sentence, and the second one as its only example. We wrote the limits before any answer. They are the shares of parts 3 and 3b of the exam. We ran it once, on 2026-12-26.
 
 | Pairs with | Result | Needed | Passed? |
 | :--- | ---: | ---: | :--- |

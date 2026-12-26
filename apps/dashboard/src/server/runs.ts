@@ -15,6 +15,7 @@ import type {
   Score,
   Test,
 } from "../shared/run.ts";
+import type { ReadersFile } from "./readers.ts";
 
 type RunFile = {
   kind: Kind;
@@ -45,6 +46,7 @@ export type Formats = {
   answers: ValidateFunction<AnswersFile>;
   marks: ValidateFunction<MarksFile>;
   progress: ValidateFunction<ProgressFile>;
+  readers: ValidateFunction<ReadersFile>;
   request: ValidateFunction<object>;
 };
 
@@ -58,6 +60,7 @@ export async function readFormats(contracts: string): Promise<Formats> {
     answers: ajv.compile<AnswersFile>((await read("answers")) as object),
     marks: ajv.compile<MarksFile>((await read("marks")) as object),
     progress: ajv.compile<ProgressFile>((await read("progress")) as object),
+    readers: ajv.compile<ReadersFile>((await read("readers")) as object),
     request: ajv.compile<object>((await read("request")) as object),
   };
 }

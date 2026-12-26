@@ -1,0 +1,117 @@
+{
+  "format": 1,
+  "needed": {
+    "right": 0.95,
+    "found": 0.8
+  },
+  "tests": [
+    {
+      "id": "a-trial.a-model-grammar-explains",
+      "model": {
+        "name": "A made-up model",
+        "maker": "A maker",
+        "gigabytes": 5.5
+      },
+      "way": "it explains first",
+      "sentences": "first",
+      "updated": "2026-01-02T03:04:05+00:00",
+      "done": 4,
+      "total": 4,
+      "seconds": 1.5,
+      "result": "not reached",
+      "right": {
+        "count": 1,
+        "of": 2,
+        "share": 0.5,
+        "enough": false
+      },
+      "found": {
+        "count": 1,
+        "of": 2,
+        "share": 0.5,
+        "enough": false
+      },
+      "answers": [
+        {
+          "text": "او صبر کرد.",
+          "noun": "صبر",
+          "verb": "کرد",
+          "correct": "yes",
+          "said": "yes",
+          "why": "صبر کردن is one verb.",
+          "mark": "right",
+          "seconds": 1.5
+        },
+        {
+          "text": "او کتاب را گرفت.",
+          "noun": "کتاب",
+          "verb": "گرفت",
+          "correct": "no",
+          "said": "yes",
+          "why": null,
+          "mark": "wrong",
+          "seconds": 1.5
+        },
+        {
+          "text": "او نان خرید.",
+          "noun": "نان",
+          "verb": "خرید",
+          "correct": "no",
+          "said": "no",
+          "why": null,
+          "mark": "right",
+          "seconds": 1.5
+        },
+        {
+          "text": "ما کار کردیم.",
+          "noun": "کار",
+          "verb": "کردیم",
+          "correct": "yes",
+          "said": null,
+          "why": null,
+          "mark": "no answer",
+          "seconds": 1.5
+        }
+      ]
+    },
+    {
+      "id": "a-trial.a-model-new-thinks",
+      "model": {
+        "name": "A made-up model",
+        "maker": "A maker",
+        "gigabytes": 5.5
+      },
+      "way": "a rule, and it thinks",
+      "sentences": "new",
+      "updated": "2026-01-02T04:04:05+00:00",
+      "done": 1,
+      "total": 10,
+      "seconds": 1.5,
+      "result": "not finished",
+      "right": {
+        "count": 0,
+        "of": 0,
+        "share": null,
+        "enough": false
+      },
+      "found": {
+        "count": 0,
+        "of": 0,
+        "share": null,
+        "enough": false
+      },
+      "answers": [
+        {
+          "text": "او نان خرید.",
+          "noun": "نان",
+          "verb": "خرید",
+          "correct": "no",
+          "said": "no",
+          "why": null,
+          "mark": "right",
+          "seconds": 1.5
+        }
+      ]
+    }
+  ]
+}

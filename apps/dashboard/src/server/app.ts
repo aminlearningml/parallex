@@ -5,6 +5,7 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { secureHeaders } from "hono/secure-headers";
 import { ask, readEngine } from "./engine.ts";
+import { readTest, readTests } from "./readers.ts";
 import { type Formats, readDetails, readRuns } from "./runs.ts";
 
 const OUR_NAMES = new Set(["localhost", "127.0.0.1"]);
@@ -31,6 +32,15 @@ export function makeApp(data: string, formats: Formats, page = "dist"): Hono {
     const found = await readDetails(data, context.req.param("id"), formats);
     if (!found) return context.json({ problem: "There is no such run." }, 404);
     return context.json(found, "problem" in found ? 422 : 200);
+  });
+  app.get("/api/models", async (context) => {
+    context.header("Cache-Control", "no-store");
+    return context.json(await readTests(data, formats));
+  });
+  app.get("/api/models/:id", async (context) => {
+    context.header("Cache-Control", "no-store");
+    const found = await readTest(data, context.req.param("id"), formats);
+    return found ? context.json(found) : context.json({ problem: "There is no such test." }, 404);
   });
   app.get("/api/engine", async (context) => {
     context.header("Cache-Control", "no-store");

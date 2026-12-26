@@ -75,6 +75,7 @@ All of them are in `data/`, which Git ignores.
 | `progress.json` | Engine | Off, waiting or running, the step, how far, and the time of the last sign of life |
 | `runs/<run>/run.json` | Engine | As today, plus the **reason** and the **attributes** |
 | `runs/<run>/answers.json` | Engine | **New.** Each tested word, the correct word, its place, the first answers, and if it was right |
+| `readers.json` | Engine | **New.** How the AI models do that may read sentences for us one day |
 | `runs/<run>/marks.json` | Engine | **New.** The samples that the Owner marked as odd |
 
 **Why `answers.json`:** today the full answers are in a Parquet file, and the marks are made while the Engine runs. If the page worked them out again, there would be two judges, and they could disagree. So the Engine writes down what it decided, and the page only shows it.
@@ -103,6 +104,18 @@ The formats are described in `contracts/` with [JSON Schema](https://json-schema
 - It refuses requests that come from another website.
 - It can only write in `requests/`, and it can only read the rest.
 - The page shows all words as plain text, because the words come from the web.
+
+### The AI Models
+*Added on 2026-12-26, because the Owner wants to see the models of [RFC-006](006-ai-reader.md) and their progress.*
+
+A second view, "AI models", next to the view of the Engine:
+- **A test that is going** shows how many sentences are done, and about how long it still takes.
+- **Two graphs,** because a model needs both: how often is its yes right (95%), and how many real verbs did it find (80%)?
+- **A pop-up** for each test, with the same six questions and random samples.
+
+A trial outside the Engine asks the models. The waiting Engine only reads its answers and marks them, so the page still marks nothing. It never changes a file of the trial.
+
+**This is practice.** The exam of RFC-006 has other sentences and more parts, so the page never says that a model passed. Other practice sentences get their own graph, because one set can be easier than another. Tests that a person judged, such as the puzzles, are not shown.
 
 ### New Packages
 All are free and open source.

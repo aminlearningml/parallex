@@ -565,7 +565,7 @@ dialog p {
   position: sticky;
   left: 6px;
 }
-.parts > span:last-child {
+.row .parts > span:last-child {
   background: #d6e4fb;
 }
 .row:hover .name {
@@ -754,4 +754,108 @@ dialog p {
     left: 0;
     width: auto;
   }
+}
+
+/* The AI models */
+.views {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 22px;
+}
+.views > * {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #c3cddf;
+  border-radius: 20px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.views [aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+.going p {
+  margin: 4px 0;
+}
+.going progress {
+  width: 100%;
+  height: 12px;
+  accent-color: var(--good);
+}
+.models h3 {
+  margin: 20px 0 8px;
+  font-size: 16px;
+}
+.models h3 .small {
+  margin-left: 8px;
+  font-weight: 400;
+}
+.bars {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bar-of {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  padding: 6px 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.bar-of:hover {
+  background: rgb(29 85 196 / 7%);
+}
+.bar-of strong {
+  margin-top: 4px;
+  color: var(--color);
+}
+.bars .space {
+  position: relative;
+  width: 100%;
+  height: 130px;
+  border-bottom: 1px solid #8390ab;
+}
+.bars .value {
+  position: absolute;
+  right: 28%;
+  bottom: 0;
+  left: 28%;
+  border-radius: 4px 4px 0 0;
+  background: var(--color);
+}
+.bars .need {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 3px;
+  background: var(--ink);
+}
+.labels {
+  margin-top: 14px;
+  font-size: 14px;
+}
+.outcome .numbers + p {
+  margin-top: 10px;
+}
+.no-answer,
+.unfinished {
+  --color: var(--quiet);
+}
+.sentences td:first-child {
+  width: 62%;
+}
+.sentences mark {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: #ffe39a;
+  color: inherit;
 }

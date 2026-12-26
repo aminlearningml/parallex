@@ -102,7 +102,7 @@ type Shown = { tests: ModelTest[]; needed: Needed; open: (id: string) => void };
 /** Two graphs over the same tests, because a model needs both. */
 function Graphs({ tests, needed, open }: Shown) {
   return (
-    <div className="scroll">
+    <div className="scroll sized">
       <div className="models" style={{ minWidth: tests.length * 84, maxWidth: tests.length * 160 }}>
         <Bars
           title="It says yes: how often is that right?"

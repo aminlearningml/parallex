@@ -354,20 +354,59 @@ dialog p {
   accent-color: var(--good);
 }
 .samples {
+  width: 100%;
   margin: 8px 0 18px;
-  padding: 0;
-  list-style: none;
+  border-collapse: collapse;
 }
-.samples li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 16px;
-  padding: 10px 0;
+.samples th,
+.samples td {
+  padding: 10px 14px 10px 0;
+  text-align: left;
+}
+.samples th {
+  padding-block: 0;
+}
+.samples tr > :last-child {
+  padding-right: 0;
+}
+.samples tbody tr + tr {
   border-top: 1px solid var(--line);
 }
+.explain {
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--quiet);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.samples th i {
+  display: inline-block;
+  width: 18px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: #e9edf5;
+  color: var(--ink);
+  font-size: 12px;
+  font-style: normal;
+  line-height: 18px;
+  text-align: center;
+}
+.samples [aria-expanded="true"] i {
+  background: var(--good);
+  color: #fff;
+}
+.samples .meaning td {
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #edf2fb;
+}
 .asked {
-  flex: 0 0 150px;
+  width: 130px;
   line-height: 1.35;
 }
 .asked strong,
@@ -378,7 +417,6 @@ dialog p {
   font-size: 17px;
 }
 .first {
-  flex: 1 1 260px;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -394,7 +432,7 @@ dialog p {
   font-weight: 700;
 }
 .mark {
-  flex: 0 0 96px;
+  width: 80px;
   font-weight: 700;
   line-height: 1.35;
   color: var(--color);
@@ -638,7 +676,7 @@ dialog p {
   flex: 1 1 240px;
 }
 .odd {
-  flex: 0 0 132px;
+  width: 124px;
   min-height: 36px;
   border: 1px solid #8390ab;
   border-radius: 8px;
@@ -668,5 +706,19 @@ dialog p {
   }
   .six dd {
     margin-bottom: 10px;
+  }
+  /* The names stand above the samples, and each sample becomes a small block. */
+  .samples tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 16px;
+    padding: 8px 0;
+  }
+  .samples td {
+    padding: 0;
+  }
+  .samples .meaning {
+    padding: 0 0 8px;
   }
 }

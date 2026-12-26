@@ -24,6 +24,16 @@ The rule is the same as for [fear](fear-words.md): Claude read 20 random uses, o
 
 Other forms count too, such as *worries* and نگرانی‌ها. They are in [idea-forms.csv](../../apps/engine/word-lists/idea-forms.csv).
 
+**The same kinds of words in both languages** ([RFC-008](../rfcs/008-phrases.md) asks for this):
+
+| Kind | English | Persian |
+| :--- | :--- | :--- |
+| The feeling | worry | نگرانی |
+| The verb | worry, worrying | نگران بودن, counted as نگران |
+| What a person is | worried | نگران |
+| The phrase | "worry about", counted as *worry* | *نگرانِ ...*, counted as نگران |
+| Left out | concern, concerned | دلواپسی، دلشوره، دغدغه |
+
 ## What This Can't Show
 - **Claude, an AI, read the sentences.** Nobody has checked its counts, and some uses were unclear.
 - **دلشوره is a real word for worry that we leave out.** If the Engine says that Persian lacks something, دلشوره may still have it. The same goes for *concern* in English.

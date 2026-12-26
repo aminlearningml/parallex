@@ -2,6 +2,8 @@
 
 > Status: **Chosen in [ADR-001](../adr/001-text-sources.md):** FineWeb2 and FineWeb, Wikipedia, and literature (Ganjoor and Project Gutenberg). The other rows are not in use. Checked 2026-12-24.
 >
+> **Proposed in [ADR-005](../adr/005-everyday-language.md):** personal blogs and forums from FineWeb2 and FineWeb, and film and TV talk that we only look at. Checked 2026-12-26.
+>
 > A license here covers the **collection**. The copyright of each web page stays with its author.
 
 ## Requirements Checklist
@@ -19,6 +21,7 @@
 | [HPLT 3.0](https://huggingface.co/datasets/HPLT/HPLT3.0) `pes_Arab` | Mixed web, 2012 to 2024 | Not checked | 133 million texts | CC0 for the packaging | Collection: yes. Pages: check | Partly the same source as FineWeb2 |
 | [Ganjoor](https://ganjoor.net/) | Literature, mostly poetry, about the 9th to 20th century | Mostly | Not checked | No single license. [Its FAQ](https://ganjoor.net/faq) says to check each work | Check each work | Data can be downloaded. Modern editions may have copyright |
 | [Persian Wikisource](https://dumps.wikimedia.org/fawikisource/) | Old books and documents | Not checked | 35,040 pages | Check each work | Check each work | Small. Could add prose to Ganjoor's poetry |
+| [Filimo subtitles](https://huggingface.co/datasets/PerSets/filimo-persian-asr) | Films and series, spoken style | Looks native. See the [check](../research/everyday-language.md) | 2.2 million words | Page says CC0. **The uploader probably doesn't own the films** | **Unknown** | No film name for a line, so no provenance |
 
 ## Candidate Sources — English (`en`)
 | Source | Genre / Register | Native? | Size Est. | License | Commercial OK? | Notes / Risks |
@@ -26,6 +29,7 @@
 | [FineWeb](https://huggingface.co/datasets/HuggingFaceFW/fineweb) | Mixed web | Not checked | Not checked | ODC-By 1.0, plus Common Crawl's terms | Collection: yes. Pages: check | Same makers and source as FineWeb2 |
 | [English Wikipedia](https://dumps.wikimedia.org/enwiki/) | Encyclopedia | Not checked | 26 GB, compressed | CC BY-SA 4.0 | Yes, with credit and the same license | Few texts about feelings |
 | [Project Gutenberg](https://huggingface.co/datasets/common-pile/project_gutenberg) | Literature, mostly old books | Partly. Includes translated books | 71,810 books | Public domain in the US | Check in other countries | Translated books must be tagged |
+| [TV and film scripts](https://huggingface.co/datasets/sedthh/tv_dialogue) | Films and series, spoken style | Not checked | 36 million words, with stage directions | Page says MIT. **The uploader probably doesn't own the scripts** | **Unknown** | Every script has its title |
 
 ## Labeled Sentences (Tests Only)
 These are **not** a corpus. We never learn from them or show them as proof sentences. They only test our Persian tools ([stack trial](../research/stack-trial.md)). Chosen in [ADR-003](../adr/003-tech-stack.md).

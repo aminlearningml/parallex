@@ -1,9 +1,9 @@
 # RFC-006: AI Readers That Must Pass an Exam
 
-- **Status:** Draft
+- **Status:** Approved
 - **Related ADRs:** ADR-001, ADR-002, ADR-003, ADR-006, ADR-007
 
-> This is a draft to read and change. Merging it means that the Owner agrees with the design. The free tools are chosen (step 1 below). No code is written yet.
+> The Owner agreed with this design by merging it. The free tools are chosen, and the questions and the marking are built (steps 1 and 2 below).
 >
 > **Changed on 2026-12-26,** after the [trial](../research/ai-reader-trial.md): a grammar program does the grammar, not a chat model ([ADR-006](../adr/006-grammar-tool.md)). **One specialist, Gemma, does meaning and context together** ([ADR-007](../adr/007-reading-model.md)), because a second vote did not help in practice. Below, "the panel" means these two.
 
@@ -135,7 +135,7 @@ Practice comes first, on the 10 puzzles that the Owner already solved, and on la
 
 All four parts must pass. The limits of part 4 are the ones we already use for phrases (eval F). Part 1 asks for the same share as the Owner's reading test, 8 of 10.
 
-**Why part 1 has 16:** on today's texts, 24 different words can be taken away with enough sentences left. The Owner's test used 10 of the same list, and 16 of the 24 were not in it.
+**Why part 1 has 16:** on today's texts, 24 different words can be taken away with enough sentences left. The Owner's test used 10 of the same list, and 16 of the 24 were not in it. *When we built it on 2026-12-26, exactly 16 had the 20 sentences that the exam needs, so there is no spare.*
 
 **Why part 4 matters most for Persian:** only about 1 in 4 of the hidden-word cases has Persian sentences to read. The rest are English. So part 1 alone would mostly test English. We report the score of each language apart.
 
@@ -202,7 +202,7 @@ They run one after the other, so the computer needs memory for only one at a tim
 ### Files and Parts
 | Part | What changes |
 | :--- | :--- |
-| `reader` (new) | Asks the AI models on our own computer and saves the votes |
+| `reader` (new) | Asks the AI model on our own computer and saves its answers. The Engine only gives it a file with questions, and reads a file with answers |
 | `evals` | Builds and scores the exam |
 | `evidence` | Also picks trick sentences |
 | `cli.py` | One command to practice, one for the exam, one to read a gap |
@@ -240,7 +240,7 @@ If the model or the instructions change, the old pass no longer counts.
 Each step is one pull request or decision, and we can stop after any of them.
 
 1. **A small trial and an ADR for the AI models.** We try a few free models on Persian sentences that linguists labeled and that are not in the exam. No code before the Owner accepts it. Then this design can become Approved. *Done: grammar ([ADR-006](../adr/006-grammar-tool.md)), and meaning and context ([ADR-007](../adr/007-reading-model.md)).*
-2. **Build the exam and the practice,** tested with a pretend AI.
+2. **Build the exam and the practice,** tested with a pretend AI. *Done: `parallex ai-practice` and `parallex ai-mark`. The exam uses the same code. Its own command comes in step 3, together with the check that nobody changed the reader after the practice.*
 3. **The reader and the panel.** Practice with the real model on whole gaps, and compare two small things: time to think, and a score that shows how sure it is.
 4. **The exam, once.** We stop here and look at the result together.
 5. **If it passes:** read the gaps of the hard ideas that are open.

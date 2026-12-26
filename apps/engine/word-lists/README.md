@@ -10,6 +10,7 @@ The Engine reads these files. GitHub shows each one as a table.
 | [everyday.csv](everyday.csv) | 59 | The main test. **For the real run only** |
 | [easy.csv](easy.csv) | 5 | The easy ideas, for the quick look. **For the real run only** |
 | [ideas.csv](ideas.csv) | 78 | Ideas with several words in a language (RFC-003). `finding` is a hard idea. Now [fear](../../../docs/research/fear-words.md) and [worry](../../../docs/research/worry-words.md). `used` means: it was in an exam, so we have seen the answers. Now the words of the first exam, which **failed**, and of the second, which **passed**. A new exam needs new words. Why these: [exam words](../../../docs/research/exam-words.md) |
+| [solved-puzzles.csv](solved-puzzles.csv) | 10 | Words that we took away for the reading test, and that the Owner has solved. The AI reader practices on these (RFC-006). Its exam uses the others |
 | [forms.csv](forms.csv) | 186 | Other forms that count as an English word on the lists: *years* counts as *year*, and *colour* as *color*. The exam words in `ideas.csv` have none: we count them only in the spelling we read |
 | [idea-forms.csv](idea-forms.csv) | 93 | Other forms that count as a word of a hard idea, in both languages: می‌ترسم counts as ترس, and *fears* as *fear* |
 | [translation-signs.csv](translation-signs.csv) | 9 | Signs that a text is translated, such as «مترجم:». Each has a real example, and a sentence that looks like it but isn't one. `teaches` says if the learned score may learn from it |

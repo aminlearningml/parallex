@@ -33,15 +33,19 @@ from parallex.corpus import (
 )
 from parallex.evals import (
     ALSO_REPORTED,
+    READ,
     SELF_MATCH,
     TOP,
+    Puzzle,
     exam_answers,
     find_known_reasons,
     judge_big_gaps,
     judge_made_up_words,
+    make_questions,
     mark,
     mark_exam,
     mark_pair,
+    mark_reader,
     mark_real,
     old_answers,
     ordinary,
@@ -124,6 +128,9 @@ def main(arguments: list[str] | None = None) -> None:
     meaning.add_argument("word")
     meaning.add_argument("--right", type=int, required=True, help="how many mean the idea")
     kind.add_argument("kind", choices=KINDS)
+    steps.add_parser("ai-practice", help="make practice questions for the AI that reads sentences")
+    ai_mark = steps.add_parser("ai-mark", help="mark what the AI answered")
+    ai_mark.add_argument("folder", type=Path, help="the folder that ai-practice made")
     options = parser.parse_args(arguments)
 
     if options.step == "corpus":
@@ -154,6 +161,10 @@ def main(arguments: list[str] | None = None) -> None:
         run_meaning(options)
     elif options.step == "kind":
         run_kind(options)
+    elif options.step == "ai-practice":
+        run_ai_practice(options)
+    elif options.step == "ai-mark":
+        run_ai_mark(options)
     else:
         parser.print_help()
 
@@ -597,6 +608,73 @@ def make_known_reasons(
         json.dumps(answers, indent=2, ensure_ascii=False), encoding="utf-8"
     )
     print(f"The page to read: {page}")
+
+
+def run_ai_practice(options: argparse.Namespace) -> None:
+    """Questions for the AI that reads sentences, about the gaps that the Owner has read (RFC-006).
+
+    The exam will ask about the other gaps. There is no command for it yet: first the reader must
+    exist, so that we can check that nobody changed it between the practice and the exam.
+    """
+    settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
+    puzzles = make_puzzles(options, settings, solved=True)
+    questions, answers = make_questions(puzzles, settings["seed"])
+    folder = options.data / "ai-reader" / f"{datetime.now(UTC):%Y-%m-%d-%H%M%S}-practice"
+    folder.mkdir(parents=True)
+    write_json(folder / "questions.json", {"questions": questions})
+    write_json(folder / "answers-open-later.json", {"answers": answers})
+    show(dict(Counter(answer["part"] for answer in answers)))
+    print(f"The questions: {folder / 'questions.json'}")
+
+
+def make_puzzles(options: argparse.Namespace, settings: dict, solved: bool) -> list[Puzzle]:
+    """The gaps we made ourselves: the ones that the Owner has read, or all the others."""
+    with open(options.word_lists / "solved-puzzles.csv", encoding="utf-8", newline="") as file:
+        seen = {(row["idea"], row["gone"]) for row in csv.DictReader(file)}
+    used = {name: idea for name, (use, idea) in read_ideas(options).items() if use == "used"}
+    ideas = Ideas(options.data / "links", settings["seed"])
+    known = [
+        one
+        for one in find_known_reasons(ideas, used, **settings["big_gaps"])
+        if ((one.idea, one.gone) in seen) == solved
+    ]
+    gaps = find_sentences(options, settings, [(one.has, one.words) for one in known])
+    puzzles: dict[tuple[str, str], Puzzle] = {}
+    for one, gap in zip(known, gaps, strict=True):
+        sentences = gap.found.sentences
+        if (
+            len(sentences) >= 2 * READ
+        ):  # Of each word that is gone, the biggest gap that has enough.
+            words, bridge = one.words(one.has)
+            left = one.fa if one.has == "en" else one.en
+            puzzle = Puzzle(one.has, one.gone, words, bridge, left, sentences)
+            puzzles.setdefault((one.idea, one.gone), puzzle)
+    return list(puzzles.values())
+
+
+def run_ai_mark(options: argparse.Namespace) -> None:
+    """Marks said.jsonl, which the reader wrote: one line for each question, {"id", "answer"}."""
+    folder = options.folder
+    if not (folder / "said.jsonl").exists():
+        raise SystemExit(f"{folder / 'said.jsonl'} is not there yet, so there is nothing to mark.")
+    answers = json.loads((folder / "answers-open-later.json").read_text(encoding="utf-8"))
+    said: dict[int, str] = {}
+    for line in (folder / "said.jsonl").read_text(encoding="utf-8").splitlines():
+        reply = json.loads(line)
+        if reply["id"] in said:
+            raise SystemExit(f"Question {reply['id']} has two answers, and only one can count.")
+        said[reply["id"]] = reply["answer"]
+    forms = read_forms(options)
+
+    def one_form(word: str, language: str) -> str:
+        cleaned = " ".join(part for part, _, _ in find_words(word, language))
+        return forms[language].get(cleaned, cleaned)
+
+    result = mark_reader(answers["answers"], said, one_form)
+    write_json(folder / "marks.json", result)
+    for name, part in result["parts"].items():
+        print(f"{name:20} {part['right']} of {part['of']}, needed {part['needed']}")
+    show({"no answer": result["no answer"], "this practice": result["passed"]})
 
 
 def make_reading(

@@ -13,6 +13,7 @@ import zlib
 from collections import deque
 from collections.abc import Iterator
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass
 from multiprocessing import get_context
 from pathlib import Path
 
@@ -35,8 +36,28 @@ WORDS = HashingVectorizer(n_features=2**20, ngram_range=(1, 2), token_pattern=r"
 MODELS: list = []  # Each worker keeps the programs here.
 
 
+@dataclass(frozen=True)
+class Marked:
+    """Texts with their signs: what we learn from, or what we judge."""
+
+    file: Path
+    signs: np.ndarray
+    words: np.ndarray
+    group: np.ndarray
+    from_abroad: np.ndarray
+
+    @property
+    def long_enough(self) -> np.ndarray:
+        return self.words >= SHORTEST
+
+
 def mark_native(
-    texts: Path, origins: Path, teachers: list[str], foreign: list[str], seed: int
+    texts: Path,
+    origins: Path,
+    teachers: list[str],
+    foreign: list[str],
+    seed: int,
+    learn_from: tuple[Path, Path] | None = None,
 ) -> dict:
     """Adds a score to each text in the origins file, and marks the safe ones as native.
 
@@ -45,34 +66,37 @@ def mark_native(
 
     `foreign` are the websites of foreign publishers that write in many languages. Their Persian
     can be a very good translation, and then nobody can hear it. So their texts are never native.
+
+    `learn_from` are other texts and their origins. Personal texts rarely name a translator, so
+    there is too little to learn from. We learn from the main texts instead (RFC-009).
     """
-    table = pq.read_table(origins)
-    known = pq.read_table(texts, columns=["text_id", "site"])
-    if not known["text_id"].equals(table["text_id"]):
-        raise ValueError(f"{origins} belongs to other texts. Run this again: parallex origin")
-    signs = np.array([sign or "" for sign in table["sign"].to_pylist()])
-    sites = known["site"].to_pylist()
-    from_abroad = np.array([belongs_to(site, foreign) for site in sites])
-    words = count_words(texts)
-    long_enough = words >= SHORTEST
-    translated = np.isin(signs, teachers) & long_enough
-    others = np.flatnonzero((signs == "") & long_enough & ~from_abroad)
+    judged = read_marked(texts, origins, foreign)
+    lessons = read_marked(*learn_from, foreign) if learn_from else judged
+    translated = np.isin(lessons.signs, teachers) & lessons.long_enough
+    others = np.flatnonzero((lessons.signs == "") & lessons.long_enough & ~lessons.from_abroad)
     if translated.sum() < 2 * GROUPS or len(others) < 2 * GROUPS:
         raise ValueError("There are too few texts to learn from. Get more blocks.")
 
     chance = np.random.default_rng(seed)
     others = chance.choice(others, min(OTHERS, len(others)), replace=False)
-    lessons = np.sort(np.concatenate([np.flatnonzero(translated), others]))
+    rows = np.sort(np.concatenate([np.flatnonzero(translated), others]))
 
     # We never judge a text with a program that has seen its website. Otherwise it could just
     # remember the website. So we make 5 programs, and each one judges the websites it didn't see.
-    group = np.array([zlib.crc32(site.encode()) % GROUPS for site in sites])
-    models = learn(read_some(texts, lessons), translated[lessons], group[lessons], seed)
-    scores = judge(texts, group, models)
+    # A website has the same group in all our texts, so this also holds with `learn_from`.
+    models = learn(read_some(lessons.file, rows), translated[rows], lessons.group[rows], seed)
+    scores = judge(texts, judged.group, models)
+    if learn_from:
+        known = np.flatnonzero(translated)
+        known_scores = judge_part(read_some(lessons.file, known), lessons.group[known], models)
+    else:
+        known_scores = scores[translated]
 
-    limit = float(np.quantile(scores[translated], SLIPS))
-    native = (signs == "") & long_enough & ~from_abroad & (scores < limit)
+    limit = float(np.quantile(known_scores, SLIPS))
+    signs, words, long_enough = judged.signs, judged.words, judged.long_enough
+    native = (signs == "") & long_enough & ~judged.from_abroad & (scores < limit)
     origin = np.where(signs != "", "translated", np.where(native, "native", "unchecked"))
+    table = pq.read_table(origins)
     table = table.set_column(
         table.schema.get_field_index("origin"), "origin", pa.array(origin.tolist())
     )
@@ -84,17 +108,38 @@ def mark_native(
         "limit of the score": round(limit, 4),
         "native": int(native.sum()),
         "unchecked": int((origin == "unchecked").sum()),
-        "from foreign publishers": int(from_abroad.sum()),
+        "from foreign publishers": int(judged.from_abroad.sum()),
         "too short to see": int(((signs == "") & ~long_enough).sum()),
         "words in native texts": int(words[native].sum()),
         "share of all words": float(words[native].sum() / words.sum()),
     }
+    if learn_from:
+        # The limit comes from the main texts. These texts show if it works here too: only a few
+        # of them may look native.
+        named = np.isin(signs, teachers) & long_enough
+        report["name a translator"] = int(named.sum())
+        report["of these, look native"] = int((named & (scores < limit)).sum())
     file = origins.with_suffix(".json")
     file.write_text(
         json.dumps(json.loads(file.read_text(encoding="utf-8")) | report, indent=2),
         encoding="utf-8",
     )
     return report
+
+
+def read_marked(texts: Path, origins: Path, foreign: list[str]) -> Marked:
+    marks = pq.read_table(origins, columns=["text_id", "sign"])
+    known = pq.read_table(texts, columns=["text_id", "site"])
+    if not known["text_id"].equals(marks["text_id"]):
+        raise ValueError(f"{origins} belongs to other texts. Run this again: parallex origin")
+    sites = known["site"].to_pylist()
+    return Marked(
+        file=texts,
+        signs=np.array([sign or "" for sign in marks["sign"].to_pylist()]),
+        words=count_words(texts),
+        group=np.array([zlib.crc32(site.encode()) % GROUPS for site in sites]),
+        from_abroad=np.array([belongs_to(site, foreign) for site in sites]),
+    )
 
 
 def belongs_to(site: str, websites: list[str]) -> bool:
@@ -142,7 +187,7 @@ def judge(texts: Path, group: np.ndarray, models: list) -> np.ndarray:
         waiting = deque()
         for start, part in read_parts(texts):
             rows = slice(start, start + len(part))
-            waiting.append((rows, pool.submit(judge_part, part, group[rows])))
+            waiting.append((rows, pool.submit(judge_in_worker, part, group[rows])))
             if len(waiting) > 2 * workers:  # Don't read faster than we judge.
                 rows, answer = waiting.popleft()
                 scores[rows] = answer.result()
@@ -156,10 +201,14 @@ def remember(models: list) -> None:
     MODELS = models
 
 
-def judge_part(part: list[str], group: np.ndarray) -> np.ndarray:
+def judge_in_worker(part: list[str], group: np.ndarray) -> np.ndarray:
+    return judge_part(part, group, MODELS)
+
+
+def judge_part(part: list[str], group: np.ndarray, models: list) -> np.ndarray:
     features = count_features(part)
     scores = np.ones(len(part))
-    for number, model in enumerate(MODELS):
+    for number, model in enumerate(models):
         unseen = group == number
         if unseen.any():
             scores[unseen] = model.predict_proba(features[unseen])[:, 1]

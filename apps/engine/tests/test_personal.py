@@ -85,3 +85,39 @@ def test_the_step_writes_its_own_corpus_with_its_source(tmp_path: Path, monkeypa
     assert report["picked as personal"] == report["texts kept"] == 1
     assert pq.read_table(folder / "en.parquet").num_rows == 1
     assert not (tmp_path / "texts").exists()  # The main corpus is never touched.
+
+
+def test_personal_texts_wait_for_the_marks_of_the_main_texts(tmp_path: Path):
+    for folder in ("texts", "personal/texts"):
+        (tmp_path / folder).mkdir(parents=True)
+        for language in ("fa", "en"):
+            (tmp_path / folder / f"{language}.parquet").touch()
+
+    # The Persian filter learns from the main texts, so their marks must be there first.
+    with pytest.raises(SystemExit, match="Run this first: parallex origin"):
+        cli.main(["--data", str(tmp_path), "origin", "--personal"])
+
+
+def test_the_personal_marks_go_to_their_own_folder(tmp_path: Path, monkeypatch):
+    for folder in ("texts", "personal/texts", "origins"):
+        (tmp_path / folder).mkdir(parents=True)
+        for language in ("fa", "en"):
+            (tmp_path / folder / f"{language}.parquet").touch()
+    calls = {"find_signs": [], "mark_native": [], "leave_out_topics": []}
+    for name, seen in calls.items():
+        monkeypatch.setattr(cli, name, lambda *a, seen=seen, **_: seen.append(a) or {"texts": 1})
+    cli.main(["--data", str(tmp_path), "origin", "--personal"])
+
+    texts, origins = tmp_path / "personal" / "texts", tmp_path / "personal" / "origins"
+    main = (tmp_path / "texts" / "fa.parquet", tmp_path / "origins" / "fa.parquet")
+    assert [(a[0], a[2]) for a in calls["find_signs"]] == [
+        (texts / "fa.parquet", origins),
+        (texts / "en.parquet", origins),
+    ]
+    [judged] = calls["mark_native"]
+    assert judged[:2] == (texts / "fa.parquet", origins / "fa.parquet")
+    assert judged[-1] == main
+    assert [a[1] for a in calls["leave_out_topics"]] == [
+        origins / "fa.parquet",
+        origins / "en.parquet",
+    ]

@@ -62,6 +62,23 @@ flowchart LR
 | **A. "Can't tell" (built)** | Fits the decision: both must show it, and one of them can't | A few rare words give no answer | Easy |
 | **B. Use the filter that is clear** | More answers | Then one filter decides alone, and that is what we wanted to avoid | Easy |
 
+### What "No Big Gap" Means
+*Added on 2026-12-26, after a test on practice words. The Owner decided to keep the method and the limit, and to say clearly what they can't see.*
+
+We gave an English word the Persian word of another idea, such as *joy* with خشم (anger). So we knew that the two were different. Then we made the difference smaller, by mixing the websites of the right word and the wrong one.
+
+| How different the Persian word is | Does the Engine show a big gap? |
+| :--- | :--- |
+| Completely | Nearly always, also for close ideas. It misses some very close pairs, such as *dog* with گربه (cat) |
+| About half | Only about half the time |
+| About a quarter | Mostly not |
+
+**So we write:** "We found no big gap. The idea is probably not completely different in these texts, but a smaller difference can be hidden." We never write "the same" or "no difference".
+
+**The other way around is weak too:** more than half of the everyday words with their right Persian word have a big gap. So one big gap doesn't show that two ideas are different.
+
+**Limits of this test:** mixed websites are not a real difference between two languages, and Claude chose which words are close.
+
 ### Why Not Just "Big Means Different"?
 Because everyday words have big gaps too. We looked at 111 practice pairs that the Engine gets right, such as *weapon* and سلاح. Some of their big gaps come from a fixed expression. For example, سلاح سرد ("cold weapon") means a knife or a sword, so *cold* is near سلاح but not near *weapon*. The gap is real, but it says little about how people use the idea of a weapon.
 

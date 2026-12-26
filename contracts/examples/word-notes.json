@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "english": {
+    "سگ": "dog",
+    "اسب": "horse"
+  },
+  "words": {
+    "river": {
+      "when": {
+        "first": "اسب",
+        "right": false
+      },
+      "chance": "A made-up note about chance.",
+      "compare": "A made-up note about fingerprints.",
+      "answer": "A made-up note about the answer."
+    }
+  }
+}

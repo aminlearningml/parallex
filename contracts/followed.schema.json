@@ -1,0 +1,266 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "followed.json",
+  "description": "How the Engine came to its answer for a few practice words. Written after a practice run. It never holds an exam word or a hard idea.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "texts",
+    "window",
+    "bridge_words",
+    "choices",
+    "needed_place",
+    "needed_self_match",
+    "words"
+  ],
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "texts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "en",
+        "fa"
+      ],
+      "properties": {
+        "en": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "words",
+            "version",
+            "license",
+            "origin"
+          ],
+          "properties": {
+            "words": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "version": {
+              "type": "string"
+            },
+            "license": {
+              "type": "string"
+            },
+            "origin": {
+              "type": "string"
+            }
+          }
+        },
+        "fa": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "words",
+            "version",
+            "license",
+            "origin"
+          ],
+          "properties": {
+            "words": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "version": {
+              "type": "string"
+            },
+            "license": {
+              "type": "string"
+            },
+            "origin": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "window": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many words we look at on each side."
+    },
+    "bridge_words": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "choices": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "needed_place": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "needed_self_match": {
+      "type": "number"
+    },
+    "words": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "asked",
+          "correct",
+          "place",
+          "en",
+          "fa",
+          "compared",
+          "near",
+          "bridge"
+        ],
+        "properties": {
+          "asked": {
+            "type": "string"
+          },
+          "correct": {
+            "type": "string"
+          },
+          "place": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "en": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "uses",
+              "sites",
+              "self_match"
+            ],
+            "properties": {
+              "uses": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sites": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "self_match": {
+                "type": "number"
+              }
+            }
+          },
+          "fa": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "uses",
+              "sites",
+              "self_match"
+            ],
+            "properties": {
+              "uses": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sites": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "self_match": {
+                "type": "number"
+              }
+            }
+          },
+          "compared": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "word",
+                "place",
+                "score"
+              ],
+              "properties": {
+                "word": {
+                  "type": "string"
+                },
+                "place": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "score": {
+                  "type": "number"
+                }
+              }
+            },
+            "minItems": 1,
+            "description": "The Persian words that came first, and the correct one if it came later."
+          },
+          "near": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "bridge",
+                "share",
+                "by_chance",
+                "times"
+              ],
+              "properties": {
+                "bridge": {
+                  "type": "string"
+                },
+                "share": {
+                  "type": "number",
+                  "description": "In what share of the uses it is near. Each website counts once."
+                },
+                "by_chance": {
+                  "type": "number"
+                },
+                "times": {
+                  "type": "number",
+                  "description": "How many times more than by chance. Never under 1."
+                }
+              }
+            },
+            "description": "Some bridge words, compared with chance."
+          },
+          "bridge": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "en",
+                "fa",
+                "strength",
+                "others"
+              ],
+              "properties": {
+                "en": {
+                  "type": "string"
+                },
+                "fa": {
+                  "type": "string"
+                },
+                "strength": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "others": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "description": "The strength for each word in `compared`."
+                }
+              }
+            },
+            "description": "Some bridge words, in both languages."
+          }
+        }
+      },
+      "minItems": 1
+    }
+  }
+}

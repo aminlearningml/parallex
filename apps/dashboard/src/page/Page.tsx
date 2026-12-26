@@ -6,6 +6,7 @@ import type { Attribute } from "./different.ts";
 import { EngineNow, NewRun, type Sending } from "./Engine.tsx";
 import { Graph } from "./Graph.tsx";
 import { groupsOf } from "./groups.ts";
+import { How } from "./How.tsx";
 import { Models } from "./Models.tsx";
 import { Popup } from "./Popup.tsx";
 import { show, useView } from "./view.ts";
@@ -29,10 +30,13 @@ export function Page({ found, engine, lost }: Shown) {
         <button type="button" aria-pressed={view === "models"} onClick={() => show("models")}>
           AI models
         </button>
+        <button type="button" aria-pressed={view === "how"} onClick={() => show("how")}>
+          How it works
+        </button>
       </nav>
-      {view === "models" ? (
-        <Models engine={engine} />
-      ) : (
+      {view === "models" && <Models engine={engine} />}
+      {view === "how" && <How />}
+      {view === "engine" && (
         <>
           <h1>What did we expect, and what happened?</h1>
           <p className="quiet">

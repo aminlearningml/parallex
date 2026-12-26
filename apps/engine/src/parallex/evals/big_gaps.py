@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from parallex.comparison import Idea, Ideas
+from parallex.comparison import BothWays, Idea, Ideas
 from parallex.evals.made_up import STRONG, WEAK
 from parallex.evals.practice import SELF_MATCH, Pair
 
@@ -23,19 +23,24 @@ NOTICED = 24 / 34  # The share of the missing jobs that we must notice.
 
 
 def try_big_gaps(
-    ideas: Ideas, pairs: list[Pair], used: dict[str, Idea], size: float, draws: int
+    ideas: BothWays, pairs: list[Pair], used: dict[str, Idea], size: float, draws: int
 ) -> dict:
     """`pairs` are practice pairs that the Engine gets right. `used` are ideas of past exams."""
+    everyday_ideas = [Idea([[en]], [[fa]]) for en, fa in pairs]
+    # A pair that is unclear with one of the two filters has no answer, so it can't be counted.
+    clear = [not ideas.unclear(idea, "en", SELF_MATCH) for idea in everyday_ideas]
+    pairs = [pair for pair, is_clear in zip(pairs, clear, strict=True) if is_clear]
+    everyday_ideas = [
+        idea for idea, is_clear in zip(everyday_ideas, clear, strict=True) if is_clear
+    ]
     itself = {
         language: [ideas.big_gaps_with_itself(language, pair[place], size, draws) for pair in pairs]
         for place, language in enumerate(LANGUAGES)
     }
-    everyday = np.array(
-        [
-            [ideas.big_gaps(Idea([[en]], [[fa]]), has, size, draws).sum() for has in LANGUAGES]
-            for en, fa in pairs
-        ]
-    ).reshape(-1, 2)
+    everyday = count_big_gaps(ideas, everyday_ideas, size, draws)
+    one_way = {
+        name: count_big_gaps(way, everyday_ideas, size, draws) for name, way in ideas.ways.items()
+    }
     jobs = [job for idea in used.values() for job in find_jobs(ideas, idea, size, draws)]
     any_words = len(pairs) > 0
     return {
@@ -50,6 +55,11 @@ def try_big_gaps(
             has: float(everyday[:, place].mean()) if any_words else None
             for place, has in enumerate(LANGUAGES)
         },
+        # Only to show what the second filter changes. No test uses these.
+        "an everyday pair, with one filter": {
+            name: float(counts.sum(axis=1).mean()) if any_words else None
+            for name, counts in one_way.items()
+        },
         "everyday pairs with a big gap": float((everyday.sum(axis=1) > 0).mean())
         if any_words
         else None,
@@ -57,6 +67,15 @@ def try_big_gaps(
         "missing jobs noticed": sum(len(job.noticed) > 0 for job in jobs),
         "ideas": {name: show_idea(ideas, idea, size, draws) for name, idea in used.items()},
     }
+
+
+def count_big_gaps(
+    ideas: BothWays | Ideas, asked: list[Idea], size: float, draws: int
+) -> np.ndarray:
+    """One row for each idea: how many big gaps English has, and how many Persian has."""
+    return np.array(
+        [[ideas.big_gaps(idea, has, size, draws).sum() for has in LANGUAGES] for idea in asked]
+    ).reshape(-1, 2)
 
 
 @dataclass(frozen=True)
@@ -69,7 +88,7 @@ class Job:
     noticed: list[int]  # The bridge words of the job with a big gap now, the biggest first
 
 
-def find_jobs(ideas: Ideas, idea: Idea, size: float, draws: int) -> list[Job]:
+def find_jobs(ideas: BothWays, idea: Idea, size: float, draws: int) -> list[Job]:
     """We take away one of the two words. Does a bridge word of its job get a big gap?
 
     Some jobs have no clear bridge word. No limit can notice those, so we leave them out.
@@ -93,7 +112,7 @@ def find_jobs(ideas: Ideas, idea: Idea, size: float, draws: int) -> list[Job]:
     return found
 
 
-def show_idea(ideas: Ideas, idea: Idea, size: float, draws: int) -> dict:
+def show_idea(ideas: BothWays, idea: Idea, size: float, draws: int) -> dict:
     """The bridge words with a big gap, the biggest first. None means: we can't tell."""
     shown = {}
     for place, has in enumerate(LANGUAGES):
@@ -129,17 +148,22 @@ def at_most(numbers: dict[str, float | None], limit: float) -> bool | None:
 
 def table_of_big_gaps(result: dict) -> list[str]:
     itself, everyday = result["a word against itself"], result["an everyday pair"]
+    one_way = result["an everyday pair, with one filter"]
     lines = [
         "## Big Gaps",
         "",
         f"A gap is big when it is {result['size']} or more, and still there when we draw the "
-        f"websites again ({result['draws']} times). **A big gap is a place to look, not a "
+        f"websites again ({result['draws']} times). Both filters must show it (RFC-002). "
+        "**A big gap is a place to look, not a "
         "difference** (RFC-004).",
         "",
         "| Big gaps, on average | English has it | Persian has it |",
         "| :--- | ---: | ---: |",
         f"| An everyday pair ({result['everyday pairs']} pairs) "
         f"| {number(everyday['en'])} | {number(everyday['fa'])} |",
+        "",
+        f"With only one filter, an everyday pair would have {number(one_way['strict'])} (strict) "
+        f"or {number(one_way['simple'])} (simple) big gaps, in both directions together.",
         "",
         "When we compare a word with itself, it is "
         f"{number(itself['en'], 2)} for an English word and "

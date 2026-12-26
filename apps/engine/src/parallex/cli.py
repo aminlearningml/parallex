@@ -17,7 +17,16 @@ from importlib.metadata import version
 from math import isnan
 from pathlib import Path
 
-from parallex.comparison import METHOD, Idea, Ideas, compare, follow, write_gaps
+from parallex.comparison import (
+    METHOD,
+    SIMPLE,
+    BothWays,
+    Idea,
+    Ideas,
+    compare,
+    follow,
+    write_gaps,
+)
 from parallex.corpus import (
     Personal,
     Sign,
@@ -231,6 +240,10 @@ def run_origin(options: argparse.Namespace) -> None:
         show(
             leave_out_topics(need_texts(options, language), origins, read_topics(options)[language])
         )
+    # The filter above drops many good Persian texts, and not by chance. So we also mark them with
+    # the rule for English, and a big gap must show with both (RFC-004).
+    print("fa, with the simple rule")
+    mark_simply(options, need_texts(options, "fa"), folder / SIMPLE)
 
 
 def mark_personal(options: argparse.Namespace) -> None:
@@ -239,13 +252,19 @@ def mark_personal(options: argparse.Namespace) -> None:
     The learned score is not for these texts. It took the thoughtful, written-style blogs away,
     only in Persian. That could look like a difference between the languages.
     """
-    signs, _ = read_signs(options)
-    folder = options.data / "personal" / "origins"
     for language in ("fa", "en"):
-        texts = need_personal(options, language)
-        origins = folder / f"{language}.parquet"
-        show(find_signs(texts, signs[language], folder, no_sign="native"))
-        show(leave_out_topics(texts, origins, read_topics(options)[language]))
+        mark_simply(
+            options, need_personal(options, language), options.data / "personal" / "origins"
+        )
+
+
+def mark_simply(options: argparse.Namespace, texts: Path, folder: Path) -> None:
+    """The simple rule: every text is native, without a sign of a translation, health or porn."""
+    language = texts.stem
+    signs, _ = read_signs(options)
+    show(find_signs(texts, signs[language], folder, no_sign="native"))
+    topics = read_topics(options)[language]
+    show(leave_out_topics(texts, folder / f"{language}.parquet", topics))
 
 
 def read_signs(options: argparse.Namespace) -> tuple[dict[str, list[Sign]], list[str]]:
@@ -281,8 +300,8 @@ def need_personal(options: argparse.Namespace, language: str) -> Path:
     return texts
 
 
-def need_origins(options: argparse.Namespace, language: str) -> Path:
-    origins = options.data / "origins" / f"{language}.parquet"
+def need_origins(options: argparse.Namespace, language: str, way: str = "") -> Path:
+    origins = options.data / "origins" / way / f"{language}.parquet"
     if not origins.exists():
         raise SystemExit(f"{origins} is not there yet. Run this first: parallex origin")
     return origins
@@ -303,14 +322,29 @@ def run_learning(options: argparse.Namespace) -> None:
             *parts_of(ideas, "en"),
         ],
     }
+    count_both_ways(options, studied, options.data / "links", options.all_texts)
+
+
+def count_both_ways(
+    options: argparse.Namespace, studied: dict[str, list[str]], links: Path, all_texts: bool = False
+) -> None:
+    """Counts the words of each language. Persian twice: once for each filter (RFC-004)."""
     forms = read_forms(options)
-    for language, words in studied.items():
-        texts = need_texts(options, language)
+    ways = [(language, way) for language in studied for way in ("", SIMPLE)]
+    ways.remove(("en", SIMPLE))  # For English, both filters are the same.
+    # We look for all files first, because counting takes long.
+    found = [
+        (need_texts(options, language), None if all_texts else need_origins(options, language, way))
+        for language, way in ways
+    ]
+    # Old counts next to new ones would look finished. So first, none of them is.
+    for language, way in ways:
+        (links / way / language / "report.json").unlink(missing_ok=True)
+    for (language, way), (texts, origins) in zip(ways, found, strict=True):
+        print(f"{language}, with the simple rule" if way else language)
         anchors = read_words(options, "anchors", language)
-        print(language)
-        folder = options.data / "links" / language
-        origins = None if options.all_texts else need_origins(options, language)
-        show(count_neighbors(texts, words, anchors, folder, forms[language], origins))
+        folder = links / way / language
+        show(count_neighbors(texts, studied[language], anchors, folder, forms[language], origins))
 
 
 def read_forms(options: argparse.Namespace) -> dict[str, dict[str, str]]:
@@ -388,7 +422,7 @@ def run_test(options: argparse.Namespace) -> None:
         # Only ideas of past exams. We have seen their answers, so there is nothing to spoil.
         listed = read_ideas(options).items()
         used = {name: idea for name, (use, idea) in listed if use == "used"}
-        big = try_big_gaps(ideas, known, used, **record["big gaps"])
+        big = try_big_gaps(BothWays(ideas), known, used, **record["big gaps"])
         result["tests"] |= judge_made_up_words(made_up) | judge_big_gaps(big)
         more = [*table_of_big_gaps(big), "", *table_of_made_up_words(made_up)]
         write_answer_sheet(result, origins, sheet, more=more)
@@ -485,7 +519,9 @@ def run_exam(options: argparse.Namespace) -> None:
 
     result = mark_exam(ideas, asked, others)
     big = record["big gaps"]
-    write_gaps(ideas, asked, SELF_MATCH, big["size"], big["draws"], folder / "gaps.parquet")
+    write_gaps(
+        BothWays(ideas), asked, SELF_MATCH, big["size"], big["draws"], folder / "gaps.parquet"
+    )
     sheet = folder / "answer-sheet.md"
     write_exam_sheet(result, record["texts"], number, why_again, sheet)
     write_json(folder / "answers.json", exam_answers(result))
@@ -542,7 +578,7 @@ def run_proof(options: argparse.Namespace) -> None:
     if options.idea and listed[options.idea][0] == "finding":
         everyday = need_practice(options)
     words = {language: read_report(options.data / "links" / language) for language in ("en", "fa")}
-    ideas = Ideas(options.data / "links", settings["seed"])
+    ideas = BothWays(Ideas(options.data / "links", settings["seed"]))
     if options.idea:
         idea = open_ideas[options.idea]
         make_reading(options, settings, ideas, options.idea, idea, words, everyday)
@@ -565,7 +601,7 @@ def need_practice(options: argparse.Namespace) -> str:
 
 
 def make_known_reasons(
-    options: argparse.Namespace, settings: dict, ideas: Ideas, used: dict[str, Idea]
+    options: argparse.Namespace, settings: dict, ideas: BothWays, used: dict[str, Idea]
 ) -> None:
     """Can a person see the reason for a gap, when we know it already?"""
     known = find_known_reasons(ideas, used, **settings["big_gaps"])
@@ -602,7 +638,7 @@ def make_known_reasons(
 def make_reading(
     options: argparse.Namespace,
     settings: dict,
-    ideas: Ideas,
+    ideas: BothWays,
     name: str,
     idea: Idea,
     words: dict,
@@ -617,7 +653,7 @@ def make_reading(
         "words": {language: idea.all_parts(language) for language in ("en", "fa")},
         "texts": {language: report["corpus version"] for language, report in words.items()},
         "seed": settings["seed"],
-        "big gaps": settings["big_gaps"],
+        "big gaps": settings["big_gaps"] | {"counted": "only when both filters show it"},
     }
     for earlier in find_readings(options, name):
         if all(earlier.about[key] == value for key, value in about.items()):
@@ -796,16 +832,8 @@ def count_again(options: argparse.Namespace, settings: dict, reading: Reading) -
         links = options.data / "links"  # No new words, so these counts are still right.
     else:
         print("Counting again with the new words...")
-        for language in words:
-            count_neighbors(
-                need_texts(options, language),
-                words[language],
-                read_words(options, "anchors", language),
-                links / language,
-                read_forms(options)[language],
-                need_origins(options, language),
-            )
-    ideas = Ideas(links, about["seed"])
+        count_both_ways(options, words, links)
+    ideas = BothWays(Ideas(links, about["seed"]))
     idea = Idea(*([[word] for word in words[language]] for language in ("en", "fa")))
     gaps = {has: ideas.gaps(idea, has) for has in LANGUAGES}
     big = {has: ideas.big_gaps(idea, has, **big_gaps) for has in LANGUAGES}
@@ -950,6 +978,8 @@ def start_record(
     links = options.data / "links"
     settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
     texts = {language: read_report(links / language) for language in ("en", "fa")}
+    # A part of the Persian report, so a practice run only counts for the same two counts.
+    texts["fa"] = texts["fa"] | {"with the simple rule": read_report(links / SIMPLE / "fa")}
     record = {
         "kind": kind,
         "date": now.isoformat(timespec="seconds"),

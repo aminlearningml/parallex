@@ -1,6 +1,7 @@
 """Ideas with several words: is something missing only if every word lacks it? (RFC-003)"""
 
 import json
+import shutil
 from dataclasses import replace
 from pathlib import Path
 
@@ -9,7 +10,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from parallex.comparison import Idea, Ideas, write_gaps
+from parallex.comparison import BothWays, Idea, Ideas, write_gaps
 from parallex.evals import judge_made_up_words, table_of_made_up_words, try_made_up_words
 
 SITES = 40
@@ -42,6 +43,8 @@ def make_ideas(folder: Path, anchors: dict[str, list[str]], words: dict[str, dic
             pq.write_table(pa.Table.from_pylist(rows), there / f"{name}.parquet")
         report = {"words in the texts": 1_000_000, "words on each side": 5}
         (there / "report.json").write_text(json.dumps(report))
+    # With both filters we see the same, unless a test changes it.
+    shutil.copytree(folder / "fa", folder / "simple" / "fa")
     return Ideas(folder, seed=1)
 
 
@@ -265,7 +268,8 @@ def test_the_words_of_an_idea_never_have_a_big_gap(tmp_path: Path):
 
 
 def test_the_gaps_file_says_which_gaps_are_big_and_when_we_cannot_tell(tmp_path: Path):
-    ideas = lucky_world(tmp_path)
+    lucky_world(tmp_path)
+    ideas = BothWays(Ideas(tmp_path, seed=1))
     asked = {"sure": Idea([["steady"]], [["قلب"]]), "unclear": Idea([["rare"]], [["قلب"]])}
 
     write_gaps(ideas, asked, 0.4, 2.0, 100, tmp_path / "gaps.parquet")

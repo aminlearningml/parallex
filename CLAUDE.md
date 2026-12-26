@@ -26,9 +26,9 @@ Read `docs/brief/one-page-brief.md` and `docs/00-roadmap.md` before proposing wo
 - Stack: `docs/adr/003-tech-stack.md`.
 - Start the Engine: `docker compose -f apps/engine/compose.yaml run --rm --build engine`
 - Get the texts (add `--blocks 8` for a quick try): the same command with `parallex corpus` at the end
-- Find the texts that look native (after the texts are there): the same command with `parallex origin` at the end
+- Find the texts that look native (after the texts are there): the same command with `parallex origin` at the end. It marks the Persian texts twice, with a strict and a simple filter
 - Get the personal blog texts, apart from the main texts (add `--blocks 8` for a quick try): the same command with `parallex personal` at the end. Then `parallex origin --personal` leaves out the ones with a sign of a translation
-- Count nearby words in the native texts (after `origin`): the same command with `parallex learning` at the end
+- Count nearby words in the native texts (after `origin`): the same command with `parallex learning` at the end. A big gap counts only when both filters show it, so it counts Persian twice
 - Practice run (after the counting): the same command with `parallex run --reason "why"` at the end. Every run needs a reason, in one sentence. Its numbers stay in `data/`, never in Git
 - The real run opens the exam, **once**: the same command with `parallex run --real --reason "why"` at the end. Only the Owner decides when. Never run it to try something out
 - The exam for ideas with several words opens **once** too: the same command with `parallex exam --reason "why"` at the end. Only the Owner decides when. Never run it, or score its words, to try something out

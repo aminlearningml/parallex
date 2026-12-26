@@ -25,7 +25,7 @@ So we need a rule for which gaps are worth looking at, and for when we may say "
 ## Proposed Design
 
 ### The Rule
-**Step 1: is the gap big?** A gap is a **big gap** when both are true:
+**Step 1: is the gap big?** A gap is a **big gap** when both are true, [with both filters](#both-filters-must-show-it):
 - **Size:** it is 2.0 or more, in either direction. Everyday words have about one gap of that size in each direction.
 - **Not luck:** we draw the websites again at random, 100 times, and there is still a gap at least 95 times. The name to look up is **bootstrap**.
 
@@ -34,6 +34,33 @@ So we need a rule for which gaps are worth looking at, and for when we may say "
 **We always show the ordinary number next to it.** For example (made up): "This idea has 3 big gaps. An everyday word has about 2." With that, we would *not* say that the idea is special.
 
 **What does 2.0 mean?** The Engine measures links on a scale where each step multiplies. In the trial, a gap of 2.0 or more usually meant that the bridge word was about 7 times as common near the word in one language as in the other, compared with chance.
+
+### Both Filters Must Show It
+*Added on 2026-12-26, before any new count of a hard idea.*
+
+We choose the Persian texts in two ways: with the strict filter, and with the simple rule ([RFC-002](002-translated-text.md#a-second-way-for-big-gaps)). The first can make a gap that isn't real, and the second can hide a real one. We tried both on practice words, and many big gaps showed in only one of them. Most of that is luck, but not all.
+
+**The Owner decided:** a big gap counts only when it is big, and not luck, both times.
+
+```mermaid
+flowchart LR
+  T[Persian texts] --> A[Strict filter] --> C1[Count] --> G1{Big gap?}
+  T --> B[Simple rule] --> C2[Count] --> G2{Big gap?}
+  E[English texts] --> C3[Count] --> G1 & G2
+  G1 & G2 -->|both yes| Y[A big gap]
+  G1 & G2 -->|one says no| N[Not a big gap]
+```
+
+- **The number we show** is the smaller of the two gaps.
+- **The proof sentences** come from the texts of the strict filter, because fewer of them are translated.
+- **What doesn't change:** the limit of 2.0, the exams and the everyday words. They still use only the strict filter.
+
+**When a word is clear with one filter, but has too little text with the other, we say "can't tell".** Claude chose this, not the Owner. The Owner can change it when reading this page.
+
+| Option | Pros | Cons / Risks | Reversibility |
+| :--- | :--- | :--- | :--- |
+| **A. "Can't tell" (built)** | Fits the decision: both must show it, and one of them can't | A few rare words give no answer | Easy |
+| **B. Use the filter that is clear** | More answers | Then one filter decides alone, and that is what we wanted to avoid | Easy |
 
 ### Why Not Just "Big Means Different"?
 Because everyday words have big gaps too. We looked at 111 practice pairs that the Engine gets right, such as *weapon* and سلاح. Some of their big gaps come from a fixed expression. For example, سلاح سرد ("cold weapon") means a knife or a sword, so *cold* is near سلاح but not near *weapon*. The gap is real, but it says little about how people use the idea of a weapon.
@@ -76,7 +103,8 @@ All rows also use the "not luck" test. "Notice" means that at least one bridge w
 ### Files and Parts
 | Part | What changes |
 | :--- | :--- |
-| `comparison` | Adds the "not luck" test. `gaps.parquet` says for each gap if it is big |
+| `learning` | Counts the Persian texts twice. The counts of the simple rule go to `links/simple/fa/` |
+| `comparison` | Adds the "not luck" test, and asks both filters. `gaps.parquet` says for each gap if it is big |
 | `evals` | The practice run also runs the tests below, and saves how many big gaps everyday words have |
 | `settings.toml` | The limit, 2.0, and the 100 draws |
 
@@ -90,13 +118,15 @@ No new packages, no AI model, no cost.
 | **We forgot a word of an idea.** Then a job looks missing in a whole language | This rule can't see that. The second exam gave the same warning. The Owner checks the list, and the sentences help us notice it |
 | **An idea with several words has more ordinary gaps** | It does: 2.7 for the exam ideas, against 1.7. Some may come from a third job. We show both numbers |
 | **A rare word lacks links only because we saw too little of it** | "Not luck" doesn't help in this direction: with 200 websites, a word lacks 1.8 links instead of 0.7. The self-match limit stops the worst cases. We also show the number of websites |
+| **We miss a real gap**, because translated texts hide it with the simple rule | We accept this. "No big gap" was never proof that two words are the same, and now it is a little weaker |
+| **An idea was opened before the second filter** | It may be opened again, but its sentences can be the same ones. If somebody has read them, they can't test a new reason |
 | **A translated text slipped through** | It makes the languages look more alike, so it hides gaps. The 60-text check of [RFC-002](002-translated-text.md) comes before we publish |
 
 ## Verification & Eval Plan
 | Test | Passes when | Runs |
 | :--- | :--- | :--- |
-| **Small tests** | A big gap on many websites is marked. The same gap from a few lucky websites is not. A word that can't be counted still gives "can't tell" | Every pull request |
-| **A word against itself** | On average at most 0.3 big gaps per word | Practice run |
+| **Small tests** | A big gap on many websites is marked. The same gap from a few lucky websites is not, and also not a gap that only one filter shows. A word that can't be counted still gives "can't tell" | Every pull request |
+| **A word against itself** | On average at most 0.3 big gaps per word, with each filter | Practice run |
 | **Everyday words** | On average at most 1.5 big gaps in each direction | Practice run |
 | **A job we took away** | We notice at least 24 of the 34 | Practice run |
 
@@ -111,5 +141,7 @@ Each step is one pull request, with its tests.
 2. **The three tests** in the practice run, and the ordinary number next to each result. **We stop here and look at it together.**
 
 **Done on 2026-12-25.** The practice run passes all three tests. "Everyday words" are there the practice pairs that the Engine gets right.
+
+**Both filters, on 2026-12-26.** The practice run still passes all three tests. An everyday pair has fewer big gaps now, and we still notice as many missing jobs as before.
 
 After that, the design for proof sentences. Then the first hard idea: fear or luck.

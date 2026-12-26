@@ -1,6 +1,7 @@
 """From a page with sentences to a tested reason: is the order guarded? (RFC-005)"""
 
 import json
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -231,7 +232,10 @@ def engine(corpus, tmp_path: Path, monkeypatch):
     (lists / "idea-forms.csv").write_text("language,word,form\n")
     (lists / "arabic-or-persian.csv").write_text("language,word\n")
     (tmp_path / "settings.toml").write_text(SETTINGS)
+    for folder in ("origins", "links"):
+        shutil.copytree(tmp_path / folder, tmp_path / folder / "simple")
     monkeypatch.setattr(cli, "Ideas", MadeUpIdeas)
+    monkeypatch.setattr(cli, "BothWays", lambda ideas: ideas)
     places = ["--settings", tmp_path / "settings.toml", "--data", tmp_path, "--word-lists", lists]
     return lambda *words: cli.main([*map(str, places), *words])
 
@@ -303,6 +307,19 @@ def test_a_second_page_for_the_same_words_is_refused(engine):
 
     with pytest.raises(SystemExit, match="has a page already"):
         engine("proof", "bread")
+
+
+def test_a_page_from_before_the_second_filter_does_not_stop_a_new_one(engine, tmp_path: Path):
+    engine("proof", "bread")
+    (file,) = tmp_path.glob("proof/*/reading.json")
+    old = json.loads(file.read_text("utf-8"))
+    del old["big gaps"]["counted"]
+    file.write_text(json.dumps(old), "utf-8")
+    file.parent.rename(file.parent.with_name("2000-01-01-000000-bread"))
+
+    engine("proof", "bread")
+
+    assert len(list(tmp_path.glob("proof/*/reading.json"))) == 2
 
 
 def pass_the_practice(tmp_path: Path) -> None:

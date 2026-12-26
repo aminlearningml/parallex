@@ -91,7 +91,7 @@ def test_a_real_run_is_refused_on_texts_nobody_checked(origin: str):
 
 
 def test_the_command_refuses_it_too(tmp_path: Path):
-    for language in ("en", "fa"):
+    for language in ("en", "fa", "simple/fa"):
         folder = tmp_path / "links" / language
         folder.mkdir(parents=True)
         (folder / "report.json").write_text(json.dumps({"origin": "unchecked"}))

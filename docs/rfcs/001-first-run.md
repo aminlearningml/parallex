@@ -129,6 +129,7 @@ A module's front door is its `__init__.py`. Other modules may only import from t
 | `links/fa/links.parquet` (and `links/en/`) | one word on one website, with one anchor pair | `word`, `site`, `anchor_id` (its row in `anchors.csv`, from 0), `share` (how often they stand together there) |
 | `links/fa/uses.parquet` | one word on one website | `word`, `site`, `uses` (also when no anchor was near) |
 | `links/fa/anchor_uses.parquet` | one anchor word | `anchor_id`, `word`, `uses` (how common it is, to know what is more than chance) |
+| `links/simple/fa/` (since [RFC-004](004-how-big-a-gap.md#both-filters-must-show-it)) | the same three files, with the simple filter | the same |
 | `runs/<date>-practice/scores.parquet` | one English word with one Persian word | `en_word`, `fa_word`, `score`, `rank`, `self_match_en`, `self_match_fa` |
 | `runs/<date>-practice/answer-sheet.md` | one practice pair | English, Persian, place, score, self-match, mark. Mistakes come first |
 | `runs/<date>-practice/run.json` | one run | Practice or real, corpus versions, a fingerprint of the code and of the word lists, seed, limits, eval scores, time and cost |

@@ -82,6 +82,7 @@ NO_GAPS = {
     "everyday pairs": 0,
     "a word against itself": {"en": None, "fa": None},
     "an everyday pair": {"en": None, "fa": None},
+    "an everyday pair, with one filter": {"strict": None, "simple": None},
     "missing jobs": 0,
     "missing jobs noticed": 0,
     "ideas": {},
@@ -100,7 +101,7 @@ def engine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     answers = dict([*practice, *EVERYDAY, *EASY, ALSO_REPORTED])
     choices = [fa for _, fa in [*practice, *EVERYDAY, *EASY]]
     (lists / "choices.csv").write_text("\n".join(["fa", *choices]))
-    for language in ("en", "fa"):
+    for language in ("en", "fa", "simple/fa"):
         folder = tmp_path / "links" / language
         folder.mkdir(parents=True)
         report = {"origin": "native", "corpus version": "test@1", "license": "ODC-By 1.0"}
@@ -118,6 +119,7 @@ def engine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(cli, "compare", perfect)
     # There are no links to glue words from. test_ideas.py tests the made-up words.
     monkeypatch.setattr(cli, "Ideas", lambda links, seed: None)
+    monkeypatch.setattr(cli, "BothWays", lambda ideas: None)
     nothing = {"made-up words": 0, "sizes": {}}
     monkeypatch.setattr(cli, "try_made_up_words", lambda ideas, pairs, seed: nothing)
     # And no gaps. test_big_gaps.py tests those.
@@ -140,10 +142,11 @@ def test_the_exam_stays_closed_without_a_practice_run(tmp_path: Path, engine):
     assert not list(tmp_path.glob("runs/*-real"))
 
 
-def test_a_practice_run_with_other_texts_does_not_count(tmp_path: Path, engine):
+@pytest.mark.parametrize("persian", ["fa", "simple/fa"])
+def test_a_practice_run_with_other_texts_does_not_count(tmp_path: Path, engine, persian: str):
     engine("run")
     report = {"origin": "native", "corpus version": "test@2", "license": "ODC-By 1.0"}
-    (tmp_path / "links" / "fa" / "report.json").write_text(json.dumps(report))
+    (tmp_path / "links" / persian / "report.json").write_text(json.dumps(report))
 
     with pytest.raises(SystemExit, match="not passed a practice run"):
         engine("run", "--real")

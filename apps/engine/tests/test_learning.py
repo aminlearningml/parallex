@@ -221,6 +221,31 @@ def test_without_phrases_in_the_texts_nothing_changes(tmp_path: Path):
     assert learn(tmp_path, *texts, **asked, phrases=[other]) == before
 
 
+def test_one_part_or_many_parts_give_the_same_counts(tmp_path: Path, monkeypatch):
+    # Counting all websites at once can need more memory and disk than a small computer has.
+    texts = [(f"{n}.com", f"bread water {n} moon bread sun") for n in range(40)]
+    found = []
+    for parts in (1, 8, 100):
+        monkeypatch.setattr("parallex.learning.count.PARTS", parts)
+        folder = tmp_path / str(parts)
+        folder.mkdir()
+        phrases = [(words, 1, 2, "bread water", True) for _, words in texts]
+        found.append(
+            learn(
+                folder,
+                *texts,
+                studied=["bread", "bread water"],
+                anchors=["moon", "sun", "never"],
+                phrases=phrases,
+            )
+            | {"report": json.loads((folder / "links" / "report.json").read_text())}
+        )
+
+    assert found[0] == found[1] == found[2]
+    assert found[0]["report"]["phrases"] == 40
+    assert [row["uses"] for row in found[0]["anchor_uses"]] == [40, 40, 0]
+
+
 def test_the_report_says_where_the_texts_came_from(tmp_path: Path):
     learn(tmp_path, ("a.com", "fresh bread"), studied=["bread", "moon"], anchors=["water"])
     report = json.loads((tmp_path / "links" / "report.json").read_text(encoding="utf-8"))

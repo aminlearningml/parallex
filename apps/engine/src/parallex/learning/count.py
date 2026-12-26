@@ -7,6 +7,10 @@ DuckDB does the counting, so the steps are written in SQL. For each word:
 
 Step 3 is what lets each website count once later: a site with 1,000 uses gives one share,
 and a site with 2 uses gives one share too.
+
+We do this for one part of the websites at a time. All places of all words together can need more
+memory and disk than a small computer has. No website is ever in two parts, so the answers are
+exactly the same.
 """
 
 import json
@@ -17,10 +21,11 @@ import duckdb
 from parallex.learning.places import find_places, quote
 
 WINDOW = 5  # Words we look at on each side.
+PARTS = 8  # Of the websites. More parts need less memory and disk, but more time.
 
 # Only texts that look native (RFC-002). Without a file with origins, we take all texts.
 CHOOSE_TEXTS = """
-    CREATE TEMP VIEW chosen AS
+    CREATE TEMP VIEW all_chosen AS
     SELECT
         texts.file_row_number AS text,
         text_id,
@@ -34,14 +39,27 @@ CHOOSE_TEXTS = """
     WHERE origins.origin = 'native'
 """
 CHOOSE_ALL = """
-    CREATE TEMP VIEW chosen AS
+    CREATE TEMP VIEW all_chosen AS
     SELECT file_row_number AS text, text_id, site, clean_text, corpus_version, license, origin
     FROM read_parquet({texts}, file_row_number = true)
 """
 
+# The step that finds the places reads the view `chosen`.
+CHOOSE_PART = """
+    CREATE OR REPLACE TEMP VIEW chosen AS
+    SELECT * FROM all_chosen WHERE hash(site) % {parts} = {part}
+"""
+
+# What we found in the parts that are done.
+MAKE_TABLES = """
+    CREATE TEMP TABLE uses (word VARCHAR, site VARCHAR, uses BIGINT);
+    CREATE TEMP TABLE links (word VARCHAR, site VARCHAR, anchor_id INTEGER, share DOUBLE);
+    CREATE TEMP TABLE anchor_uses (anchor_id INTEGER, word VARCHAR, uses BIGINT);
+"""
+
 # How often we saw each word on each website.
 COUNT_USES = """
-    CREATE TEMP TABLE uses AS
+    INSERT INTO uses
     SELECT word, site, count(*) AS uses
     FROM places
     WHERE word IN (SELECT word FROM studied)
@@ -51,7 +69,7 @@ COUNT_USES = """
 # One use counts an anchor once, also when the anchor stands there twice.
 # For a phrase we look before its first word and after its last word.
 COUNT_LINKS = """
-    CREATE TEMP TABLE links AS
+    INSERT INTO links
     WITH near AS (
         SELECT DISTINCT used.text, used.place, used.site, used.word, anchors.anchor_id
         FROM places AS used
@@ -70,11 +88,17 @@ COUNT_LINKS = """
 
 # How common each anchor word is. Later we need this to know what is more than chance.
 COUNT_ANCHORS = """
-    CREATE TEMP TABLE anchor_uses AS
+    INSERT INTO anchor_uses
     SELECT anchors.anchor_id, anchors.word, count(places.word) AS uses
     FROM anchors
     LEFT JOIN places ON places.word = anchors.word
     GROUP BY anchors.anchor_id, anchors.word
+"""
+ADD_ANCHORS = """
+    CREATE TEMP TABLE all_anchor_uses AS
+    SELECT anchor_id, word, sum(uses)::BIGINT AS uses
+    FROM anchor_uses
+    GROUP BY anchor_id, word
 """
 
 
@@ -113,18 +137,26 @@ def count_neighbors(
         db.executemany("INSERT INTO forms VALUES (?, ?)", sorted(forms.items()))
 
         choose_texts(db, texts, origins)
-        find_places(db, phrases)
-        db.execute(COUNT_USES)
-        db.execute(COUNT_LINKS, {"window": WINDOW})
-        db.execute(COUNT_ANCHORS)
+        db.execute(MAKE_TABLES)
+        counted, hidden = 0, 0
+        for part in range(PARTS):
+            db.execute(CHOOSE_PART.format(parts=PARTS, part=part))
+            find_places(db, phrases)
+            db.execute(COUNT_USES)
+            db.execute(COUNT_LINKS, {"window": WINDOW})
+            db.execute(COUNT_ANCHORS)
+            if phrases:
+                more_counted, more_hidden = count_phrases(db)
+                counted, hidden = counted + more_counted, hidden + more_hidden
+        db.execute(ADD_ANCHORS)
 
         # The order is fixed, so the same texts always give exactly the same file.
-        for table, order in [
-            ("links", "word, site, anchor_id"),
-            ("uses", "word, site"),
-            ("anchor_uses", "anchor_id"),
+        for table, order, file in [
+            ("links", "word, site, anchor_id", "links"),
+            ("uses", "word, site", "uses"),
+            ("all_anchor_uses", "anchor_id", "anchor_uses"),
         ]:
-            db.table(table).order(order).write_parquet(str(folder / f"{table}.parquet"))
+            db.table(table).order(order).write_parquet(str(folder / f"{file}.parquet"))
 
         total, versions, licenses, origins = db.execute(
             """
@@ -133,10 +165,9 @@ def count_neighbors(
                 list_sort(list(DISTINCT corpus_version)),
                 list_sort(list(DISTINCT license)),
                 list_sort(list(DISTINCT origin))
-            FROM chosen
+            FROM all_chosen
             """
         ).fetchone()
-        counted, hidden = count_phrases(db) if phrases else (0, 0)
         seen, uses = db.execute(
             "SELECT count(DISTINCT word), coalesce(sum(uses), 0) FROM uses"
         ).fetchone()

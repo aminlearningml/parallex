@@ -10,7 +10,7 @@ import duckdb
 # All other words are skipped here. A form counts as its word: «years» is «year».
 # `last` is the place of the last word. Only a phrase has more than one (RFC-008).
 FIND_PLACES = """
-    CREATE TEMP TABLE places AS
+    CREATE OR REPLACE TEMP TABLE places AS
     SELECT text, site, forms.word, place, place AS last
     FROM (
         SELECT
@@ -24,7 +24,7 @@ FIND_PLACES = """
 """
 
 FIND_PHRASES = """
-    CREATE TEMP TABLE phrases AS
+    CREATE OR REPLACE TEMP TABLE phrases AS
     SELECT text, site, phrase, counts, place, place + length - 1 AS last
     FROM read_parquet($phrases)
     JOIN chosen USING (text_id)

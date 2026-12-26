@@ -82,7 +82,9 @@ A simple rule from the [stack trial](stack-trial.md), against sentences labeled 
 | :--- | ---: | ---: | ---: | ---: | :--- |
 | دوست داشتن | 142 of 143 | 2 | 99% | 99% | Passes |
 | صبر کردن | 19 of 22 | 4 | 83% | 86% | Fails, and too few examples |
-| دل گرفتن | 9 of 9 | 9 | 50% | 100% | Fails, and too few examples |
+| به دل گرفتن | 9 of 9 | 9 | 50% | 100% | Fails, and too few examples |
+
+*Corrected on 2026-12-26:* the last row is *to hold a grudge*, not دلم گرفته (*I feel sad*), as we first wrote. There are better rules now, in [RFC-008](../rfcs/008-phrases.md).
 
 ## What This Can't Show
 - Claude, an AI, chose the word pairs. A native speaker has not checked them. For example, در means "door", but mostly "in".

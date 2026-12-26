@@ -1,9 +1,9 @@
 # RFC-008: Phrases
 
-- **Status:** Draft
+- **Status:** Approved
 - **Related ADRs:** ADR-001, ADR-002, ADR-003
 
-> This is a draft to read and change. Merging it means that the Owner agrees with the design. The numbers come from the [phrase trial](../research/phrase-trial.md).
+> The Owner agreed with this design by merging it on 2026-12-26. The numbers come from the [phrase trial](../research/phrase-trial.md).
 
 ## Problem & Goal
 The Engine counts single words. But Persian often says an idea with two: دوست داشتن (to love, to like) is *friend* + *have*. Today the Engine sees a friend there, and no love.
@@ -50,6 +50,7 @@ Each phrase gets one row in a list that anyone can read, `word-lists/phrases.csv
 | What may stand in between | می، خواهم، هم | also خیلی, and "از" with one word |
 | What may not stand before it | nothing special | به, because *به دل گرفتن* is to hold a grudge |
 | Needs someone or something? | **Yes:** *تو را دوست دارم*, *دوستش دارم* | No |
+| May it be one word? | No: *بازی* + *کن* would be *بازیکن*, a player | No. Only for خوش شانس, because our web texts write خوششانس |
 | Job | count | count |
 
 **Why so strict about the words in between?** A strict rule was right 96% of the time and found 91%, on 49 Persian verbs that linguists labeled. A loose one found 95%, but was right only 87% of the time. We agreed before that a wrong sentence is worse than a missing one.
@@ -95,7 +96,7 @@ We don't open the old exams again. If the practice run gets clearly worse, we st
 | Option | Pros | Cons / Risks | Reversibility |
 | :--- | :--- | :--- | :--- |
 | **A. The simple rule we had** | Already written | Right only 87% of the time | Easy |
-| **B. A strict card per phrase (proposed)** | Right 96% of the time. Anyone can read why it took a sentence. A few seconds for 13 million words. Free, no new packages | Each phrase needs its own card. Misses about 1 in 10 | Easy: the texts stay the same |
+| **B. A strict card per phrase (proposed)** | Right 96% of the time. Anyone can read why it took a sentence. About 25 seconds for 13 million words. Free, no new packages | Each phrase needs its own card. Misses about 1 in 10 | Easy: the texts stay the same |
 | **C. A free grammar tool (Stanza)** | Finds more: 98% against 94% on the same sentences | Not more often right (93% against 94%). Slow: about 190 words per second. A big package. We can't easily see why it chose something | Easy |
 | **D. AI models read every sentence** | Might understand meaning too | Too slow for thousands of uses, and they must pass their exam first ([RFC-006](006-ai-reader.md)) | Easy |
 
@@ -105,7 +106,7 @@ We don't open the old exams again. If the practice run gets clearly worse, we st
 | Part | What changes |
 | :--- | :--- |
 | `word-lists/phrases.csv` (new) | The cards |
-| `word-lists/verb-forms.csv` (new) | The forms of each verb, written out, such as دارم، ندارم، داشتم |
+| `word-lists/phrase-forms.csv` (new) | The forms of the words on a card, written out, such as دارم، ندارم، داشتم |
 | `word-lists/ideas.csv` | A phrase can be a word of an idea |
 | `corpus` | Finds the phrases in the original text, because `clean_text` has no full stops. Writes `phrases/fa.parquet`: the text, the place, the length and the phrase |
 | `learning` | Uses these places as words, and skips the hidden parts |
@@ -139,6 +140,17 @@ English uses the same cards when it needs them. Another language needs its own c
 
 This changes one agreed line. [Eval F](../research/validation-and-claims.md) says that the Owner labels more sentences if there are fewer than 50. We would replace it with the rules above.
 
+**Test 1 on 2026-12-26,** with the cards as we built them:
+
+| Card | Labels | Precision | Recall | Result |
+| :--- | ---: | ---: | ---: | :--- |
+| دوست داشتن | 149 | 99.3% | 99.3% | Passes |
+| صبر کردن alone | 22 | 100% | 86.4% | Too few labels |
+| Its family: 27 words with کردن | 2,821 | 97.8% | 91.5% | Passes |
+
+- **The first try failed.** The family had a precision of 93.6%, because the finder took *بازیکن* (player) and *عملکرد* (performance) for verbs. We fixed that and tried again. So this is practice, not a surprise exam. Test 2 is the fresh one.
+- **7 of the 27 words don't pass on their own.** So the test says that the kind of card works, not that a new card may skip its own test.
+
 ### Other Checks
 | Test | Passes when | Runs |
 | :--- | :--- | :--- |
@@ -161,10 +173,10 @@ This changes one agreed line. [Eval F](../research/validation-and-claims.md) say
 ## Step-by-Step Build Plan
 Each step is one pull request, with its tests.
 
-1. **The cards and the finder,** with test 1. Nothing is counted yet.
+1. **The cards and the finder,** with test 1. Nothing is counted yet. *Built on 2026-12-26.*
 2. **Tests 2 and 3** for the phrases of luck, patience, love and "afraid of", on native texts. **We stop here and look at the results together.**
-3. **Counting,** and the repaired bridge words, with a new practice run. Then fear and worry again.
+3. **Counting,** and the repaired bridge words, with a new practice run. We count Persian with both filters, because a big gap must show with both ([RFC-004](004-how-big-a-gap.md)). Then fear and worry again.
 4. **Luck,** the first idea with phrases. Then patience, then love.
 5. **More text for sadness.** Its size and time come first, and the Owner decides.
 
-After step 1 we also correct the line about دل گرفتن in the [stack trial](../research/stack-trial.md) and the [evals pilot](../research/evals-pilot.md).
+With step 1 we also corrected the line about دل گرفتن in the [stack trial](../research/stack-trial.md) and the [evals pilot](../research/evals-pilot.md).

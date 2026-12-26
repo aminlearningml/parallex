@@ -28,7 +28,7 @@ We took the 49 two-word verbs that linguists labeled most often, such as فکر 
 | Better rule | 93.7% | 93.8% |
 | Grammar tool | 92.7% | 97.6% |
 
-It finds more, but it is not more often right. It read about 190 words per second on one processor core. The rule needs a few seconds for 13 million words. Both score lower here, partly because the two sets of labels don't follow the same habits.
+It finds more, but it is not more often right. It read about 190 words per second on one processor core. The rule needs less than half a minute for 13 million words. Both score lower here, partly because the two sets of labels don't follow the same habits.
 
 **The phrases of our ideas:**
 
@@ -40,7 +40,7 @@ It finds more, but it is not more often right. It read about 190 words per secon
 
 The 3 missed uses of صبر کردن all have a second noun, as in *صبر و حوصله کردن*.
 
-**A mistake in our [stack trial](stack-trial.md):** it says that the simple rule found "9 of 9" for دل گرفتن. All 9 were *به دل گرفتن*, to hold a grudge. That is another phrase. So the labels never told us anything about دلم گرفته.
+**A mistake in our [stack trial](stack-trial.md), corrected on 2026-12-26:** it said that the simple rule found "9 of 9" for دل گرفتن. All 9 were *به دل گرفتن*, to hold a grudge. That is another phrase. So the labels never told us anything about دلم گرفته.
 
 ## 2. Labels Are Not Enough
 On the labeled sentences, an earlier rule that allowed other words in between was perfect for دوست داشتن: 149 of 149, and none wrong. On web texts we read 25 of its finds with a word in between, and **14 were wrong**. For example *دوست زیاد دارم*, "I have many friends".

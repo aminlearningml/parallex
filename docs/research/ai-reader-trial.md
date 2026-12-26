@@ -8,7 +8,7 @@
 - **On web pages it just missed our limit** when it worked alone: 95 of 100 right, where we asked for 96.
 - **Two grammar programs that must agree passed on web pages:** 97 of 100. We use only their "yes".
 - **For meaning and context, one free chat model is enough in practice:** Gemma 4 26B. A second vote did not help.
-- **On Persian sentences labeled by other people, that model failed.** It often doesn't notice that a word has another meaning: it refused 69 of 100, and needed 90.
+- **On Persian sentences labeled by other people, it first failed, and passed with better instructions.** At first it often didn't notice that a word has another meaning: it refused 69 of 100, and needed 90. On 200 new pairs it refused 93.
 
 Parts 1 to 3 are about Persian grammar. Parts 4 and 5 are about meaning: part 4 in Persian and English, part 5 only in Persian.
 
@@ -133,9 +133,10 @@ This was too easy to choose between them.
 - **Claude wrote the reasons and decided which are right.** No linguist checked them. In real gaps the reasons are about 10 sentences together, which is harder.
 
 ## 5. Two Meanings of One Word
-In part 4, Claude decided which answers were right. Here the labels come from other people: 200 Persian pairs of [XL-WiC](../data/corpora-and-licensing.md). Both sentences of a pair have the same word. In half of the pairs it means the same, and in half it doesn't.
+In part 4, Claude decided which answers were right. Here the labels come from other people: Persian pairs of [XL-WiC](../data/corpora-and-licensing.md). Both sentences of a pair have the same word. In half of the pairs it means the same, and in half it doesn't.
 
-The reader was Gemma 4 26B with the final instructions of RFC-006, step 3, and nothing was changed for this test. It read the first sentence, and the second one as its only example. We wrote the limits before any answer. They are the shares of parts 3 and 3b of the exam. We ran it once, on 2026-12-26.
+### First Test, 200 Pairs: Failed
+The reader was Gemma 4 26B with the first instructions of RFC-006, step 3, and nothing was changed for this test. It read the first sentence, and the second one as its only example. We wrote the limits before any answer. They are the shares of parts 3 and 3b of the exam. We ran it once, on 2026-12-26.
 
 | Pairs with | Result | Needed | Passed? |
 | :--- | ---: | ---: | :--- |
@@ -152,7 +153,24 @@ So the reader says yes too easily. Claude read the 31 mistakes and saw two habit
 - About 10 of the 31 labels are very fine, such as the rupee of India and the rupee of Sri Lanka. We didn't change them. Even without those 10, it would be 69 of 90, which is still too low.
 - The pairs are public, so the model may have seen them before. That could only make its score look better.
 
-We have now seen these 200 pairs, so they are only for practice. The other 800 stay closed for a later test.
+After this test we had seen the 200 pairs, so they were only for practice.
+
+### Second Test, 200 New Pairs: Passed
+The Owner chose to improve the reader before opening its exam. The new instructions ask it to list the possible meanings first, and to translate the sentences. It says yes only if both ways say yes. We chose these instructions on the 200 old pairs, after several tries. Then we froze them, and the reader passed a new practice of RFC-006.
+
+Only then it answered 200 new pairs, once, on 2026-12-26. They were taken by chance from the 800 closed ones and share no sentence with the old ones. Nobody had read them. The limits stayed the same.
+
+| Pairs with | Result | Needed | Passed? |
+| :--- | ---: | ---: | :--- |
+| the same meaning: it says yes | **92 of 100** | 80 | Yes |
+| a different meaning: it refuses | **93 of 100** | 90 | **Yes** |
+
+- **It is now stricter.** It refuses a few more right pairs than before, 8 and not 4. For us that is the better mistake, because a wrong sentence does more harm than a missing one.
+- **It is close to the line.** With 100 pairs, the real share of different meanings that it refuses can be anywhere from about 86% to 97%.
+- **It can still be fooled.** In a recipe for cooking a tongue, it accepted a sentence where زبان means language.
+- **The limits of the first test still count:** one example and not 8, short sentences, and pairs that are public.
+
+This doesn't replace the exam. These 200 pairs are now seen too, and 600 stay closed.
 
 ## What This Does Not Show
 - **Grammar says nothing about meaning.** It says that دوست داشتن is one verb. It doesn't say that it means love.
@@ -165,7 +183,7 @@ We have now seen these 200 pairs, so they are only for practice. The other 800 s
 | What | Version |
 | :--- | :--- |
 | Grammar programs | Stanza 1.15.1 with PyTorch 2.8.0, Persian packages `perdt` and `seraji`, Apache 2.0 |
-| Labeled sentences | Universal Dependencies, `fa_perdt` and `fa_seraji`, CC BY-SA 4.0. For part 5: XL-WiC, Persian, the 200 `valid` pairs, CC BY-NC 4.0 |
+| Labeled sentences | Universal Dependencies, `fa_perdt` and `fa_seraji`, CC BY-SA 4.0. For part 5: XL-WiC, Persian, the 200 `valid` pairs and 200 by chance from `test`, CC BY-NC 4.0 |
 | Chat models | `gemma-4-26B_q4_0-it`, Gemma 4 12B, `Qwen3.5-9B-Q4_K_M`, `Ministral-3-8B-Instruct-2512-Q4_K_M`, all Apache 2.0, with llama.cpp |
 
 The scripts and answers are not in Git, because they hold the sentences.

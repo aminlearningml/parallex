@@ -6,7 +6,8 @@ The files that the parts of Parallex share. The Engine writes them and the dashb
 | :--- | :--- |
 | `run.schema.json` | `run.json`: what a run depended on, why it was made, and how it ended |
 | `answers.schema.json` | `answers.json`: every answer of a run, as the Engine marked it |
-| `request.schema.json` | `requests/<id>.json`: the dashboard asks for a practice run |
+| `request.schema.json` | `requests/<id>.json`: the dashboard asks for a practice run, or for a mark on a sample |
+| `marks.schema.json` | `marks.json`: the samples of a run that look odd to the Owner |
 | `progress.schema.json` | `progress.json`: what the waiting Engine is doing, and what happened to the last requests |
 | `examples/` | One of each. **All words and results in them are made up** |
 

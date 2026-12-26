@@ -24,6 +24,18 @@ def request(**other) -> dict:
     return {"format": 1, "kind": "practice", "reason": "to try", "asked": NOW.isoformat()} | other
 
 
+def mark(run: object, answer: object, odd: object = True) -> dict:
+    asked = NOW.isoformat()
+    return {
+        "format": 1,
+        "kind": "mark",
+        "run": run,
+        "answer": answer,
+        "odd": odd,
+        "asked": asked,
+    }
+
+
 def ask(data: Path, name: str, content: dict | str) -> Path:
     file = data / "requests" / f"{name}.json"
     file.parent.mkdir(exist_ok=True)
@@ -70,13 +82,14 @@ def just_now() -> str:
     return datetime.now(UTC).isoformat()
 
 
-@pytest.mark.parametrize("name", ["request", "progress"])
+@pytest.mark.parametrize("name", ["practice.request", "mark.request", "progress", "marks"])
 def test_the_examples_follow_the_formats(name: str):
-    read_checked(FOLDER / "examples" / f"{name}.json", name)
+    read_checked(FOLDER / "examples" / f"{name}.json", name.split(".")[-1])
 
 
-def test_the_example_request_is_accepted():
-    example = json.loads((FOLDER / "examples" / "request.json").read_text())
+@pytest.mark.parametrize("kind", ["practice", "mark"])
+def test_the_example_request_is_accepted(kind: str):
+    example = json.loads((FOLDER / "examples" / f"{kind}.request.json").read_text())
 
     assert refusal(example, datetime.fromisoformat(example["asked"])) is None
 
@@ -99,6 +112,12 @@ def test_the_example_request_is_accepted():
         (request(asked="2026-01-02T03:04:05"), "when it was made"),
         (request(asked="yesterday"), "when it was made"),
         (request(asked=5), "when it was made"),
+        (request(kind="mark"), "doesn't know"),
+        ({**mark("a-run", 0), "reason": "to try"}, "doesn't know"),
+        (mark("a-run", True), "not complete"),
+        (mark("a-run", "0"), "not complete"),
+        (mark(None, 0), "not complete"),
+        (mark("a-run", 0, odd=1), "not complete"),
     ],
 )
 def test_anything_else_is_refused(asked: object, why: str):
@@ -195,6 +214,53 @@ def test_stopping_the_engine_stops_the_run_too(tmp_path: Path, monkeypatch: pyte
 
     assert runs[0].poll() is not None
     assert not (tmp_path / "progress.json").exists()
+
+
+# --- Marks --------------------------------------------------------------------------------------
+
+
+def make_run(data: Path, name: str = "a-run") -> Path:
+    run = data / "runs" / name
+    run.mkdir(parents=True)
+    example = (FOLDER / "examples" / "practice.answers.json").read_text("utf-8")
+    (run / "answers.json").write_text(example, "utf-8")
+    return run
+
+
+def test_a_mark_is_saved_once_and_can_be_taken_back(tmp_path: Path, watch: Watch):
+    run = make_run(tmp_path)
+    before = (run / "answers.json").read_bytes()
+    answers = json.loads(before)["answers"]
+    for number, content in enumerate([mark("a-run", 1), mark("a-run", 0), mark("a-run", 1)]):
+        ask(tmp_path, str(number), content)
+    answered = watch()
+    saved = read_checked(run / "marks.json", "marks")["marks"]
+
+    assert {answer["status"] for answer in answered} == {"done"}
+    assert [each["answer"] for each in saved] == [0, 1]
+    assert saved[1]["asked"] == answers[1]["asked"]
+    assert saved[1]["correct"] == answers[1]["correct"]
+
+    ask(tmp_path, "back", mark("a-run", 1, odd=False))
+    watch()
+    assert [each["answer"] for each in read_checked(run / "marks.json", "marks")["marks"]] == [0]
+    # A mark is a note next to the result. It never changes the result, and starts nothing.
+    assert (run / "answers.json").read_bytes() == before
+    assert watch.started() == []
+
+
+@pytest.mark.parametrize(
+    ("run", "answer"),
+    [("a-run", -1), ("a-run", 999), ("other", 0), ("../a-run", 0), ("../secret", 0), ("", 0)],
+)
+def test_a_mark_only_fits_a_real_sample(tmp_path: Path, watch: Watch, run: str, answer: int):
+    make_run(tmp_path)
+    make_run(tmp_path, "../secret")
+    ask(tmp_path, "bad", mark(run, answer))
+    (answered,) = watch()
+
+    assert answered["status"] == "refused" and "There is no such" in answered["why"]
+    assert not list(tmp_path.rglob("marks.json"))
 
 
 # --- What a practice run tells ------------------------------------------------------------------

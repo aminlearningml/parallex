@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "marks.json",
+  "description": "The samples of a run that the Owner marked as odd. The Engine writes it when the dashboard asks. Without a mark there is no file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "marks"
+  ],
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "marks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "answer",
+          "asked",
+          "correct",
+          "date"
+        ],
+        "properties": {
+          "answer": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Which answer in answers.json, counted from 0."
+          },
+          "asked": {
+            "type": "string",
+            "description": "The word that was asked, so a person can read this file."
+          },
+          "correct": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

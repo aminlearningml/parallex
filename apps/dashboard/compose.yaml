@@ -8,7 +8,8 @@ services:
     ports:
       - "127.0.0.1:4000:4000" # Only this computer can open it.
     volumes:
-      - ../../data/runs:/data/runs:ro # The results of the Engine. The dashboard can only read them.
+      - ../../data:/data:ro # The results of the Engine. The dashboard can only read them...
+      - ../../data/requests:/data/requests # ...and it can only write here, to ask for something.
       - ../../contracts:/contracts:ro # The formats of those files.
     environment:
       PARALLEX_DATA: /data

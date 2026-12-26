@@ -34,6 +34,7 @@ export function makeRun(more: Partial<Run> = {}): Run {
     date: "2026-01-02T03:04:05+00:00",
     reason: "to try it",
     score: { result: "passed", right: 9, counted: 10, expected: { share: 0.8, right: null } },
+    step: null,
     tooLittle: 0,
     attributes: {
       word_forms: "counted",
@@ -70,6 +71,7 @@ export function makeDetails(more: Partial<Details> = {}): Details {
     seconds: 1.5,
     tests: [],
     answers: [makeAnswer()],
+    odd: [],
     ...more,
   };
 }

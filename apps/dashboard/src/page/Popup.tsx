@@ -1,5 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import type { Engine } from "../shared/engine.ts";
 import type { Answer, Details } from "../shared/run.ts";
+import { ask, type Marks, settle } from "./ask.ts";
+import { Dialog } from "./Dialog.tsx";
 import { dayOf, nameOf, percent, shareOf, timeOf } from "./graph.ts";
 import {
   howWasItTested,
@@ -11,52 +14,53 @@ import {
 } from "./questions.ts";
 import { chipsOf, samplesAt, shuffle } from "./samples.ts";
 
-/** Opens over the graph. The browser's own <dialog> handles Escape and keeps the focus inside. */
-export function Popup({ id, close }: { id: string; close: () => void }) {
-  const box = useRef<HTMLDialogElement>(null);
+/** What the samples need to show and change the marks. */
+export type Marking = Marks & { off: boolean; mark: (answer: number, odd: boolean) => void };
+
+/** Opens over the graph. */
+export function Popup({ id, engine, close }: { id: string; engine: Engine; close: () => void }) {
   const [run, setRun] = useState<Details | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [marks, setMarks] = useState<Marks>({ odd: [], sent: [], problem: null });
 
   useEffect(() => {
-    if (!box.current?.open) box.current?.showModal();
     const stop = new AbortController();
     fetch(`/api/runs/${encodeURIComponent(id)}`, { signal: stop.signal })
       .then(async (answer) => {
         const found = await answer.json();
-        if (answer.ok) setRun(found);
-        else setProblem(found.problem);
+        if (!answer.ok) return setProblem(found.problem);
+        setRun(found);
+        setMarks({ odd: found.odd, sent: [], problem: null });
       })
       .catch(() => {
         if (!stop.signal.aborted) setProblem("The dashboard's server doesn't answer.");
       });
     return () => stop.abort();
   }, [id]);
+  useEffect(() => setMarks((before) => settle(before, engine.answered)), [engine.answered]);
 
+  const mark = async (answer: number, odd: boolean) => {
+    try {
+      const request = await ask({ kind: "mark", run: id, answer, odd });
+      setMarks((now) => ({ ...now, sent: [...now.sent, { request, answer, odd }], problem: null }));
+    } catch (error) {
+      setMarks((now) => ({ ...now, problem: (error as Error).message }));
+    }
+  };
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: with the keyboard, Escape closes it
-    <dialog
-      ref={box}
-      aria-labelledby="popup-title"
-      onClose={close}
-      onClick={(event) => event.target === box.current && box.current.close()}
+    <Dialog
+      title={run ? nameOf(run) : "One moment"}
+      above={run ? `${dayOf(run.date)}, ${timeOf(run.date)}` : undefined}
+      close={close}
     >
-      <header>
-        <div>
-          <span className="small">{run && `${dayOf(run.date)}, ${timeOf(run.date)}`}</span>
-          <h2 id="popup-title">{run ? nameOf(run) : "One moment"}</h2>
-        </div>
-        <button type="button" className="plain" onClick={() => box.current?.close()}>
-          Close
-        </button>
-      </header>
       {problem && <p role="alert">{problem}</p>}
-      {run && <About run={run} />}
-    </dialog>
+      {run && <About run={run} marking={{ ...marks, off: engine.state === "off", mark }} />}
+    </Dialog>
   );
 }
 
 /** The six answers, and then random samples. */
-export function About({ run }: { run: Details }) {
+export function About({ run, marking }: { run: Details; marking: Marking }) {
   return (
     <>
       <dl className="six">
@@ -70,10 +74,13 @@ export function About({ run }: { run: Details }) {
       {run.score ? (
         <>
           <Outcome run={run} score={run.score} />
-          <Samples answers={run.answers} />
+          <Samples answers={run.answers} marking={marking} />
         </>
       ) : (
-        <p>There is no result: the run is still going, or it broke halfway.</p>
+        <p>
+          There is no result: the run is still going, or it broke halfway.
+          {run.step && ` The last step it reached: ${run.step}.`}
+        </p>
       )}
       <p className="small">{smallPrint(run)}</p>
     </>
@@ -112,7 +119,7 @@ function Outcome({ run, score }: { run: Details; score: NonNullable<Details["sco
   );
 }
 
-function Samples({ answers }: { answers: Answer[] }) {
+function Samples({ answers, marking }: { answers: Answer[]; marking: Marking }) {
   const [mixed, setMixed] = useState(() => shuffle(answers));
   const [turn, setTurn] = useState(0);
   const [onlyWrong, setOnlyWrong] = useState(false);
@@ -141,11 +148,20 @@ function Samples({ answers }: { answers: Answer[] }) {
       <p className="small">
         The number is the place in the Engine's ranking. The colored word is the correct one.
         {answers.some((answer) => answer.first === null) &&
-          " This old run didn't save what else came first."}
+          " This old run didn't save what else came first."}{" "}
+        {marking.off
+          ? "To mark a sample as odd, first turn the Engine on."
+          : "Does an answer look odd to you, even a right one? Mark it. The result stays the same."}
       </p>
+      {marking.problem && <p role="alert">The mark was not saved. {marking.problem}</p>}
       <ul className="samples" aria-live="polite">
         {shown.map((answer) => (
-          <Sample key={`${answer.asked} ${answer.correct}`} answer={answer} />
+          <Sample
+            key={`${answer.asked} ${answer.correct}`}
+            answer={answer}
+            place={answers.indexOf(answer)}
+            marking={marking}
+          />
         ))}
         {shown.length === 0 && <li>There are no wrong answers in this run.</li>}
       </ul>
@@ -153,7 +169,10 @@ function Samples({ answers }: { answers: Answer[] }) {
   );
 }
 
-function Sample({ answer }: { answer: Answer }) {
+function Sample(props: { answer: Answer; place: number; marking: Marking }) {
+  const { answer, place, marking } = props;
+  const odd = marking.odd.includes(place);
+  const saving = marking.sent.some((mark) => mark.answer === place);
   return (
     <li className={answer.mark.replaceAll(" ", "-")}>
       <div className="asked">
@@ -179,6 +198,15 @@ function Sample({ answer }: { answer: Answer }) {
           </span>
         )}
       </div>
+      <button
+        type="button"
+        className="odd"
+        aria-pressed={odd}
+        disabled={marking.off || saving}
+        onClick={() => marking.mark(place, !odd)}
+      >
+        {saving ? "Saving…" : odd ? "Marked as odd" : "Looks odd"}
+      </button>
     </li>
   );
 }

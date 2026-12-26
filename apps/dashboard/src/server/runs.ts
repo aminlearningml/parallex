@@ -3,6 +3,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Ajv2020, type ValidateFunction } from "ajv/dist/2020.js";
+import type { Answered, Running } from "../shared/engine.ts";
 import type {
   Answer,
   Attributes,
@@ -24,12 +25,27 @@ type RunFile = {
   code: string;
   "word lists": string;
   result: object | null;
+  step?: string;
   seconds?: number;
 };
 
 type AnswersFile = Score & { tests: Test[]; answers: Answer[] };
 
-export type Formats = { run: ValidateFunction<RunFile>; answers: ValidateFunction<AnswersFile> };
+type MarksFile = { marks: { answer: number }[] };
+type ProgressFile = {
+  state: "waiting" | "running";
+  seen: string;
+  running: Running | null;
+  answered: Answered[];
+};
+
+export type Formats = {
+  run: ValidateFunction<RunFile>;
+  answers: ValidateFunction<AnswersFile>;
+  marks: ValidateFunction<MarksFile>;
+  progress: ValidateFunction<ProgressFile>;
+  request: ValidateFunction<object>;
+};
 
 /** The formats of the files, from contracts/. */
 export async function readFormats(contracts: string): Promise<Formats> {
@@ -39,6 +55,9 @@ export async function readFormats(contracts: string): Promise<Formats> {
   return {
     run: ajv.compile<RunFile>((await read("run")) as object),
     answers: ajv.compile<AnswersFile>((await read("answers")) as object),
+    marks: ajv.compile<MarksFile>((await read("marks")) as object),
+    progress: ajv.compile<ProgressFile>((await read("progress")) as object),
+    request: ajv.compile<object>((await read("request")) as object),
   };
 }
 
@@ -85,6 +104,7 @@ async function readRun(folder: string, id: string, formats: Formats): Promise<De
     date: run.date,
     reason: run.reason.text,
     score: found && pick(found),
+    step: run.step ?? null,
     tooLittle: found?.answers.filter((answer) => answer.mark === "not enough text").length ?? 0,
     attributes: run.attributes,
     code: run.code,
@@ -93,7 +113,18 @@ async function readRun(folder: string, id: string, formats: Formats): Promise<De
     seconds: run.seconds ?? null,
     tests: found?.tests ?? [],
     answers: found?.answers ?? [],
+    odd: await readOdd(folder, formats),
   };
+}
+
+async function readOdd(folder: string, formats: Formats): Promise<number[]> {
+  try {
+    const { marks } = await readChecked(folder, "marks.json", formats.marks);
+    return marks.map((mark) => mark.answer);
+  } catch (error) {
+    if (error instanceof FileProblem && error.missing) return []; // Nothing was marked.
+    throw error;
+  }
 }
 
 function pick({ result, right, counted, expected }: Score): Score {
@@ -101,21 +132,23 @@ function pick({ result, right, counted, expected }: Score): Score {
 }
 
 /** Everything but the pop-up's part. The page asks for it every few seconds, so we keep it small. */
-function forGraph({ addedLater, seconds, tests, answers, ...run }: Details): Run {
+function forGraph({ addedLater, seconds, tests, answers, odd, ...run }: Details): Run {
   return run;
 }
 
-class FileProblem extends Error {
+export class FileProblem extends Error {
   file: string;
-  constructor(file: string, message: string) {
+  missing: boolean;
+  constructor(file: string, message: string, missing = false) {
     super(message);
     this.file = file;
+    this.missing = missing;
   }
 }
 
 const OLD_RUN = "This is an old run. Prepare it once with: parallex history";
 
-async function readChecked<T>(
+export async function readChecked<T>(
   folder: string,
   file: string,
   follows: ValidateFunction<T>,
@@ -125,7 +158,11 @@ async function readChecked<T>(
     content = await readJson(join(folder, file));
   } catch (error) {
     if (isMissing(error)) {
-      throw new FileProblem(file, file === "answers.json" ? OLD_RUN : "The file is not there.");
+      throw new FileProblem(
+        file,
+        file === "answers.json" ? OLD_RUN : "The file is not there.",
+        true,
+      );
     }
     if (error instanceof SyntaxError) throw new FileProblem(file, "This is not a JSON file.");
     throw error;

@@ -13,6 +13,8 @@ export type Run = {
   reason: string | null;
   /** null: the run is still going, or it broke halfway. */
   score: Score | null;
+  /** Without a result: the last step it reached. */
+  step: string | null;
   /** How many words had too little text to be marked. */
   tooLittle: number;
   attributes: Attributes;
@@ -71,4 +73,6 @@ export type Details = Run & {
   /** Empty when there is no result. */
   tests: Test[];
   answers: Answer[];
+  /** The answers that the Owner marked as odd, by their place in `answers`. */
+  odd: number[];
 };

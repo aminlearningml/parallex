@@ -10,7 +10,7 @@ function score(right: number, more: Partial<Score> = {}): Score {
 }
 
 function show(runs: Run[], problems: { file: string; problem: string }[] = []): string {
-  return renderToStaticMarkup(<Page found={{ runs, problems }} lost={false} />);
+  return renderToStaticMarkup(<Page found={{ runs, problems }} engine={null} lost={false} />);
 }
 
 test("every dot and every expected line fits in the graph", () => {
@@ -50,6 +50,16 @@ test("the Engine decides the color, not the page", () => {
 
 test("a run without a result is shown as such", () => {
   expect(show([makeRun({ score: null })])).toContain("no result");
+  const running = { request: "a", reason: "why", run: "a-run", step: null, word: null };
+  const engine = {
+    state: "running" as const,
+    running: { ...running, done: null, total: null, right: null },
+    answered: [],
+  };
+  const found = { runs: [makeRun({ id: "a-run", score: null })], problems: [] };
+  expect(renderToStaticMarkup(<Page found={found} engine={engine} lost={false} />)).toContain(
+    '<span class="no-result">running</span>',
+  );
 });
 
 test("words from a file are shown as text, never as part of the page", () => {

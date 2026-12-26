@@ -20,11 +20,13 @@ from math import isnan
 from pathlib import Path
 
 from parallex.comparison import (
+    BOTH,
     METHOD,
     SIMPLE,
     BothWays,
     Idea,
     Ideas,
+    came_back,
     compare,
     follow,
     write_gaps,
@@ -76,8 +78,10 @@ from parallex.evals import (
     refuse_without_practice,
     table_of_big_gaps,
     table_of_made_up_words,
+    table_of_second_source,
     try_big_gaps,
     try_made_up_words,
+    try_second_source,
     words_of_reasons,
     write_answer_sheet,
     write_exam_sheet,
@@ -248,7 +252,11 @@ def run_wikipedia(options: argparse.Namespace) -> None:
     """Gets the articles, apart from the web texts, and counts their words (RFC-010)."""
     if not options.count_only:
         get_articles(options)
-    count_wikipedia(options, words_to_study(options), wikipedia(options).data / "links")
+    articles = wikipedia(options)
+    for language in LANGUAGES:
+        need_origins(articles, language, step="wikipedia")  # Before the slow part
+    find_the_phrases(articles)
+    count_wikipedia(options, words_to_study(options), articles.data / "links")
 
 
 def wikipedia(options: argparse.Namespace) -> argparse.Namespace:
@@ -258,11 +266,11 @@ def wikipedia(options: argparse.Namespace) -> argparse.Namespace:
 
 def count_wikipedia(options: argparse.Namespace, studied: dict[str, list[str]], links: Path):
     """As for the web texts, but once: the two filters are only for web pages."""
-    articles = wikipedia(options)
-    for language in LANGUAGES:
-        need_origins(articles, language, step="wikipedia")  # Before the slow part
-    find_the_phrases(articles)
-    count_ways(articles, studied, links, [(language, "") for language in studied])
+    count_ways(wikipedia(options), studied, links, [(language, "") for language in studied])
+
+
+def is_counted(links: Path) -> bool:
+    return all((links / language / "report.json").exists() for language in LANGUAGES)
 
 
 def get_articles(options: argparse.Namespace) -> None:
@@ -558,9 +566,18 @@ def run_test(options: argparse.Namespace) -> None:
         # Only ideas of past exams. We have seen their answers, so there is nothing to spoil.
         listed = read_ideas(options).items()
         used = {name: idea for name, (use, idea) in listed if use == "used"}
-        big = try_big_gaps(BothWays(ideas), known, used, **record["big gaps"])
+        web = BothWays(ideas)
+        big = try_big_gaps(web, known, used, **record["big gaps"])
         result["tests"] |= judge_made_up_words(made_up) | judge_big_gaps(big)
         more = [*table_of_big_gaps(big), "", *table_of_made_up_words(made_up)]
+        articles = wikipedia(options).data / "links"
+        if is_counted(articles):  # A practice run also works without the second source.
+            size = tomllib.loads(options.settings.read_text(encoding="utf-8"))["came_back"]["size"]
+            second = Ideas(articles, record["seed"])
+            back = try_second_source(web, second, known, size, **record["big gaps"])
+            more += ["", *table_of_second_source(back)]
+            texts = {language: read_report(articles / language) for language in LANGUAGES}
+            record |= {"second source": back | {"texts": texts}}
         write_answer_sheet(result, origins, sheet, more=more)
         record |= {"made-up words": made_up, "big gaps found": big}
         answers = practice_answers(result, *read_first(scores))
@@ -1151,7 +1168,44 @@ def run_kind(options: argparse.Namespace) -> None:
     """What kind of reason is it? A person decides, never the Engine."""
     reading = need_reading(options)
     reading.choose_kind(options.number, options.kind)
+    gap = reading.gap(options.number)
+    if gap["counted again"]["big"] and not gap.get("second source"):
+        look_in_wikipedia(options, reading)
     show_reading(options, reading)
+
+
+def look_in_wikipedia(options: argparse.Namespace, reading: Reading) -> None:
+    """Does the gap come back there? We look last, so it can't change how we read (RFC-010)."""
+    links = wikipedia(options).data / "links"
+    if not is_counted(links):
+        print(
+            "Not looked up in Wikipedia yet. Run this first: parallex wikipedia\n"
+            "Then type the same line again."
+        )
+        return
+    about, gap = reading.about, reading.gap(options.number)
+    settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
+    words = {
+        language: about["words"][language] + reading.new_words(language) for language in LANGUAGES
+    }
+    idea = Idea(*([[word] for word in words[language]] for language in LANGUAGES))
+    ideas = Ideas(links, about["seed"])
+    if ideas.never_counted(idea):
+        print("Counting Wikipedia again with the new words...")
+        links = reading.folder / "wikipedia"
+        count_wikipedia(options, words, links)
+        ideas = Ideas(links, about["seed"])
+    found = came_back(
+        ideas,
+        idea,
+        gap["has"],
+        tuple(gap["bridge"]),
+        settings["came_back"]["size"],
+        about["big gaps"]["draws"],
+        SELF_MATCH,
+    )
+    texts = {language: read_report(links / language)["corpus version"] for language in LANGUAGES}
+    reading.look_again(options.number, found | {"texts": texts})
 
 
 def show_reading(options: argparse.Namespace, reading: Reading) -> None:
@@ -1163,6 +1217,11 @@ def show_reading(options: argparse.Namespace, reading: Reading) -> None:
         print(
             f"{number}. {bridge}: the gap was {gap['size']:.1f} and is {after}: {conclusion(gap)}"
         )
+        if second := gap.get("second source"):
+            size = "" if second["size"] is None else f" (the gap is {second['size']:.1f} there)"
+            print(f"   Wikipedia: {second['label']}{size}.")
+            if second["label"] == BOTH:
+                print("   That doesn't make it special: everyday words have gaps like this too.")
         if again["big"] and not gap["kind"]:
             print(
                 f'   What kind of reason is it? parallex kind "{options.idea}" {number} KIND\n'

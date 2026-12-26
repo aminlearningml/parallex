@@ -1,6 +1,6 @@
 # RFC-010: Read Wikipedia
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Related ADRs:** ADR-001, ADR-002, ADR-003
 
 > Merging this page means that the Owner approves this design.
@@ -74,6 +74,8 @@ English articles all stay in, as in [RFC-002](002-translated-text.md): the dange
 ### 4. When We See the Label
 **Last.** The Engine shows it only after the reason is written, tested, and its kind is chosen. If we knew earlier that a gap came back, we could start to see a reason that isn't there.
 
+After that, the kind can't change any more. Otherwise we could choose the kind that fits.
+
 If a forgotten word joins the idea, Wikipedia is counted again with that word too.
 
 ### Files and Parts
@@ -112,6 +114,6 @@ Each step is one pull request, with its tests.
 
 1. **Get the articles,** and leave out the translated ones. *Built on 2026-12-26.*
 2. **Count the words,** phrases too. *Built on 2026-12-26.*
-3. **The rule and the labels,** then the practice words. **We stop here and look at it together.**
+3. **The rule and the labels,** then the practice words. **We stop here and look at it together.** *Built on 2026-12-26.* On practice words it gives about the same answers as the trial.
 
 After that, the Owner decides if we look at a hard idea.

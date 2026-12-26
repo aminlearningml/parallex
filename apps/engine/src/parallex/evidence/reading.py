@@ -164,9 +164,20 @@ class Reading:
             raise SystemExit("First: can the other language say it with another word?")
         if gap["counted again"] is None:
             raise SystemExit("First check the new words, so that we can count again.")
+        if gap.get("second source") and gap["kind"] != kind:
+            # Otherwise we could choose the kind that fits what Wikipedia says (RFC-010).
+            raise SystemExit(f"We looked in Wikipedia already, so the kind stays: {gap['kind']}")
         gap["kind"] = kind
         self.save()
         return conclusion(gap)
+
+    def look_again(self, number: int, found: dict) -> None:
+        """Saves what the second source says. Only after the kind is chosen."""
+        gap = self.clear_gap(number)
+        if not gap["kind"]:
+            raise SystemExit("First choose the kind of the reason.")
+        gap["second source"] = found
+        self.save()
 
 
 def conclusion(gap: dict) -> str:

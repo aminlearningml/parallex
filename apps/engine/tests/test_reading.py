@@ -5,6 +5,7 @@ import shutil
 from pathlib import Path
 
 import numpy as np
+import pyarrow.parquet as pq
 import pytest
 from test_evidence import corpus as corpus  # A fixture: pytest finds it by its name here.
 
@@ -18,6 +19,8 @@ seed = 1
 [big_gaps]
 size = 2.0
 draws = 20
+[came_back]
+size = 1.0
 [proof]
 read = 10
 test = 10
@@ -204,6 +207,9 @@ class MadeUpIdeas:
     def big_gaps(self, idea, has: str, size: float, draws: int) -> np.ndarray:
         return self.gaps(idea, has) >= size
 
+    def never_counted(self, idea) -> list[str]:
+        return []
+
 
 @pytest.fixture
 def engine(corpus, tmp_path: Path, monkeypatch):
@@ -304,6 +310,57 @@ def test_without_other_words_a_person_chooses_the_kind(engine, capsys):
     assert "is 4.0: not decided yet" in capsys.readouterr().out
     engine("kind", "bread", "1", "use")
     assert "is 4.0: a difference, in these texts" in capsys.readouterr().out
+
+
+def put_wikipedia(tmp_path: Path) -> None:
+    """A second source that looks like the first one."""
+    for name in ("texts", "origins", "phrases", "links"):
+        shutil.copytree(tmp_path / name, tmp_path / "wikipedia" / name)
+
+
+def test_we_see_wikipedia_last_and_then_the_kind_stays(engine, tmp_path: Path, capsys):
+    put_wikipedia(tmp_path)
+    clear_reason(engine)
+    engine("words", "bread", "1")
+    assert "Wikipedia" not in capsys.readouterr().out
+
+    engine("kind", "bread", "1", "expression")
+    said = capsys.readouterr().out
+    assert "Wikipedia: seen in both sources (the gap is 4.0 there)" in said
+    assert "everyday words have gaps like this too" in said
+    (file,) = tmp_path.glob("proof/*/reading.json")
+    found = json.loads(file.read_text("utf-8"))["gaps"][0]["second source"]
+    assert found["texts"] == {"en": "test@1", "fa": "test@1"}
+    with pytest.raises(SystemExit, match="the kind stays: expression"):
+        engine("kind", "bread", "1", "use")
+
+
+def test_without_wikipedia_the_kind_is_saved_and_we_can_look_later(engine, tmp_path, capsys):
+    clear_reason(engine)
+    engine("words", "bread", "1")
+    engine("kind", "bread", "1", "use")
+    assert "Run this first: parallex wikipedia" in capsys.readouterr().out
+
+    put_wikipedia(tmp_path)
+    engine("kind", "bread", "1", "use")
+    assert "seen in both sources" in capsys.readouterr().out
+
+
+def test_a_new_word_is_counted_in_wikipedia_too(engine, tmp_path, monkeypatch, capsys):
+    put_wikipedia(tmp_path)
+    monkeypatch.setattr(
+        MadeUpIdeas, "gaps", lambda *_: np.array([0.0, 4.0, 0.0])
+    )  # The gap stays, also with the new word.
+    clear_reason(engine)
+    engine("words", "bread", "1", "لواش")
+    engine("meaning", "bread", "لواش", "--right", "18")
+    monkeypatch.setattr(MadeUpIdeas, "never_counted", lambda self, idea: ["لواش"])
+    engine("kind", "bread", "1", "use")
+
+    assert "Counting Wikipedia again" in capsys.readouterr().out
+    (uses,) = tmp_path.glob("proof/*/wikipedia/fa/uses.parquet")
+    words = {row["word"] for row in pq.read_table(uses).to_pylist()}
+    assert words == {"نان", "لواش"}
 
 
 def test_a_forgotten_word_can_be_a_phrase_with_a_card(engine, capsys):

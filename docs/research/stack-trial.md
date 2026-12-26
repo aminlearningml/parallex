@@ -13,11 +13,12 @@ A Persian verb is often two words, and other words can stand between them. We ne
 | :--- | ---: | ---: |
 | دوست داشتن | 142 of 143 | 2 |
 | صبر کردن | 19 of 22 | 4 |
-| دل گرفتن | 9 of 9 | 9 |
+| به دل گرفتن (*to hold a grudge*) | 9 of 9 | 9 |
 
 - **دوست داشتن:** the simple rule is enough here.
 - **صبر کردن:** all 3 misses are the short forms کن and کند. Hazm did not recognize کن as a form of کردن. This looks easy to fix.
-- **دل گرفتن:** the rule can't see that in *دلم بهانه می‌گیرد* the verb belongs to بهانه, not to دل. This needs grammar.
+- *Corrected on 2026-12-26:* we first wrote دل گرفتن here, as if it were دلم گرفته (*I feel sad*). All 9 are another phrase ([phrase trial](phrase-trial.md)).
+- **گرفتن with دل:** the rule can't see that in *دلم بهانه می‌گیرد* the verb belongs to بهانه, not to دل. This needs grammar.
 
 ## Test 2: Hazm on Its Own
 Hazm 0.12.1 turned *میخوانم* into *می‌خوانم*, and *کتاب ها* into *کتاب‌ها*. It left *کتابها* uncut, and it does not join compound verbs.
@@ -34,6 +35,6 @@ We counted which words stand within 5 words of each other, for 60 words and 240 
 
 ## What This Can't Show
 - The labeled sentences are mostly edited text. Blogs and forums are probably harder.
-- There are few examples of صبر کردن and دل گرفتن, so those numbers are rough.
+- There are few examples of صبر کردن, and only one of دلم گرفته, so those numbers are rough.
 - We did not test a grammar tool or spaCy.
 - The database test used made-up words on one small machine. Someone who knows Postgres well could make it faster.

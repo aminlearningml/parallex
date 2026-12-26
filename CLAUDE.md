@@ -36,6 +36,7 @@ Read `docs/brief/one-page-brief.md` and `docs/00-roadmap.md` before proposing wo
 - Make the page with sentences to read (after `learning`): the same command with `parallex proof` at the end. The page stays in `data/`, never in Git. Never tell the Owner what is in its file with answers before they have answered
 - The same for the gaps of one idea: `parallex proof "cabinet"`. A hard idea opens only after a passed practice run. The page says what to type next: `parallex reason`, `parallex count`, `parallex words`, `parallex meaning`, `parallex kind`. The Owner writes the reason, names the forgotten words and chooses the kind, never Claude
 - Practice for the AI reader (RFC-006, after `learning`): `parallex ai-practice` makes the questions, `parallex ai-mark <folder>` marks what the reader wrote in `said.jsonl`. All of it stays in `data/`. The exam has no command yet. Never look at its questions to try something out
+- Compare the cards of the phrases with linguists' labels (RFC-008): the same command with `python tools/check_labels.py /data/labels` at the end. Phrases are not counted yet
 - Every check of the Engine (style, tests, boundaries): `docker compose -f apps/engine/compose.yaml run --rm --build engine ./check.sh`
 - Fix the style of the code: the same command with `ruff format .` in place of `./check.sh`
 - Start the dashboard and the Engine, then open `localhost:4000`: `docker compose -f apps/dashboard/compose.yaml up --build`. Buttons on the page turn the Engine on and off (practice runs only)

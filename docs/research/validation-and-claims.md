@@ -85,5 +85,5 @@ It can go wrong in two ways: it misses a real one, or it takes a wrong one. We m
 
 - **Precision comes first**, because a wrong sentence goes into the map and nobody sees it there. A missed sentence only means less text.
 - **Recall still matters.** If we always miss split forms such as دوستش دارم, the map leans to one side.
-- **At least 50 real examples per phrase.** We start with sentences that linguists have labeled ([stack trial](stack-trial.md)). If there are fewer than 50, the Owner labels more from our own texts.
+- **At least 50 real examples per phrase.** We start with sentences that linguists have labeled ([stack trial](stack-trial.md)). If there are fewer than 50, the family of the phrase decides, and every phrase is also read on web pages, by its form and by its meaning. The three tests are in [RFC-008](../rfcs/008-phrases.md). *Changed on 2026-12-26: the Owner doesn't label sentences.*
 - A phrase that fails is not used until its rule is better.

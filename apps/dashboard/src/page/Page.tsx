@@ -8,13 +8,14 @@ import { Graph } from "./Graph.tsx";
 import { groupsOf } from "./groups.ts";
 import { Models } from "./Models.tsx";
 import { Popup } from "./Popup.tsx";
+import { show, useView } from "./view.ts";
 import { Wrong } from "./Wrong.tsx";
 
 type Shown = { found: Runs | null; engine: Engine | null; lost: boolean };
 
 /** `found` and `engine` are null until the first answer of the server. */
 export function Page({ found, engine, lost }: Shown) {
-  const [view, setView] = useState<"engine" | "models">("engine");
+  const view = useView();
   const [open, setOpen] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const [sent, setSent] = useState<Sending | null>(null);
@@ -22,10 +23,10 @@ export function Page({ found, engine, lost }: Shown) {
   return (
     <main>
       <nav className="views" aria-label="What do you want to see?">
-        <button type="button" aria-pressed={view === "engine"} onClick={() => setView("engine")}>
+        <button type="button" aria-pressed={view === "engine"} onClick={() => show("engine")}>
           Engine
         </button>
-        <button type="button" aria-pressed={view === "models"} onClick={() => setView("models")}>
+        <button type="button" aria-pressed={view === "models"} onClick={() => show("models")}>
           AI models
         </button>
       </nav>

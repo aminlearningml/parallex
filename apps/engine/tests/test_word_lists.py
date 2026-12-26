@@ -207,3 +207,4 @@ def test_the_solved_puzzles_are_words_of_past_exams():
     assert len(set(solved)) == len(solved) == 10
     assert set(solved) <= past
     assert {row["idea"] for row in read("close-meanings")} <= {idea for idea, _ in past}
+    assert {(row["idea"], row["word"]) for row in read("third-meanings")} <= past

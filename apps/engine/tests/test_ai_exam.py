@@ -165,6 +165,29 @@ def test_with_too_many_close_meanings_there_is_no_exam():
         ask(puzzles, seed=1)
 
 
+def test_a_word_with_a_third_meaning_gets_no_right_reason():
+    puzzles = [replace(one, third=n % 3 == 0) for n, one in enumerate(make_puzzles())]
+    questions, answers = ask(puzzles, seed=1)
+    part = {answer["id"]: answer["part"] for answer in answers}
+    gaps: dict[str, list[int]] = {}
+
+    for question in questions:
+        if question["kind"] == "sentence":
+            gap = int(question["sentence"].split()[1])
+            gaps.setdefault(part[question["id"]], []).append(gap)
+    assert len(gaps["right reason"]) == len(gaps["wrong reason"]) == 50
+    assert all(gap % 3 for gap in gaps["right reason"])
+    # The other parts still use it: there, the answer is right with a third meaning too.
+    assert any(gap % 3 == 0 for gap in gaps["wrong reason"])
+
+
+def test_with_too_many_third_meanings_there_is_no_exam():
+    puzzles = [replace(one, third=n > 3) for n, one in enumerate(make_puzzles())]
+
+    with pytest.raises(SystemExit, match="Only 40 right and 50 wrong reasons"):
+        ask(puzzles, seed=1)
+
+
 def test_part_one_shows_the_first_sentences_and_the_others_do_not():
     questions, answers = ask(make_puzzles(), seed=1)
     part = {answer["id"]: answer["part"] for answer in answers}

@@ -48,6 +48,7 @@ class Puzzle:
     left: tuple[str, ...]  # The words we still have in the other language
     sentences: list[Sentence]
     close: bool = False  # Its two meanings are too close, so a sentence can fit both.
+    third: bool = False  # Its word has a third meaning, so a sentence can fit none of the two.
 
 
 def make_questions(
@@ -115,15 +116,23 @@ def mixed_pages(puzzles: list[Puzzle], chance: np.random.Generator) -> list[tupl
 
 
 def right_and_wrong(puzzles: list[Puzzle], chance: np.random.Generator) -> list[tuple[dict, dict]]:
-    """Each sentence comes once. By chance it gets its own reason, or the one of another gap."""
+    """Each sentence comes once. By chance it gets its own reason, or the one of another gap.
+
+    A word with a third meaning gets no right reason: its sentence can have that third meaning.
+    """
     turns = [
         (puzzle, sentence)
         for puzzle in puzzles
         for sentence in puzzle.sentences[READ:]
         if others(puzzle, puzzles)
     ]
-    # There are always enough: ten mixed pages need as many sentences as this.
-    chosen = [turns[n] for n in chance.permutation(len(turns))[: 2 * REASONS]]
+    turns = [turns[n] for n in chance.permutation(len(turns))]
+    rights = [turn for turn in turns if not turn[0].third][:REASONS]
+    wrongs = [turn for turn in turns if turn not in rights][:REASONS]
+    if min(len(rights), len(wrongs)) < REASONS:
+        found = f"{len(rights)} right and {len(wrongs)} wrong reasons"
+        raise SystemExit(f"Only {found}, and we need {REASONS} of each.")
+    chosen = [*rights, *wrongs]
     asked = []
     for number, (puzzle, sentence) in enumerate(chosen):
         right = number < REASONS

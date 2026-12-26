@@ -857,6 +857,8 @@ def make_puzzles(
         owner_read = {(row["idea"], row["gone"]) for row in csv.DictReader(file)}
     with open(options.word_lists / "close-meanings.csv", encoding="utf-8", newline="") as file:
         close = {row["idea"] for row in csv.DictReader(file)}
+    with open(options.word_lists / "third-meanings.csv", encoding="utf-8", newline="") as file:
+        third = {row["word"] for row in csv.DictReader(file)}
     used = {name: idea for name, (use, idea) in read_ideas(options).items() if use == "used"}
     ideas = BothWays(Ideas(options.data / "links", settings["seed"]))
     known = [
@@ -872,8 +874,8 @@ def make_puzzles(
         if len(sentences) >= 2 * READ:
             words, bridge = one.words(one.has)
             left = one.fa if one.has == "en" else one.en
-            is_close = one.idea in close
-            puzzle = Puzzle(one.has, one.gone, words, bridge, left, sentences, is_close)
+            hard = {"close": one.idea in close, "third": not third.isdisjoint(words)}
+            puzzle = Puzzle(one.has, one.gone, words, bridge, left, sentences, **hard)
             puzzles.setdefault((one.idea, one.gone), puzzle)
     return list(puzzles.values())
 

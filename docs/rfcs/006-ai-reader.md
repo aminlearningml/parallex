@@ -141,6 +141,11 @@ All parts must pass. The limits of part 4 are the ones we already use for phrase
 - **Six ideas are left out,** because their two meanings are too close, such as *training* and *education*. We chose them from the words alone, without reading sentences of the exam ([list](../../apps/engine/word-lists/close-meanings.csv)).
 - **What it doesn't test:** a reason with the right meaning, but an almost right topic. Only the [practice](../research/ai-reader-trial.md#4-meaning-and-context) tested that.
 
+**Words with a third meaning get no "right reason"** (the Owner, 2026-12-26, after two failed practices). Part 3 takes a sentence with حقوق and says "it means *rights* here". We know which word we took away, but not what each sentence says. In the last practice, the sentence was often about salary, law or customs duty. So our label was wrong, and a good reader would lose.
+- **Six words are left out of the right reasons:** *bill*, *state*, *party*, حقوق, نسخه and روشن. A dictionary gives each of them a third common meaning. We looked up all 23 candidates and chose from the words alone, without reading sentences of the exam ([list](../../apps/engine/word-lists/third-meanings.csv)).
+- **They stay in the other parts.** There, the answer is still right when a sentence has the third meaning.
+- **The limits stay the same,** and we changed no label after a run. Some wrong labels will be left, and the limit of 40 of 50 leaves room for a few.
+
 **The reader sees real uses** (added on 2026-12-26, after the first two practices). With each reason, it gets 8 real sentences with the word that the reason names, picked by chance from our native texts. In practice, the model believed that کابینه (ministers) is also a kitchen cabinet, and better instructions did not change that. So it must look at how native speakers use the word, and not trust its memory. The exam does the same. Its limits stay the same.
 
 **We count, not the reader.** On a page it says for each sentence what the word means there, or that the word is not there. If more than 4 of the 10 don't have the word, our code makes it "no clear reason". So part 2 mostly tests if the reader sees that a sentence does not belong. If the meanings fit together is tested later, by the 10 new sentences of a real gap.

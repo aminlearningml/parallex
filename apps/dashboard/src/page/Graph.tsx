@@ -4,17 +4,19 @@ import { ATTRIBUTES, type Attribute, partsOf } from "./different.ts";
 import {
   dayOf,
   fromTop,
+  groupInWords,
   HEIGHT,
   lowest,
   percent,
-  sentenceOf,
   shareOf,
   ticks,
   timeOf,
 } from "./graph.ts";
+import { type Group, groupsOf, timesOf } from "./groups.ts";
 
 type Shown = {
   runs: Run[];
+  /** Opens one run. */
   open: (id: string) => void;
   /** The run that the Engine is doing now. */
   now: string | null;
@@ -23,9 +25,12 @@ type Shown = {
   choose: (attribute: Attribute) => void;
 };
 
-/** One dot for each run, from old to new, a black line for what we expected, and the attributes. */
+/** One dot for each run that found something new, from old to new, a black line for what we expected, and the attributes. */
 export function Graph({ runs, open, now, chosen, choose }: Shown) {
-  const starts = chosen ? partsOf(runs, chosen).map((part) => part.start) : [];
+  const groups = groupsOf(runs);
+  // In a group every attribute is the same, so its first run can stand for all of them.
+  const firsts = groups.map(([first]) => first);
+  const starts = chosen ? partsOf(firsts, chosen).map((part) => part.start) : [];
   const low = lowest(runs);
   const box = useRef<HTMLDivElement>(null);
   // With many runs the graph is wider than the page. The newest one matters most, so we start there.
@@ -54,15 +59,17 @@ export function Graph({ runs, open, now, chosen, choose }: Shown) {
                 style={{ top: fromTop(share, low) }}
               />
             ))}
-            {runs.map((run, n) => {
+            {groups.map((group, n) => {
+              const [run] = group;
               const day = dayOf(run.date);
-              const before = runs[n - 1];
+              const before = firsts[n - 1];
+              const words = groupInWords(group, timesOf(group));
               return (
                 <li key={run.id} className={n > 0 && starts.includes(n) ? "run changed" : "run"}>
                   <button
                     type="button"
-                    title={sentenceOf(run)}
-                    aria-label={sentenceOf(run)}
+                    title={words}
+                    aria-label={words}
                     aria-haspopup="dialog"
                     onClick={() => open(run.id)}
                   >
@@ -70,10 +77,13 @@ export function Graph({ runs, open, now, chosen, choose }: Shown) {
                       <Dot run={run} low={low} now={run.id === now} />
                     </span>
                     <span className="under">
-                      <span>{timeOf(run.date)}</span>
-                      <strong>{run.kind === "practice" ? "" : "Exam"}</strong>
-                      <span>{before && dayOf(before.date) === day ? "" : day}</span>
+                      <span>
+                        {before && dayOf(before.date) === day ? "" : `${day}, `}
+                        {timeOf(run.date)}
+                      </span>
+                      <strong>{tagOf(group)}</strong>
                     </span>
+                    <span className="why">{run.reason}</span>
                   </button>
                 </li>
               );
@@ -84,7 +94,7 @@ export function Graph({ runs, open, now, chosen, choose }: Shown) {
               <Row
                 key={attribute.name}
                 attribute={attribute}
-                runs={runs}
+                runs={firsts}
                 on={attribute === chosen}
                 choose={() => choose(attribute)}
               />
@@ -94,6 +104,12 @@ export function Graph({ runs, open, now, chosen, choose }: Shown) {
       </div>
     </div>
   );
+}
+
+/** What stands under the time of a dot. */
+function tagOf(group: Group): string {
+  if (group[0].kind !== "practice") return "Exam";
+  return group.length > 1 ? timesOf(group) : "";
 }
 
 /** One attribute. Each part is as wide as its runs, so it stands right under their dots. */
@@ -124,7 +140,7 @@ function Dot({ run, low, now }: { run: Run; low: number; now: boolean }) {
   // The Engine decides what passed. We only give it a color.
   const color = run.score.result.replace(" ", "-");
   const shape = run.kind === "practice" ? "circle" : "diamond";
-  const covered = Math.abs(top - expected) < 12 ? " wide" : "";
+  const covered = Math.abs(top - expected) < 12 ? " covered" : "";
   return (
     <span className={color}>
       <span
@@ -138,6 +154,9 @@ function Dot({ run, low, now }: { run: Run; low: number; now: boolean }) {
         style={{ top }}
       >
         {percent(share)}
+        <span className="count">
+          {run.score.right} of {run.score.counted}
+        </span>
       </span>
     </span>
   );

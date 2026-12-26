@@ -4,6 +4,7 @@ import type { Answer, Details } from "../shared/run.ts";
 import { Found, LooksOdd, type Marking } from "./Answer.tsx";
 import { Dialog } from "./Dialog.tsx";
 import { dayOf, nameOf, percent, shareOf, timeOf } from "./graph.ts";
+import type { Group } from "./groups.ts";
 import { useMarking } from "./marking.ts";
 import {
   howWasItTested,
@@ -15,8 +16,55 @@ import {
 } from "./questions.ts";
 import { columnsOf, samplesAt, shuffle } from "./samples.ts";
 
+type Shown = {
+  id: string;
+  /** Every run behind the same dot. undefined: the page doesn't know this run yet. */
+  group: Group | undefined;
+  engine: Engine;
+  open: (id: string) => void;
+  close: () => void;
+};
+
 /** Opens over the graph. */
-export function Popup({ id, engine, close }: { id: string; engine: Engine; close: () => void }) {
+export function Popup({ id, group, engine, open, close }: Shown) {
+  const run = group?.find((each) => each.id === id);
+  return (
+    <Dialog
+      title={run ? nameOf(run) : "One moment"}
+      above={run ? `${dayOf(run.date)}, ${timeOf(run.date)}` : undefined}
+      close={close}
+    >
+      {group && group.length > 1 && <SameAnswers group={group} id={id} open={open} />}
+      <Inside key={id} id={id} engine={engine} />
+    </Dialog>
+  );
+}
+
+/** The runs behind one dot. Each one had its own reason, so you can open each of them. */
+export function SameAnswers(props: { group: Group; id: string; open: (id: string) => void }) {
+  const { group, id, open } = props;
+  return (
+    <div className="same">
+      <p>These {group.length} runs gave exactly the same answers:</p>
+      <ul>
+        {group.map((run) => (
+          <li key={run.id}>
+            <button
+              type="button"
+              className="sibling"
+              aria-pressed={run.id === id}
+              onClick={() => open(run.id)}
+            >
+              <strong>{timeOf(run.date)}</strong> {run.reason ?? "Nobody wrote down why."}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Inside({ id, engine }: { id: string; engine: Engine }) {
   const [run, setRun] = useState<Details | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const { marking, saved } = useMarking(id, engine);
@@ -36,16 +84,8 @@ export function Popup({ id, engine, close }: { id: string; engine: Engine; close
     return () => stop.abort();
   }, [id, saved]);
 
-  return (
-    <Dialog
-      title={run ? nameOf(run) : "One moment"}
-      above={run ? `${dayOf(run.date)}, ${timeOf(run.date)}` : undefined}
-      close={close}
-    >
-      {problem && <p role="alert">{problem}</p>}
-      {run && <About run={run} marking={marking} />}
-    </Dialog>
-  );
+  if (problem) return <p role="alert">{problem}</p>;
+  return run && <About run={run} marking={marking} />;
 }
 
 /** The six answers, and then random samples. */

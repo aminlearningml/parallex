@@ -37,6 +37,7 @@ export function makeRun(more: Partial<Run> = {}): Run {
     step: null,
     stopped: false,
     tooLittle: 0,
+    repeats: false,
     attributes: {
       word_forms: "counted",
       origin: { en: "native", fa: "native" },

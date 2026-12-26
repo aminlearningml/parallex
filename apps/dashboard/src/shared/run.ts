@@ -19,6 +19,8 @@ export type Run = {
   stopped: boolean;
   /** How many words had too little text to be marked. */
   tooLittle: number;
+  /** The run right before it is a practice run too, and gave exactly the same answers. */
+  repeats: boolean;
   attributes: Attributes;
   /** These two only tell us that something changed, not what. */
   code: string;

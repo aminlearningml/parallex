@@ -7,5 +7,19 @@ from parallex.comparison.both_ways import SIMPLE, BothWays, write_gaps
 from parallex.comparison.followed import follow
 from parallex.comparison.ideas import METHOD, Idea, Ideas
 from parallex.comparison.scores import compare
+from parallex.comparison.second_source import BOTH, NOT_TESTED, WEB_ONLY, came_back
 
-__all__ = ["METHOD", "SIMPLE", "BothWays", "Idea", "Ideas", "compare", "follow", "write_gaps"]
+__all__ = [
+    "BOTH",
+    "METHOD",
+    "NOT_TESTED",
+    "SIMPLE",
+    "WEB_ONLY",
+    "BothWays",
+    "Idea",
+    "Ideas",
+    "came_back",
+    "compare",
+    "follow",
+    "write_gaps",
+]

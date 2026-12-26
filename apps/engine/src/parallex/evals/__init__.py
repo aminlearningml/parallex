@@ -40,6 +40,7 @@ from parallex.evals.real import (
     refuse_without_practice,
     write_real_sheet,
 )
+from parallex.evals.second_source import table_of_second_source, try_second_source
 
 __all__ = [
     "READ",
@@ -72,8 +73,10 @@ __all__ = [
     "refuse_without_practice",
     "table_of_big_gaps",
     "table_of_made_up_words",
+    "table_of_second_source",
     "try_big_gaps",
     "try_made_up_words",
+    "try_second_source",
     "write_answer_sheet",
     "write_exam_sheet",
     "write_real_sheet",

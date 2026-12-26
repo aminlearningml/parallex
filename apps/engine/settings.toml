@@ -8,6 +8,11 @@ seed = 20261225 # Fixes which texts we pick by chance.
 size = 2.0 # Everyday words have about one gap of this size in each direction.
 draws = 100 # How often we draw the websites again, to see that a gap is not luck.
 
+# When does a big gap come back in Wikipedia? (docs/research/validation-and-claims.md, B) The Owner
+# agreed before anyone looked at a hard idea there. It uses the `draws` above.
+[came_back]
+size = 1.0
+
 # How many sentences we pick for a big gap (RFC-005). They come in a random order.
 [proof]
 read = 10 # The first ones, to find a reason.

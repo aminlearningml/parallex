@@ -179,7 +179,7 @@ def engine(tmp_path: Path):
         about = {"origin": "native", "corpus version": "test@1", "license": "ODC-By 1.0"}
         file.write_text(json.dumps(json.loads(file.read_text()) | about))
     settings = tmp_path / "settings.toml"
-    settings.write_text("seed = 1\n[big_gaps]\nsize = 2.0\ndraws = 100")
+    settings.write_text("seed = 1\n[big_gaps]\nsize = 2.0\ndraws = 100\n[came_back]\nsize = 1.0")
     places = ["--settings", settings, "--data", tmp_path, "--word-lists", lists]
 
     def run(*words: str) -> None:

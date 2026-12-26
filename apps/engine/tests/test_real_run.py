@@ -126,7 +126,7 @@ def engine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     (lists / "ideas.csv").write_text("idea,language,word,use")
     monkeypatch.setattr(cli, "try_big_gaps", lambda ideas, pairs, used, size, draws: NO_GAPS)
     settings = tmp_path / "settings.toml"
-    settings.write_text("seed = 1\n[big_gaps]\nsize = 2.0\ndraws = 100")
+    settings.write_text("seed = 1\n[big_gaps]\nsize = 2.0\ndraws = 100\n[came_back]\nsize = 1.0")
     places = ["--settings", settings, "--data", tmp_path, "--word-lists", lists]
     return lambda *words: cli.main([*map(str, places), *words, "--reason", "a test"])
 

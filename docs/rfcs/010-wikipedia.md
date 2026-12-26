@@ -111,7 +111,7 @@ There is no new pass or fail limit. If the numbers are far from the trial, we lo
 Each step is one pull request, with its tests.
 
 1. **Get the articles,** and leave out the translated ones. *Built on 2026-12-26.*
-2. **Count the words,** phrases too.
+2. **Count the words,** phrases too. *Built on 2026-12-26.*
 3. **The rule and the labels,** then the practice words. **We stop here and look at it together.**
 
 After that, the Owner decides if we look at a hard idea.

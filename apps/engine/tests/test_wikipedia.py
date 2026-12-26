@@ -84,10 +84,16 @@ def test_every_article_is_read_once(tmp_path: Path, monkeypatch):
     assert texts[-1]["file_path"] == "b.parquet"
 
 
-def test_the_step_keeps_wikipedia_apart_with_its_source(tmp_path: Path, monkeypatch):
+@pytest.fixture
+def step(tmp_path: Path, monkeypatch) -> Path:
+    """What `parallex wikipedia` makes of a few articles."""
     texts = {
-        "fa": [article(1, "آب سرد است"), article(2, "نان گرم است. منابع: ویکی‌پدیای انگلیسی")],
-        "en": [article(1, "Water is cold. Wikipedia contributors")],
+        "fa": [
+            article(1, "نان و آب. نان سرد است. نان"),
+            article(2, "دوستت دارم. آب"),
+            article(3, "نان گرم است. منابع: ویکی‌پدیای انگلیسی"),
+        ],
+        "en": [article(1, "He is afraid of water. Wikipedia contributors")],
     }
 
     def read(source: Source, *_):
@@ -97,16 +103,46 @@ def test_the_step_keeps_wikipedia_apart_with_its_source(tmp_path: Path, monkeypa
     monkeypatch.setattr(cli, "read_all_blocks", read)
     monkeypatch.setattr(cli, "read_blocks", read)
     cli.main(["--data", str(tmp_path), "wikipedia"])
-    folder = tmp_path / "wikipedia"
+    return tmp_path / "wikipedia"
+
+
+def test_the_step_keeps_wikipedia_apart_with_its_source(step: Path):
     marks = {
-        language: pq.read_table(folder / "origins" / f"{language}.parquet")["origin"].to_pylist()
+        language: pq.read_table(step / "origins" / f"{language}.parquet")["origin"].to_pylist()
         for language in ("fa", "en")
     }
 
-    assert marks == {"fa": ["native", "translated"], "en": ["native"]}
-    report = json.loads((folder / "texts" / "fa.json").read_text(encoding="utf-8"))
+    assert marks == {"fa": ["native", "native", "translated"], "en": ["native"]}
+    report = json.loads((step / "texts" / "fa.json").read_text(encoding="utf-8"))
     assert report["dataset"] == "wikimedia/wikipedia"
-    assert not (tmp_path / "texts").exists()
+    assert [file.name for file in step.parent.iterdir()] == ["wikipedia"]
+
+
+def test_the_step_counts_each_native_article_once(step: Path):
+    uses, english = (
+        pq.read_table(step / "links" / language / "uses.parquet").to_pylist()
+        for language in ("fa", "en")
+    )
+
+    # Article 1 has the word three times, and article 3 is translated.
+    assert {"word": "نان", "site": "1", "uses": 3} in uses
+    assert {row["site"] for row in uses} == {"1", "2"}
+    assert {"word": "afraid of", "site": "1", "uses": 1} in english  # A phrase is one word.
+    assert not (step / "links" / "simple").exists()  # Only web pages have a second filter.
+
+
+def test_we_can_count_again_without_getting_the_articles(step: Path, monkeypatch):
+    before = (step / "links" / "fa" / "links.parquet").read_bytes()
+    (step / "links" / "fa" / "links.parquet").unlink()
+    monkeypatch.setattr(cli, "read_all_blocks", None)  # Using it would fail.
+    cli.main(["--data", str(step.parent), "wikipedia", "--count-only"])
+
+    assert (step / "links" / "fa" / "links.parquet").read_bytes() == before
+
+
+def test_without_articles_there_is_nothing_to_count(tmp_path: Path):
+    with pytest.raises(SystemExit, match="Run this first: parallex wikipedia"):
+        cli.main(["--data", str(tmp_path), "wikipedia", "--count-only"])
 
 
 class LocalHub:

@@ -87,7 +87,7 @@ For comparison: هراس has 1,303 uses there, and its self-match is 0.49. Our l
 
 We missed it because the [word check](word-check.md) only read words that looked doubtful. Of the Persian anchor words and answer words that we could test, one more has a big share with another meaning: گوش (ear), where 35% are verbs such as گوش دادن (to listen).
 
-We don't know yet if this changes any result. It touches every run so far.
+It touches every run so far. But a first check on practice words shows that leaving out both pairs hardly changes the big gaps, and the words of the second exam score the same. We have not checked this for the hard ideas.
 
 ## What This Can't Show
 - **Claude, an AI, read the sentences.** Nobody has checked its counts, and some uses were unclear.

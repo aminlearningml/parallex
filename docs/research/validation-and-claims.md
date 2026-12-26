@@ -36,7 +36,7 @@ Phrases such as دوست داشتن have their own test (F).
 ### B. Cross-Corpus Stability Eval
 **Question:** does a difference come back when we change the texts?
 
-We look for each difference in web texts and again in Wikipedia. There is no pass or fail for the whole tool. Every difference gets one label:
+We look for each difference in web texts and again in Wikipedia. [RFC-010](../rfcs/010-wikipedia.md) says how. There is no pass or fail for the whole tool. Every difference gets one label:
 
 | Label | Meaning |
 | :--- | :--- |

@@ -12,7 +12,7 @@ import pytest
 from test_ideas import SITES, make_ideas
 
 from parallex import cli
-from parallex.comparison import Idea, Ideas, write_gaps
+from parallex.comparison import BothWays, Idea, Ideas, write_gaps
 from parallex.comparison.profiles import Links
 from parallex.evals import mark_exam
 from parallex.evals.exam import judge
@@ -133,7 +133,7 @@ def test_the_limits(right: list[bool], result: str):
 
 
 def test_the_gaps_say_what_is_missing_and_when_we_cannot_tell(tmp_path: Path):
-    ideas, asked, _ = make_world(tmp_path)
+    _, asked, _ = make_world(tmp_path)
     file = tmp_path / "gaps.parquet"
     chosen = {
         "both": asked["idea 0"],
@@ -141,7 +141,7 @@ def test_the_gaps_say_what_is_missing_and_when_we_cannot_tell(tmp_path: Path):
         "unclear": Idea([["en0"]], [["fa0x"], ["never seen"]]),
     }
 
-    write_gaps(ideas, chosen, 0.4, size=2.0, draws=100, file=file)
+    write_gaps(BothWays(Ideas(tmp_path, seed=1)), chosen, 0.4, size=2.0, draws=100, file=file)
     rows = {(row["idea"], row["anchor_en"]): row for row in pq.read_table(file).to_pylist()}
 
     assert len(rows) == 3 * 22
@@ -174,7 +174,7 @@ def engine(tmp_path: Path):
         "easy": pairs[20:],
     }.items():
         (lists / f"{name}.csv").write_text("\n".join(["en,fa", *map(",".join, part)]))
-    for language in ("en", "fa"):
+    for language in ("en", "fa", "simple/fa"):
         file = tmp_path / "links" / language / "report.json"
         about = {"origin": "native", "corpus version": "test@1", "license": "ODC-By 1.0"}
         file.write_text(json.dumps(json.loads(file.read_text()) | about))

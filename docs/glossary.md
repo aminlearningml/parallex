@@ -114,7 +114,7 @@ These words describe what the docs say today. They do not choose a method, a dat
 | **Neighbor** | A word that often keeps company with another word. | | Docs |
 | **Anchor pair** | Two words, one per language, used to connect the two languages. | anchor | Docs |
 | **Difference** | A neighbor or meaning that one language has for an idea and the other does not. | divergence | Docs |
-| **Big gap** | A gap between the languages that is big enough to look at ([RFC-004](rfcs/004-how-big-a-gap.md)). It becomes a difference only with proof sentences. | | Agreed |
+| **Big gap** | A gap between the languages that is big enough to look at, with both filters for translated texts ([RFC-004](rfcs/004-how-big-a-gap.md)). It becomes a difference only with proof sentences. | | Agreed |
 | **Proof sentence** | A real sentence, copied exactly from a corpus, that supports a difference. | | Docs |
 | **Confidence score** | How sure we are of a result. Higher means more sure. | | Agreed |
 | **Explanation** | A summary of a difference in plain words. AI may write it. | | Docs |

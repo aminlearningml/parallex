@@ -194,3 +194,11 @@ def test_no_foreign_publisher_is_a_personal_website():
     foreign = {row["site"] for row in read("foreign-publishers")}
 
     assert not foreign & {row["site"] for row in read("personal-sites")}
+
+
+def test_the_solved_puzzles_are_words_of_past_exams():
+    past = {(row["idea"], row["word"]) for row in read("ideas") if row["use"] == "used"}
+    solved = [(row["idea"], row["gone"]) for row in read("solved-puzzles")]
+    assert len(set(solved)) == len(solved) == 10
+    assert set(solved) <= past
+    assert {row["idea"] for row in read("close-meanings")} <= {idea for idea, _ in past}

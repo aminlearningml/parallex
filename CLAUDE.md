@@ -26,15 +26,16 @@ Read `docs/brief/one-page-brief.md` and `docs/00-roadmap.md` before proposing wo
 - Stack: `docs/adr/003-tech-stack.md`.
 - Start the Engine: `docker compose -f apps/engine/compose.yaml run --rm --build engine`
 - Get the texts (add `--blocks 8` for a quick try): the same command with `parallex corpus` at the end
-- Find the texts that look native (after the texts are there): the same command with `parallex origin` at the end
+- Find the texts that look native (after the texts are there): the same command with `parallex origin` at the end. It marks the Persian texts twice, with a strict and a simple filter
 - Get the personal blog texts, apart from the main texts (add `--blocks 8` for a quick try): the same command with `parallex personal` at the end. Then `parallex origin --personal` leaves out the ones with a sign of a translation. For the next steps on these texts alone, put `--data /data/personal` before the step, such as `parallex --data /data/personal learning`. Never open an exam there
-- Count nearby words in the native texts (after `origin`): the same command with `parallex learning` at the end
+- Count nearby words in the native texts (after `origin`): the same command with `parallex learning` at the end. A big gap counts only when both filters show it, so it counts Persian twice
 - Practice run (after the counting): the same command with `parallex run --reason "why"` at the end. Every run needs a reason, in one sentence. Its numbers stay in `data/`, never in Git
 - The real run opens the exam, **once**: the same command with `parallex run --real --reason "why"` at the end. Only the Owner decides when. Never run it to try something out
 - The exam for ideas with several words opens **once** too: the same command with `parallex exam --reason "why"` at the end. Only the Owner decides when. Never run it, or score its words, to try something out
 - Prepare old runs for the dashboard, once: the same command with `parallex history` at the end. It marks nothing again
 - Make the page with sentences to read (after `learning`): the same command with `parallex proof` at the end. The page stays in `data/`, never in Git. Never tell the Owner what is in its file with answers before they have answered
 - The same for the gaps of one idea: `parallex proof "cabinet"`. A hard idea opens only after a passed practice run. The page says what to type next: `parallex reason`, `parallex count`, `parallex words`, `parallex meaning`, `parallex kind`. The Owner writes the reason, names the forgotten words and chooses the kind, never Claude
+- Practice for the AI reader (RFC-006, after `learning`): `parallex ai-practice` makes the questions, `parallex ai-mark <folder>` marks what the reader wrote in `said.jsonl`. All of it stays in `data/`. The exam has no command yet. Never look at its questions to try something out
 - Every check of the Engine (style, tests, boundaries): `docker compose -f apps/engine/compose.yaml run --rm --build engine ./check.sh`
 - Fix the style of the code: the same command with `ruff format .` in place of `./check.sh`
 - Start the dashboard and the Engine, then open `localhost:4000`: `docker compose -f apps/dashboard/compose.yaml up --build`. Buttons on the page turn the Engine on and off (practice runs only)

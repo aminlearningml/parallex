@@ -18,8 +18,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-import pyarrow as pa
-import pyarrow.parquet as pq
 
 from parallex.comparison.profiles import (
     Language,
@@ -61,6 +59,7 @@ class Ideas:
     """Answers questions about ideas, from the links that `learning` saved."""
 
     def __init__(self, links: Path, seed: int):
+        self.links = links
         self.languages = {language: read(links / language) for language in ("en", "fa")}
         self.seed = seed
         en, fa = (self.languages[language].anchors for language in ("en", "fa"))
@@ -194,45 +193,6 @@ def same_size(strength: np.ndarray, use: np.ndarray) -> np.ndarray:
     """
     length = np.linalg.norm(strength[use])
     return strength * (SIZE / length) if length > 0 else strength
-
-
-def write_gaps(
-    ideas: Ideas, asked: dict[str, Idea], limit: float, size: float, draws: int, file: Path
-) -> None:
-    """One row for each idea with each anchor: how strong each word is, and what is left missing.
-
-    The strengths are the real ones, so we still see that a word is weak. The gaps are not: there
-    every word has the same size.
-
-    `limit` is for the self-match. `size` and `draws` say when a gap is big.
-
-    An empty gap means "can't tell", or that the anchor is a word of the idea itself.
-    """
-    rows = []
-    for name, idea in asked.items():
-        strong = {
-            language: {
-                " + ".join(word): ideas.strength(language, word) for word in idea.words(language)
-            }
-            for language in OTHER
-        }
-        unclear = {has: ideas.unclear(idea, has, limit) for has in OTHER}
-        gaps = {has: ideas.gaps(idea, has) for has in OTHER}
-        big = {has: ideas.big_gaps(idea, has, size, draws) for has in OTHER}
-        for place, anchor in enumerate(ideas.anchors):
-            row = {"idea": name, "anchor_en": anchor[0], "anchor_fa": anchor[1]}
-            for language in OTHER:
-                row[f"{language}_words"] = list(strong[language])
-                row[f"{language}_strengths"] = [float(s[place]) for s in strong[language].values()]
-            for has in OTHER:
-                gap = float(gaps[has][place])
-                can_tell = not unclear[has] and not np.isnan(gap)
-                row[f"only_{has}"] = gap if can_tell else None
-                row[f"only_{has}_is_big"] = bool(big[has][place]) if can_tell else None
-                row[f"only_{has}_unclear_words"] = unclear[has]
-            rows.append(row)
-    file.parent.mkdir(parents=True, exist_ok=True)
-    pq.write_table(pa.Table.from_pylist(rows), file)
 
 
 def count_together(language: Language, parts: list[str]) -> Links:

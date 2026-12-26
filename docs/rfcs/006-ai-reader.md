@@ -1,11 +1,11 @@
 # RFC-006: AI Readers That Must Pass an Exam
 
-- **Status:** Draft
-- **Related ADRs:** ADR-001, ADR-002, ADR-003, ADR-006
+- **Status:** Approved
+- **Related ADRs:** ADR-001, ADR-002, ADR-003, ADR-006, ADR-007
 
-> This is a draft to read and change. Merging it means that the Owner agrees with the design. No code follows yet: first we need an ADR that chooses the free AI models (step 1 below).
+> The Owner agreed with this design by merging it. The free tools are chosen, and the questions and the marking are built (steps 1 and 2 below).
 >
-> **Changed on 2026-12-26,** after the [trial](../research/ai-reader-trial.md): a grammar program does the grammar, not a chat model ([ADR-006](../adr/006-grammar-tool.md)). The models for meaning and context are still open.
+> **Changed on 2026-12-26,** after the [trial](../research/ai-reader-trial.md): a grammar program does the grammar, not a chat model ([ADR-006](../adr/006-grammar-tool.md)). **One specialist, Gemma, does meaning and context together** ([ADR-007](../adr/007-reading-model.md)), because a second vote did not help in practice. Below, "the panel" means these two.
 
 ## Problem & Goal
 Today one person, the Owner, reads the sentences behind every gap, writes the reason, names forgotten words and chooses the kind of reason ([RFC-005](005-proof-sentences.md)). That has three problems:
@@ -79,7 +79,9 @@ Each specialist gets the same sentence, with the ones before and after it, and i
 | **Meaning** | Which meaning does the word have here? Is it a name or a fixed expression? |
 | **Context** | What is the text about? Is it an advert, spam, or does it sound translated? |
 
-Grammar gives a fact and doesn't vote. It speaks only when it is sure that two words belong together. The other two see that fact, and then each one votes: does this sentence show the reason? Yes, no, or can't tell.
+Grammar gives a fact and doesn't vote. It speaks only when it is sure that two words belong together. The meaning and context specialist sees that fact, and then answers: does this sentence show the reason? Yes, no, or can't tell.
+
+**One specialist does both jobs** ([ADR-007](../adr/007-reading-model.md)). We first planned two votes, and we keep that plan here, in case the exam or a new language shows that one is not enough:
 
 1. **They vote alone first.** We save these votes. They never change.
 2. **They discuss only when they disagree,** for one round. Each one sees the vote and argument of the other, and votes again. We save that too.
@@ -89,7 +91,7 @@ Grammar gives a fact and doesn't vote. It speaks only when it is sure that two w
 
 **Why different models?** A name such as "grammar expert" doesn't give a model new knowledge. A panel of models from different companies [did better than one big judge](https://arxiv.org/html/2404.18796v2) in one study. But models also make the same mistakes: [another study](https://arxiv.org/pdf/2605.29800) counted nine judges as worth about two. So two votes are not two independent people.
 
-We read only summaries of these studies, and none of them is about Persian. **So our own practice decides:** we compare one specialist alone, two votes, and two votes with discussion. We keep the simplest one, unless a bigger one makes clearly fewer mistakes. A third voter may join if practice shows that it helps.
+We read only summaries of these studies, and none of them is about Persian. **So our own practice decides:** we compare one specialist alone, two votes, and two votes with discussion. We keep the simplest one, unless a bigger one makes clearly fewer mistakes. *Result on 2026-12-26: one specialist made 3 mistakes in 100 questions, and two votes made 3 or more. We did not try discussion.*
 
 ### History, Society and Scholars' Work
 This is the right place for scholars, but also the place where an AI most easily invents a nice story about a people. So the background specialist has strict rules:
@@ -129,11 +131,17 @@ Practice comes first, on the 10 puzzles that the Owner already solved, and on la
 | **1. Hidden word** | Which word did we take away? | We took it away ourselves | 13 of 16 |
 | **2. No reason** | 10 pages of sentences that don't belong together. Does the reader say "no clear reason"? | We mixed them ourselves | 9 of 10 |
 | **3. Right or wrong reason** | 50 sentences with the reason of their own gap, and 50 with the reason of another gap. Can the panel tell? | We know which word we took away, and we swapped them ourselves | It says yes to 40 of the 50 right ones, and no to 48 of the 50 wrong ones |
+| **3b. The other meaning.** *Added on 2026-12-26* | 50 sentences with the other meaning of the same word, such as *cabinet* as ministers in a sentence about a kitchen. Does the reader refuse it? | The two words of each idea are on our list. The Engine swaps them | It says no to 45 of the 50 |
 | **4. Persian grammar** | 200 Persian sentences. Do these two words form one verb here, as in صبر کردن, or do they only stand near each other? | Linguists labeled them ([PerDT and Seraji](../data/corpora-and-licensing.md)) | Right in 95% of its "yes" answers, and finds 80% of the real ones. **The grammar program did this in the [trial](../research/ai-reader-trial.md),** on 2,055 sentences it had not learned from. On web texts, two grammar programs that must agree had 97 of 100 right. Only their "yes" counts |
 
-All four parts must pass. The limits of part 4 are the ones we already use for phrases (eval F). Part 1 asks for the same share as the Owner's reading test, 8 of 10.
+All parts must pass. The limits of part 4 are the ones we already use for phrases (eval F). Part 1 asks for the same share as the Owner's reading test, 8 of 10.
 
-**Why part 1 has 16:** on today's texts, 24 different words can be taken away with enough sentences left. The Owner's test used 10 of the same list, and 16 of the 24 were not in it.
+**Why part 3b** (the Owner, 2026-12-26): the wrong reasons of part 3 are about a different word, so they are easy to refuse. An almost right reason is the mistake that matters most.
+- **Why 45 and not 48:** on 43 sentences of practice words, Claude found 1 or 2 where the other meaning was the true one. So even a perfect reader would lose a few.
+- **Six ideas are left out,** because their two meanings are too close, such as *training* and *education*. We chose them from the words alone, without reading sentences of the exam ([list](../../apps/engine/word-lists/close-meanings.csv)).
+- **What it doesn't test:** a reason with the right meaning, but an almost right topic. Only the [practice](../research/ai-reader-trial.md#4-meaning-and-context) tested that.
+
+**Why part 1 has 16:** on today's texts, 24 different words can be taken away with enough sentences left. The Owner's test used 10 of the same list, and 16 of the 24 were not in it. *When we built it on 2026-12-26, exactly 16 had the 20 sentences that the exam needs, so there is no spare.*
 
 **Why part 4 matters most for Persian:** only about 1 in 4 of the hidden-word cases has Persian sentences to read. The rest are English. So part 1 alone would mostly test English. We report the score of each language apart.
 
@@ -200,7 +208,7 @@ They run one after the other, so the computer needs memory for only one at a tim
 ### Files and Parts
 | Part | What changes |
 | :--- | :--- |
-| `reader` (new) | Asks the AI models on our own computer and saves the votes |
+| `reader` (new) | Asks the AI model on our own computer and saves its answers. The Engine only gives it a file with questions, and reads a file with answers |
 | `evals` | Builds and scores the exam |
 | `evidence` | Also picks trick sentences |
 | `cli.py` | One command to practice, one for the exam, one to read a gap |
@@ -212,8 +220,8 @@ Each answer is saved with the exact model name, the version of the instructions,
 | :--- | :--- |
 | **The AI sounds sure but is wrong** | Trick sentences in every reading, the exam, and two people at the end |
 | **It brings its own ideas about a people** | The panel sees one sentence at a time and answers only about that sentence. The reason must be about words, not about people. Background needs a source |
-| **All specialists make the same mistake** | Likely sometimes, even with different models. Tricks and people can catch it |
-| **They talk each other into a wrong answer** | The first votes are saved and can't change. A yes needs both |
+| **The specialist makes a mistake that nobody notices** | Likely sometimes. Tricks and people can catch it |
+| **One model has nobody to correct it** | Trick sentences in every reading, the exam, and two people. If that is not enough, we add a second vote |
 | **An AI invents a source** | The Engine checks each source and quote. If it can't, the statement is removed |
 | **It has seen the exam before.** The labeled sentences are public, and so are our old idea words | Possible for parts 1 and 4. We can't rule it out, so a pass means "good enough to try", not "as good as a linguist" |
 | **The exam is easier than the real work** | Likely. No part tests every job, such as "does this word mean the idea here?", which decides if a word stays. Eval E on real gaps is the real test |
@@ -225,21 +233,21 @@ Each answer is saved with the exact model name, the version of the instructions,
 ## Verification & Eval Plan
 | Test | Passes when | Runs |
 | :--- | :--- | :--- |
-| **Small tests,** with a pretend AI, so they are fast | Tricks are mixed in, the panel never sees what it shouldn't, first votes can't change, and a strange answer counts as "can't tell" | Every pull request |
-| **The exam** | All four parts pass | Once. The Owner decides when |
+| **Small tests,** with a pretend AI, so they are fast | Tricks are mixed in, the panel never sees what it shouldn't, saved answers can't change, and a strange answer counts as "can't tell" | Every pull request |
+| **The exam** | All parts pass | Once. The Owner decides when |
 | **Two people (eval E)** | Both say yes to at least 12 of 15 | Before we publish anything |
 | **How often do people and AI agree?** | No limit yet. We report it | With eval E |
 
 If the model or the instructions change, the old pass no longer counts.
 
-**Non-claims:** passing the exam doesn't mean that the AI understands a language as a person does. It means that the panel did these four jobs well enough.
+**Non-claims:** passing the exam doesn't mean that the AI understands a language as a person does. It means that the panel did these jobs well enough.
 
 ## Step-by-Step Build Plan
 Each step is one pull request or decision, and we can stop after any of them.
 
-1. **A small trial and an ADR for the AI models.** We try a few free models on Persian sentences that linguists labeled and that are not in the exam. No code before the Owner accepts it. Then this design can become Approved. *Grammar is done ([ADR-006](../adr/006-grammar-tool.md)). Meaning and context are open.*
-2. **Build the exam and the practice,** tested with a pretend AI.
-3. **The reader and the panel.** Practice with the real models, and choose one specialist, two votes, or two votes with discussion.
+1. **A small trial and an ADR for the AI models.** We try a few free models on Persian sentences that linguists labeled and that are not in the exam. No code before the Owner accepts it. Then this design can become Approved. *Done: grammar ([ADR-006](../adr/006-grammar-tool.md)), and meaning and context ([ADR-007](../adr/007-reading-model.md)).*
+2. **Build the exam and the practice,** tested with a pretend AI. *Done: `parallex ai-practice` and `parallex ai-mark`. The exam uses the same code. Its own command comes in step 3, together with the check that nobody changed the reader after the practice.*
+3. **The reader and the panel.** Practice with the real model on whole gaps, and compare two small things: time to think, and a score that shows how sure it is.
 4. **The exam, once.** We stop here and look at the result together.
 5. **If it passes:** read the gaps of the hard ideas that are open.
 6. **Two people** check the first candidates.

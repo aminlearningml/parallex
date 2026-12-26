@@ -5,6 +5,7 @@ import csv
 import hashlib
 import json
 import os
+import shutil
 import signal
 import sys
 import time
@@ -17,7 +18,16 @@ from importlib.metadata import version
 from math import isnan
 from pathlib import Path
 
-from parallex.comparison import METHOD, Idea, Ideas, compare, follow, write_gaps
+from parallex.comparison import (
+    METHOD,
+    SIMPLE,
+    BothWays,
+    Idea,
+    Ideas,
+    compare,
+    follow,
+    write_gaps,
+)
 from parallex.corpus import (
     Personal,
     Sign,
@@ -33,15 +43,19 @@ from parallex.corpus import (
 )
 from parallex.evals import (
     ALSO_REPORTED,
+    READ,
     SELF_MATCH,
     TOP,
+    Puzzle,
     exam_answers,
     find_known_reasons,
     judge_big_gaps,
     judge_made_up_words,
+    make_questions,
     mark,
     mark_exam,
     mark_pair,
+    mark_reader,
     mark_real,
     old_answers,
     ordinary,
@@ -124,6 +138,9 @@ def main(arguments: list[str] | None = None) -> None:
     meaning.add_argument("word")
     meaning.add_argument("--right", type=int, required=True, help="how many mean the idea")
     kind.add_argument("kind", choices=KINDS)
+    steps.add_parser("ai-practice", help="make practice questions for the AI that reads sentences")
+    ai_mark = steps.add_parser("ai-mark", help="mark what the AI answered")
+    ai_mark.add_argument("folder", type=Path, help="the folder that ai-practice made")
     options = parser.parse_args(arguments)
 
     if options.step == "corpus":
@@ -154,6 +171,10 @@ def main(arguments: list[str] | None = None) -> None:
         run_meaning(options)
     elif options.step == "kind":
         run_kind(options)
+    elif options.step == "ai-practice":
+        run_ai_practice(options)
+    elif options.step == "ai-mark":
+        run_ai_mark(options)
     else:
         parser.print_help()
 
@@ -231,6 +252,10 @@ def run_origin(options: argparse.Namespace) -> None:
         show(
             leave_out_topics(need_texts(options, language), origins, read_topics(options)[language])
         )
+    # The filter above drops many good Persian texts, and not by chance. So we also mark them with
+    # the rule for English, and a big gap must show with both (RFC-004).
+    print("fa, with the simple rule")
+    mark_simply(options, need_texts(options, "fa"), folder / SIMPLE)
 
 
 def mark_personal(options: argparse.Namespace) -> None:
@@ -239,13 +264,22 @@ def mark_personal(options: argparse.Namespace) -> None:
     The learned score is not for these texts. It took the thoughtful, written-style blogs away,
     only in Persian. That could look like a difference between the languages.
     """
-    signs, _ = read_signs(options)
     folder = options.data / "personal" / "origins"
     for language in ("fa", "en"):
-        texts = need_personal(options, language)
-        origins = folder / f"{language}.parquet"
-        show(find_signs(texts, signs[language], folder, no_sign="native"))
-        show(leave_out_topics(texts, origins, read_topics(options)[language]))
+        mark_simply(options, need_personal(options, language), folder)
+    # The next steps want both ways of marking Persian. Here, both are the simple rule.
+    (folder / SIMPLE).mkdir(exist_ok=True)
+    for file in ("fa.parquet", "fa.json"):
+        shutil.copyfile(folder / file, folder / SIMPLE / file)
+
+
+def mark_simply(options: argparse.Namespace, texts: Path, folder: Path) -> None:
+    """The simple rule: every text is native, without a sign of a translation, health or porn."""
+    language = texts.stem
+    signs, _ = read_signs(options)
+    show(find_signs(texts, signs[language], folder, no_sign="native"))
+    topics = read_topics(options)[language]
+    show(leave_out_topics(texts, folder / f"{language}.parquet", topics))
 
 
 def read_signs(options: argparse.Namespace) -> tuple[dict[str, list[Sign]], list[str]]:
@@ -281,8 +315,8 @@ def need_personal(options: argparse.Namespace, language: str) -> Path:
     return texts
 
 
-def need_origins(options: argparse.Namespace, language: str) -> Path:
-    origins = options.data / "origins" / f"{language}.parquet"
+def need_origins(options: argparse.Namespace, language: str, way: str = "") -> Path:
+    origins = options.data / "origins" / way / f"{language}.parquet"
     if not origins.exists():
         raise SystemExit(f"{origins} is not there yet. Run this first: parallex origin")
     return origins
@@ -303,14 +337,29 @@ def run_learning(options: argparse.Namespace) -> None:
             *parts_of(ideas, "en"),
         ],
     }
+    count_both_ways(options, studied, options.data / "links", options.all_texts)
+
+
+def count_both_ways(
+    options: argparse.Namespace, studied: dict[str, list[str]], links: Path, all_texts: bool = False
+) -> None:
+    """Counts the words of each language. Persian twice: once for each filter (RFC-004)."""
     forms = read_forms(options)
-    for language, words in studied.items():
-        texts = need_texts(options, language)
+    ways = [(language, way) for language in studied for way in ("", SIMPLE)]
+    ways.remove(("en", SIMPLE))  # For English, both filters are the same.
+    # We look for all files first, because counting takes long.
+    found = [
+        (need_texts(options, language), None if all_texts else need_origins(options, language, way))
+        for language, way in ways
+    ]
+    # Old counts next to new ones would look finished. So first, none of them is.
+    for language, way in ways:
+        (links / way / language / "report.json").unlink(missing_ok=True)
+    for (language, way), (texts, origins) in zip(ways, found, strict=True):
+        print(f"{language}, with the simple rule" if way else language)
         anchors = read_words(options, "anchors", language)
-        print(language)
-        folder = options.data / "links" / language
-        origins = None if options.all_texts else need_origins(options, language)
-        show(count_neighbors(texts, words, anchors, folder, forms[language], origins))
+        folder = links / way / language
+        show(count_neighbors(texts, studied[language], anchors, folder, forms[language], origins))
 
 
 def read_forms(options: argparse.Namespace) -> dict[str, dict[str, str]]:
@@ -388,7 +437,7 @@ def run_test(options: argparse.Namespace) -> None:
         # Only ideas of past exams. We have seen their answers, so there is nothing to spoil.
         listed = read_ideas(options).items()
         used = {name: idea for name, (use, idea) in listed if use == "used"}
-        big = try_big_gaps(ideas, known, used, **record["big gaps"])
+        big = try_big_gaps(BothWays(ideas), known, used, **record["big gaps"])
         result["tests"] |= judge_made_up_words(made_up) | judge_big_gaps(big)
         more = [*table_of_big_gaps(big), "", *table_of_made_up_words(made_up)]
         write_answer_sheet(result, origins, sheet, more=more)
@@ -485,7 +534,9 @@ def run_exam(options: argparse.Namespace) -> None:
 
     result = mark_exam(ideas, asked, others)
     big = record["big gaps"]
-    write_gaps(ideas, asked, SELF_MATCH, big["size"], big["draws"], folder / "gaps.parquet")
+    write_gaps(
+        BothWays(ideas), asked, SELF_MATCH, big["size"], big["draws"], folder / "gaps.parquet"
+    )
     sheet = folder / "answer-sheet.md"
     write_exam_sheet(result, record["texts"], number, why_again, sheet)
     write_json(folder / "answers.json", exam_answers(result))
@@ -542,7 +593,7 @@ def run_proof(options: argparse.Namespace) -> None:
     if options.idea and listed[options.idea][0] == "finding":
         everyday = need_practice(options)
     words = {language: read_report(options.data / "links" / language) for language in ("en", "fa")}
-    ideas = Ideas(options.data / "links", settings["seed"])
+    ideas = BothWays(Ideas(options.data / "links", settings["seed"]))
     if options.idea:
         idea = open_ideas[options.idea]
         make_reading(options, settings, ideas, options.idea, idea, words, everyday)
@@ -565,7 +616,7 @@ def need_practice(options: argparse.Namespace) -> str:
 
 
 def make_known_reasons(
-    options: argparse.Namespace, settings: dict, ideas: Ideas, used: dict[str, Idea]
+    options: argparse.Namespace, settings: dict, ideas: BothWays, used: dict[str, Idea]
 ) -> None:
     """Can a person see the reason for a gap, when we know it already?"""
     known = find_known_reasons(ideas, used, **settings["big_gaps"])
@@ -599,10 +650,80 @@ def make_known_reasons(
     print(f"The page to read: {page}")
 
 
+def run_ai_practice(options: argparse.Namespace) -> None:
+    """Questions for the AI that reads sentences, about the gaps that the Owner has read (RFC-006).
+
+    The exam will ask about the other gaps. There is no command for it yet: first the reader must
+    exist, so that we can check that nobody changed it between the practice and the exam.
+    """
+    settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
+    puzzles = make_puzzles(options, settings, solved=True)
+    questions, answers = make_questions(puzzles, settings["seed"])
+    folder = options.data / "ai-reader" / f"{datetime.now(UTC):%Y-%m-%d-%H%M%S}-practice"
+    folder.mkdir(parents=True)
+    write_json(folder / "questions.json", {"questions": questions})
+    write_json(folder / "answers-open-later.json", {"answers": answers})
+    show(dict(Counter(answer["part"] for answer in answers)))
+    print(f"The questions: {folder / 'questions.json'}")
+
+
+def make_puzzles(options: argparse.Namespace, settings: dict, solved: bool) -> list[Puzzle]:
+    """The gaps we made ourselves: the ones that the Owner has read, or all the others."""
+    with open(options.word_lists / "solved-puzzles.csv", encoding="utf-8", newline="") as file:
+        seen = {(row["idea"], row["gone"]) for row in csv.DictReader(file)}
+    with open(options.word_lists / "close-meanings.csv", encoding="utf-8", newline="") as file:
+        close = {row["idea"] for row in csv.DictReader(file)}
+    used = {name: idea for name, (use, idea) in read_ideas(options).items() if use == "used"}
+    ideas = Ideas(options.data / "links", settings["seed"])
+    known = [
+        one
+        for one in find_known_reasons(ideas, used, **settings["big_gaps"])
+        if ((one.idea, one.gone) in seen) == solved
+    ]
+    gaps = find_sentences(options, settings, [(one.has, one.words) for one in known])
+    puzzles: dict[tuple[str, str], Puzzle] = {}
+    for one, gap in zip(known, gaps, strict=True):
+        sentences = gap.found.sentences
+        if (
+            len(sentences) >= 2 * READ
+        ):  # Of each word that is gone, the biggest gap that has enough.
+            words, bridge = one.words(one.has)
+            left = one.fa if one.has == "en" else one.en
+            is_close = one.idea in close
+            puzzle = Puzzle(one.has, one.gone, words, bridge, left, sentences, is_close)
+            puzzles.setdefault((one.idea, one.gone), puzzle)
+    return list(puzzles.values())
+
+
+def run_ai_mark(options: argparse.Namespace) -> None:
+    """Marks said.jsonl, which the reader wrote: one line for each question, {"id", "answer"}."""
+    folder = options.folder
+    if not (folder / "said.jsonl").exists():
+        raise SystemExit(f"{folder / 'said.jsonl'} is not there yet, so there is nothing to mark.")
+    answers = json.loads((folder / "answers-open-later.json").read_text(encoding="utf-8"))
+    said: dict[int, str] = {}
+    for line in (folder / "said.jsonl").read_text(encoding="utf-8").splitlines():
+        reply = json.loads(line)
+        if reply["id"] in said:
+            raise SystemExit(f"Question {reply['id']} has two answers, and only one can count.")
+        said[reply["id"]] = reply["answer"]
+    forms = read_forms(options)
+
+    def one_form(word: str, language: str) -> str:
+        cleaned = " ".join(part for part, _, _ in find_words(word, language))
+        return forms[language].get(cleaned, cleaned)
+
+    result = mark_reader(answers["answers"], said, one_form)
+    write_json(folder / "marks.json", result)
+    for name, part in result["parts"].items():
+        print(f"{name:20} {part['right']} of {part['of']}, needed {part['needed']}")
+    show({"no answer": result["no answer"], "this practice": result["passed"]})
+
+
 def make_reading(
     options: argparse.Namespace,
     settings: dict,
-    ideas: Ideas,
+    ideas: BothWays,
     name: str,
     idea: Idea,
     words: dict,
@@ -617,7 +738,7 @@ def make_reading(
         "words": {language: idea.all_parts(language) for language in ("en", "fa")},
         "texts": {language: report["corpus version"] for language, report in words.items()},
         "seed": settings["seed"],
-        "big gaps": settings["big_gaps"],
+        "big gaps": settings["big_gaps"] | {"counted": "only when both filters show it"},
     }
     for earlier in find_readings(options, name):
         if all(earlier.about[key] == value for key, value in about.items()):
@@ -796,16 +917,8 @@ def count_again(options: argparse.Namespace, settings: dict, reading: Reading) -
         links = options.data / "links"  # No new words, so these counts are still right.
     else:
         print("Counting again with the new words...")
-        for language in words:
-            count_neighbors(
-                need_texts(options, language),
-                words[language],
-                read_words(options, "anchors", language),
-                links / language,
-                read_forms(options)[language],
-                need_origins(options, language),
-            )
-    ideas = Ideas(links, about["seed"])
+        count_both_ways(options, words, links)
+    ideas = BothWays(Ideas(links, about["seed"]))
     idea = Idea(*([[word] for word in words[language]] for language in ("en", "fa")))
     gaps = {has: ideas.gaps(idea, has) for has in LANGUAGES}
     big = {has: ideas.big_gaps(idea, has, **big_gaps) for has in LANGUAGES}
@@ -950,6 +1063,8 @@ def start_record(
     links = options.data / "links"
     settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
     texts = {language: read_report(links / language) for language in ("en", "fa")}
+    # A part of the Persian report, so a practice run only counts for the same two counts.
+    texts["fa"] = texts["fa"] | {"with the simple rule": read_report(links / SIMPLE / "fa")}
     record = {
         "kind": kind,
         "date": now.isoformat(timespec="seconds"),

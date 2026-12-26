@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from parallex.comparison import Idea, Ideas
+from parallex.comparison import BothWays, Idea
 from parallex.evals.big_gaps import find_jobs
 
 ASKED = 10  # Gaps on the page. The reader must be right about at least 8 of them (RFC-005).
@@ -30,7 +30,7 @@ class KnownReason:
 
 
 def find_known_reasons(
-    ideas: Ideas, used: dict[str, Idea], size: float, draws: int
+    ideas: BothWays, used: dict[str, Idea], size: float, draws: int
 ) -> list[KnownReason]:
     """Every word we can take away, with each bridge word that notices it, the biggest gap first."""
     return [

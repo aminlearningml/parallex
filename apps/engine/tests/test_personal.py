@@ -128,6 +128,8 @@ def test_the_same_simple_rule_marks_the_personal_texts_of_both_languages(tmp_pat
     for language in pages:
         marks = pq.read_table(tmp_path / "personal" / "origins" / f"{language}.parquet")
         assert marks["origin"].to_pylist() == ["native", "translated", "unchecked"], language
+    simple = tmp_path / "personal" / "origins" / "simple" / "fa.parquet"
+    assert pq.read_table(simple)["origin"].to_pylist() == ["native", "translated", "unchecked"]
     assert not (tmp_path / "origins").exists()
 
 

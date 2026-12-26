@@ -43,9 +43,9 @@ license = "ODC-By 1.0"
 # failed the first reading test.
 
 [personal.fa]
-blocks = 4000 # About 10 million words, our first goal.
+blocks = 20000 # About 40 million words. With 10 and 30 million, we saw too few words clearly.
 share = 0.03
 
 [personal.en]
-blocks = 4000
+blocks = 20000
 share = 0.03

@@ -5,6 +5,7 @@ import csv
 import hashlib
 import json
 import os
+import shutil
 import signal
 import sys
 import time
@@ -263,10 +264,13 @@ def mark_personal(options: argparse.Namespace) -> None:
     The learned score is not for these texts. It took the thoughtful, written-style blogs away,
     only in Persian. That could look like a difference between the languages.
     """
+    folder = options.data / "personal" / "origins"
     for language in ("fa", "en"):
-        mark_simply(
-            options, need_personal(options, language), options.data / "personal" / "origins"
-        )
+        mark_simply(options, need_personal(options, language), folder)
+    # The next steps want both ways of marking Persian. Here, both are the simple rule.
+    (folder / SIMPLE).mkdir(exist_ok=True)
+    for file in ("fa.parquet", "fa.json"):
+        shutil.copyfile(folder / file, folder / SIMPLE / file)
 
 
 def mark_simply(options: argparse.Namespace, texts: Path, folder: Path) -> None:

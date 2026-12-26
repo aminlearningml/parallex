@@ -93,7 +93,7 @@ def test_the_hard_ideas_that_are_open():
             ideas.setdefault(row["idea"], []).append(row["word"])
 
     assert ideas == {
-        "fear": ["fear", "scared", "ترس", "وحشت", "هراس"],
+        "fear": ["fear", "scared", "afraid of", "ترس", "وحشت", "هراس"],
         "worry": ["worry", "worried", "نگرانی", "نگران"],
     }
 
@@ -146,8 +146,11 @@ def test_an_exam_word_is_counted_in_the_spelling_we_read():
 
 def test_the_words_of_an_idea_are_spelled_the_way_we_count():
     letters = {"en": "[a-z]+", "fa": "[آابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهیئ]+"}
+    # A phrase of an idea needs a card that passed its tests, or nothing would count it.
+    phrases = {(row["language"], row["phrase"]) for row in read("phrases") if row["job"] == "count"}
     for row in read("ideas"):
-        assert re.fullmatch(letters[row["language"]], row["word"]), row
+        is_phrase = (row["language"], row["word"]) in phrases
+        assert is_phrase or re.fullmatch(letters[row["language"]], row["word"]), row
     for row in read("idea-forms"):
         assert re.fullmatch(letters[row["language"]], row["form"]), row
 

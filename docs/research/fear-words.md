@@ -14,6 +14,19 @@ The Owner said that ترس, وحشت and هراس are almost the same to them, b
 | **scared** | 18 of 20 | "Scared away" | in |
 | **afraid** | about 11 of 20 | Mostly advice: "Don't be afraid to mix patterns" | **out** |
 
+**Changed on 2026-12-26: "afraid of" is in.** *Afraid* alone stays out. But "afraid of" passed twice: 15 of 20 in the [phrase trial](phrase-trial.md), and 16 of 20 in the blind reading of native texts. Fear was counted before without it, so we count it again. We changed the list before the new count.
+
+## The Same Kinds of Words in Both Languages
+[RFC-008](../rfcs/008-phrases.md) asks for this table, so that a gap doesn't come from our lists.
+
+| Kind | English | Persian |
+| :--- | :--- | :--- |
+| The feeling | fear | ترس، وحشت، هراس |
+| The verb | fear, feared | می‌ترسم and its other forms |
+| What a person is | scared | ترسیده, as a form of ترس |
+| The phrase | afraid of | *از ... می‌ترسم*, already counted as the verb |
+| Left out | afraid without "of": mostly advice. *Terrified*, *frightened*: not read yet | ترسو (a coward), وحشت‌زده (terrified): not read yet |
+
 ## Verbs Count Too
 *Fear* is a verb and a noun, so *fears*, *feared* and *fearing* count as *fear*. In Persian the verb looks different (می‌ترسم), so its forms count as ترس. Otherwise we would compare a verb and a noun with a noun alone. The forms are in [idea-forms.csv](../../apps/engine/word-lists/idea-forms.csv). We read 20 uses again with the forms, and both words still pass.
 
@@ -37,4 +50,4 @@ Our rule is to add text, and not to lower the limit. By a rough estimate, هرا
 ## What This Can't Show
 - **Claude, an AI, read the sentences.** Nobody has checked its counts, and some uses were unclear.
 - The list may still miss a word. The question "how else can you say this?" comes back with the [proof sentences](../rfcs/005-proof-sentences.md).
-- Leaving *afraid* out also loses its real uses, such as "I am afraid of death".
+- Leaving *afraid* out without "of" also loses real uses, such as "I am afraid".

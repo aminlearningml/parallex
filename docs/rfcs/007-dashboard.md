@@ -84,6 +84,8 @@ All of them are in `data/`, which Git ignores.
 | `runs/<run>/run.json` | Engine | As today, plus the **reason** and the **attributes** |
 | `runs/<run>/answers.json` | Engine | **New.** Each tested word, the correct word, its place, the first answers, and if it was right |
 | `readers.json` | Engine | **New.** How the AI models do that may read sentences for us one day |
+| `runs/<run>/followed.json` | Engine | **New.** How the run came to its answer for two practice words, for "How it works" |
+| `word-notes.json` | Claude, by hand | **New.** Notes about those two words. Nobody has to write it |
 | `runs/<run>/marks.json` | Engine | **New.** The samples that the Owner marked as odd |
 
 **Why `answers.json`:** today the full answers are in a Parquet file, and the marks are made while the Engine runs. If the page worked them out again, there would be two judges, and they could disagree. So the Engine writes down what it decided, and the page only shows it.
@@ -124,6 +126,16 @@ A second view, "AI models", next to the view of the Engine:
 A trial outside the Engine asks the models. The waiting Engine only reads its answers and marks them, so the page still marks nothing. It never changes a file of the trial.
 
 **This is practice.** The exam of RFC-006 has other sentences and more parts, so the page never says that a model passed. Other practice sentences get their own graph, because one set can be easier than another. Tests that a person judged, such as the puzzles, are not shown.
+
+### How It Works
+*Added on 2026-12-26. The Owner tried a drawing of it first, and could follow it.*
+
+A third view, "How it works": a flowchart with the six steps of the Engine. The Owner follows one practice word through them, and each step says what goes in, what comes out, why we do it and what can go wrong. There are two words to follow, dog and old.
+
+- **The numbers come from a run.** At the end of a practice run, the Engine writes `followed.json` with its own calculations. The page shows the newest run that has this file. If writing it fails, the run keeps its result.
+- **Only practice words.** The Engine never writes this file for an exam, so it can't show a word of an exam or a hard idea.
+- **The code says nothing about the results,** because the code is public. Notes that explain a result are in `word-notes.json`, in `data/`. Each note says when it is true. If another Persian word comes first in a later run, the page doesn't show the note.
+- **A note is an explanation, not evidence.** The page says "what we think happened".
 
 ### New Packages
 All are free and open source.

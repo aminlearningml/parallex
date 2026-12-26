@@ -10,8 +10,10 @@ The files that the parts of Parallex share. The Engine writes them and the dashb
 | `marks.schema.json` | `marks.json`: the samples of a run that look odd to the Owner |
 | `progress.schema.json` | `progress.json`: what the waiting Engine is doing, and what happened to the last requests |
 | `readers.schema.json` | `readers.json`: how the AI models do that may read sentences for us one day, with every answer |
+| `followed.schema.json` | `followed.json`: how a practice run came to its answer for two practice words |
+| `word-notes.schema.json` | `word-notes.json`: notes about those two words, written by hand. They tell how practice went, so they stay in `data/` |
 | `examples/` | One of each. **All words and results in them are made up** |
 
 The formats are written in [JSON Schema](https://json-schema.org/). Both sides are tested against them, so a change that breaks one side fails in the same pull request.
 
-**To change a format:** adding a field is safe. When you remove or rename one, raise `format` in the schema and in the code that writes it: `evals/answers.py`, `waiting.py` or `readers.py` in `apps/engine/src/parallex/`.
+**To change a format:** adding a field is safe. When you remove or rename one, raise `format` in the schema and in the code that writes it: `evals/answers.py`, `cli.py`, `waiting.py` or `readers.py` in `apps/engine/src/parallex/`.

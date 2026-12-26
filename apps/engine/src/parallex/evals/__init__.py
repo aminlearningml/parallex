@@ -18,7 +18,14 @@ from parallex.evals.made_up import (
     table_of_made_up_words,
     try_made_up_words,
 )
-from parallex.evals.practice import SELF_MATCH, mark, mark_pair, refuse_real_run, write_answer_sheet
+from parallex.evals.practice import (
+    SELF_MATCH,
+    TOP,
+    mark,
+    mark_pair,
+    refuse_real_run,
+    write_answer_sheet,
+)
 from parallex.evals.real import (
     ALSO_REPORTED,
     mark_real,
@@ -29,6 +36,7 @@ from parallex.evals.real import (
 
 __all__ = [
     "SELF_MATCH",
+    "TOP",
     "ALSO_REPORTED",
     "KnownReason",
     "exam_answers",

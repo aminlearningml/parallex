@@ -6,6 +6,7 @@ import { bodyLimit } from "hono/body-limit";
 import { secureHeaders } from "hono/secure-headers";
 import { changedWords } from "./changed.ts";
 import { ask, readEngine } from "./engine.ts";
+import { readFollowed } from "./followed.ts";
 import { readTest, readTests } from "./readers.ts";
 import { type Formats, readDetails, readEvery, readRuns } from "./runs.ts";
 import { wrongNow } from "./wrong.ts";
@@ -58,6 +59,10 @@ export function makeApp(data: string, formats: Formats, page = "dist"): Hono {
   app.get("/api/wrong", async (context) => {
     context.header("Cache-Control", "no-store");
     return context.json(wrongNow((await readEvery(data, formats)).runs));
+  });
+  app.get("/api/followed", async (context) => {
+    context.header("Cache-Control", "no-store");
+    return context.json(await readFollowed(data, formats));
   });
   app.get("/api/engine", async (context) => {
     context.header("Cache-Control", "no-store");

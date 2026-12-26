@@ -16,7 +16,7 @@ from importlib.metadata import version
 from math import isnan
 from pathlib import Path
 
-from parallex.comparison import METHOD, Idea, Ideas, compare, write_gaps
+from parallex.comparison import METHOD, Idea, Ideas, compare, follow, write_gaps
 from parallex.corpus import (
     Sign,
     Source,
@@ -31,6 +31,7 @@ from parallex.corpus import (
 from parallex.evals import (
     ALSO_REPORTED,
     SELF_MATCH,
+    TOP,
     exam_answers,
     find_known_reasons,
     judge_big_gaps,
@@ -327,6 +328,39 @@ def run_test(options: argparse.Namespace) -> None:
     write_json(folder / "answers.json", answers)
     finish_record(folder, record, result, started)
     print(f"The answer sheet: {sheet}")
+    if not options.real:
+        try:
+            save_followed(options, record, correct, scores, folder)
+        except Exception as error:  # It only explains the run, so the result stays.
+            print(f"The dashboard can't show how this run works: {error!r}")
+
+
+def save_followed(
+    options: argparse.Namespace, record: dict, correct: dict[str, str], scores: Path, folder: Path
+) -> None:
+    """How the Engine came to its answer for two practice words (RFC-007)."""
+    words = follow(options.data / "links", scores, correct, TOP)
+    if not words:
+        return  # None of them is on this list of practice words.
+    content = {
+        "format": 1,
+        "texts": {
+            language: {
+                "words": report["words in the texts"],
+                "version": report["corpus version"],
+                "license": report["license"],
+                "origin": report["origin"],
+            }
+            for language, report in record["texts"].items()
+        },
+        "window": record["texts"]["en"]["words on each side"],
+        "bridge_words": len(read_words(options, "anchors", "en")),
+        "choices": len(read_words(options, "choices", "fa")),
+        "needed_place": TOP,
+        "needed_self_match": SELF_MATCH,
+        "words": words,
+    }
+    write_json(folder / "followed.json", content)
 
 
 def run_wait(options: argparse.Namespace) -> None:

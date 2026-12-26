@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 
-export type View = "engine" | "models";
+const VIEWS = ["engine", "models", "how"] as const;
+export type View = (typeof VIEWS)[number];
 
 /** The view is in the address, so reload and the back button work, and you can keep a link to it. */
 export function useView(): View {
@@ -12,7 +13,7 @@ export function useView(): View {
     () => window.location.hash,
     () => "",
   );
-  return part === "#models" ? "models" : "engine";
+  return VIEWS.find((view) => part === `#${view}`) ?? "engine";
 }
 
 export function show(view: View): void {

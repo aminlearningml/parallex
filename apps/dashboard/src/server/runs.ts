@@ -4,6 +4,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Ajv2020, type ValidateFunction } from "ajv/dist/2020.js";
 import type { Answered, Running } from "../shared/engine.ts";
+import type { Notes } from "../shared/followed.ts";
 import type {
   Answer,
   Attributes,
@@ -15,6 +16,7 @@ import type {
   Score,
   Test,
 } from "../shared/run.ts";
+import type { FollowedFile } from "./followed.ts";
 import type { ReadersFile } from "./readers.ts";
 import { sameAnswers } from "./wrong.ts";
 
@@ -48,6 +50,8 @@ export type Formats = {
   marks: ValidateFunction<MarksFile>;
   progress: ValidateFunction<ProgressFile>;
   readers: ValidateFunction<ReadersFile>;
+  followed: ValidateFunction<FollowedFile>;
+  notes: ValidateFunction<Notes>;
   request: ValidateFunction<object>;
 };
 
@@ -62,6 +66,8 @@ export async function readFormats(contracts: string): Promise<Formats> {
     marks: ajv.compile<MarksFile>((await read("marks")) as object),
     progress: ajv.compile<ProgressFile>((await read("progress")) as object),
     readers: ajv.compile<ReadersFile>((await read("readers")) as object),
+    followed: ajv.compile<FollowedFile>((await read("followed")) as object),
+    notes: ajv.compile<Notes>((await read("word-notes")) as object),
     request: ajv.compile<object>((await read("request")) as object),
   };
 }

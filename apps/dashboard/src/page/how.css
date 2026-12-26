@@ -1,0 +1,240 @@
+/* "How it works": one word, followed through the steps. */
+.about-how {
+  max-width: 68ch;
+  margin: 6px 0 16px;
+}
+.pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pick button,
+.flow button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1.5px solid #c3cddf;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.pick [aria-pressed="true"] {
+  border-color: var(--good);
+  background: #e3ecfd;
+}
+.flow {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 26px;
+  margin: 20px 0 18px;
+  padding: 0;
+  list-style: none;
+}
+.flow li {
+  position: relative;
+  display: grid;
+}
+/* The arrow between two steps. */
+.flow li + li::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -19px;
+  width: 9px;
+  height: 9px;
+  border: solid var(--quiet);
+  border-width: 2px 2px 0 0;
+  transform: translateY(-50%) rotate(45deg);
+}
+.flow button {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  line-height: 1.3;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.flow small {
+  color: var(--quiet);
+  font-size: 14px;
+}
+.flow .end {
+  color: var(--color);
+  font-weight: 600;
+}
+.flow [aria-current] {
+  border-color: var(--good);
+  background: #e3ecfd;
+  box-shadow: 0 0 0 1.5px var(--good);
+}
+.step {
+  scroll-margin-top: 12px;
+}
+.step h2 {
+  font-size: 24px;
+  line-height: 1.25;
+}
+.step h3,
+.how-foot h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+.step p {
+  max-width: 68ch;
+  margin: 0 0 12px;
+}
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: clamp(20px, 4vw, 44px);
+  margin-top: 10px;
+}
+.reasons > * + * {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.example {
+  font-size: 18px;
+  line-height: 2.3;
+}
+.window {
+  padding: 4px 5px;
+  border-radius: 6px;
+  background: #e3ecfd;
+}
+.window.hit {
+  background: var(--good);
+  color: #fff;
+  font-weight: 600;
+}
+.window.me {
+  background: var(--ink);
+  color: #fff;
+  font-weight: 600;
+}
+.far {
+  color: var(--quiet);
+}
+.how-bars {
+  display: grid;
+  grid-template-columns: fit-content(140px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 12px 0;
+}
+.how-bar {
+  display: contents;
+}
+.how-bar i,
+.twin i {
+  display: block;
+  min-width: 2px;
+  height: 16px;
+  border-radius: 0 4px 4px 0;
+  background: var(--good);
+}
+.how-bar .other {
+  background: #8390ab;
+}
+.how-bar .wrong {
+  background: var(--bad);
+}
+.twin {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 124px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin: 5px 0;
+}
+.twin > span {
+  font-size: 14px;
+  line-height: 1.25;
+  text-align: center;
+}
+.twin .left {
+  justify-self: end;
+  border-radius: 4px 0 0 4px;
+  background: #8390ab;
+}
+.twin.head {
+  margin-top: 14px;
+  font-weight: 600;
+}
+.twin.head > * {
+  font-size: 16px;
+}
+.twin.head > :first-child {
+  text-align: right;
+}
+/* Persian would start at the right, far away from its bars. */
+.twin.head > :last-child {
+  text-align: left;
+}
+.twin.hidden {
+  color: var(--quiet);
+}
+.step .cut {
+  grid-column: 1 / -1;
+  max-width: none;
+  margin: 2px 0;
+  padding-top: 4px;
+  border-top: 2px dashed #8390ab;
+}
+.step .how-note {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #e3ecfd;
+}
+.step .how-note.wrong {
+  background: #fbe6df;
+}
+.onward {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 20px;
+}
+.onward .main {
+  margin-left: auto;
+}
+.how-foot {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px 44px;
+}
+.how-foot p {
+  margin: 0;
+}
+@media (max-width: 900px) {
+  .flow {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .flow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .flow li + li::before {
+    top: -18px;
+    left: 50%;
+    transform: translateX(-50%) rotate(135deg);
+  }
+  .flow button {
+    gap: 2px;
+  }
+  .how-foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .twin {
+    grid-template-columns: minmax(0, 1fr) 92px minmax(0, 1fr);
+  }
+}

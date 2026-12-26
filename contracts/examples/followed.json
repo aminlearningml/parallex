@@ -1,0 +1,189 @@
+{
+  "format": 1,
+  "texts": {
+    "en": {
+      "words": 1000000,
+      "version": "made-up@1",
+      "license": "ODC-By 1.0",
+      "origin": "native"
+    },
+    "fa": {
+      "words": 2000000,
+      "version": "made-up@1",
+      "license": "ODC-By 1.0",
+      "origin": "native"
+    }
+  },
+  "window": 5,
+  "bridge_words": 100,
+  "choices": 200,
+  "needed_place": 5,
+  "needed_self_match": 0.4,
+  "words": [
+    {
+      "asked": "dog",
+      "correct": "سگ",
+      "place": 2,
+      "en": {
+        "uses": 1000,
+        "sites": 100,
+        "self_match": 0.9
+      },
+      "fa": {
+        "uses": 2000,
+        "sites": 200,
+        "self_match": 0.8
+      },
+      "compared": [
+        {
+          "word": "خانه",
+          "place": 1,
+          "score": 0.5
+        },
+        {
+          "word": "سگ",
+          "place": 2,
+          "score": 0.4
+        },
+        {
+          "word": "باران",
+          "place": 3,
+          "score": 0.3
+        },
+        {
+          "word": "کتاب",
+          "place": 4,
+          "score": 0.2
+        },
+        {
+          "word": "شیر",
+          "place": 5,
+          "score": 0.1
+        }
+      ],
+      "near": [
+        {
+          "bridge": "cat",
+          "share": 0.05,
+          "by_chance": 0.005,
+          "times": 10.0
+        },
+        {
+          "bridge": "table",
+          "share": 0.001,
+          "by_chance": 0.002,
+          "times": 1.0
+        }
+      ],
+      "bridge": [
+        {
+          "en": "cat",
+          "fa": "گربه",
+          "strength": 2.3,
+          "others": {
+            "خانه": 0.46,
+            "سگ": 0.92,
+            "باران": 1.38,
+            "کتاب": 1.84,
+            "شیر": 2.3
+          }
+        },
+        {
+          "en": "table",
+          "fa": "میز",
+          "strength": 0.0,
+          "others": {
+            "خانه": 0.0,
+            "سگ": 0.0,
+            "باران": 0.0,
+            "کتاب": 0.0,
+            "شیر": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "asked": "river",
+      "correct": "رودخانه",
+      "place": 9,
+      "en": {
+        "uses": 3000,
+        "sites": 300,
+        "self_match": 0.9
+      },
+      "fa": {
+        "uses": 400,
+        "sites": 40,
+        "self_match": 0.7
+      },
+      "compared": [
+        {
+          "word": "اسب",
+          "place": 1,
+          "score": 0.5
+        },
+        {
+          "word": "گربه",
+          "place": 2,
+          "score": 0.4
+        },
+        {
+          "word": "گوسفند",
+          "place": 3,
+          "score": 0.3
+        },
+        {
+          "word": "گاو",
+          "place": 4,
+          "score": 0.2
+        },
+        {
+          "word": "سگ",
+          "place": 5,
+          "score": 0.1
+        },
+        {
+          "word": "رودخانه",
+          "place": 9,
+          "score": 0.05
+        }
+      ],
+      "near": [
+        {
+          "bridge": "year",
+          "share": 0.03,
+          "by_chance": 0.01,
+          "times": 3.0
+        }
+      ],
+      "bridge": [
+        {
+          "en": "year",
+          "fa": "سال",
+          "strength": 1.1,
+          "others": {
+            "اسب": 0.18,
+            "گربه": 0.37,
+            "گوسفند": 0.55,
+            "گاو": 0.73,
+            "سگ": 0.92,
+            "رودخانه": 1.1
+          }
+        },
+        {
+          "en": "table",
+          "fa": "میز",
+          "strength": 0.2,
+          "others": {
+            "اسب": 0.03,
+            "گربه": 0.07,
+            "گوسفند": 0.1,
+            "گاو": 0.13,
+            "سگ": 0.17,
+            "رودخانه": 0.2
+          }
+        }
+      ]
+    }
+  ]
+}

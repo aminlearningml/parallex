@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "word-notes.json",
+  "description": "What a person or Claude wrote about the practice words that the page follows. It stays in data/, because it tells how practice went. Nobody has to write it: without this file, the page shows no notes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "english",
+    "words"
+  ],
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "english": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "What a Persian word means in English, for somebody who doesn't read Persian."
+    },
+    "words": {
+      "type": "object",
+      "description": "One for each English word.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "when"
+        ],
+        "properties": {
+          "when": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "first",
+              "right"
+            ],
+            "properties": {
+              "first": {
+                "type": "string"
+              },
+              "right": {
+                "type": "boolean"
+              }
+            },
+            "description": "The notes only hold while this Persian word comes first, and the answer is right or wrong."
+          },
+          "chance": {
+            "type": "string",
+            "description": "For the step that compares with chance: why do we do this?"
+          },
+          "compare": {
+            "type": "string",
+            "description": "For the step that compares fingerprints: what can go wrong?"
+          },
+          "answer": {
+            "type": "string",
+            "description": "For the last step: what do we think happened?"
+          }
+        }
+      }
+    }
+  }
+}

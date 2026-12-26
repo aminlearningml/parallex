@@ -1,31 +1,10 @@
-import { StrictMode, useCallback, useEffect, useState } from "react";
+import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import type { Engine } from "../shared/engine.ts";
 import type { Runs } from "../shared/run.ts";
+import { useLatest } from "./latest.ts";
 import { Page } from "./Page.tsx";
 import "./style.css";
-
-/** Asks the server again and again. `lost`: it doesn't answer. */
-function useLatest<T>(address: string, every: number) {
-  const [found, setFound] = useState<T | null>(null);
-  const [lost, setLost] = useState(false);
-  const look = useCallback(async () => {
-    try {
-      const answer = await fetch(address);
-      if (!answer.ok) throw new Error(answer.statusText);
-      setFound(await answer.json());
-      setLost(false);
-    } catch {
-      setLost(true);
-    }
-  }, [address]);
-  useEffect(() => {
-    look();
-    const timer = setInterval(look, every);
-    return () => clearInterval(timer);
-  }, [look, every]);
-  return { found, lost, look };
-}
 
 function App() {
   const engine = useLatest<Engine>("/api/engine", 500);

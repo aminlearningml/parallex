@@ -13,6 +13,9 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
+from parallex.jsonfile import write_json
+from parallex.readers import Readers
+
 FORMAT = 1  # Of the request, of progress.json and of marks.json. The formats are in contracts/.
 OLDEST = 60  # Seconds. An older request came when nobody was waiting, so it must not start now.
 LONGEST_REASON = 300
@@ -28,13 +31,6 @@ FIELDS = {
 }
 
 DONE, REFUSED, BROKE, STOPPED = "done", "refused", "broke", "stopped"
-
-
-def write_json(file: Path, content: dict) -> None:
-    """Writes a whole file or nothing, so the dashboard never reads half of one."""
-    half = file.with_suffix(".half")
-    half.write_text(json.dumps(content, indent=2, ensure_ascii=False), encoding="utf-8")
-    half.replace(file)
 
 
 class Steps:
@@ -99,10 +95,11 @@ def wait(
     """Looks for requests until somebody stops it. `command` is how a practice run starts."""
     requests = data / "requests"
     requests.mkdir(parents=True, exist_ok=True)
-    progress = Progress(data / "progress.json")
+    progress, readers = Progress(data / "progress.json"), Readers(data)
     try:
         while going_on():
             progress.show()
+            readers.refresh()
             for file in sorted(requests.glob("*.json")):
                 do_request(file, command, progress, every)
                 progress.show()

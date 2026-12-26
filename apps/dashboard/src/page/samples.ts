@@ -15,7 +15,11 @@ export function shuffle<T>(list: readonly T[], random: () => number = Math.rando
 }
 
 /** We walk through a mixed list, so "Show others" never repeats one before all were shown. */
-export function samplesAt(mixed: Answer[], turn: number, onlyWrong: boolean): Answer[] {
+export function samplesAt<T extends { mark: string }>(
+  mixed: T[],
+  turn: number,
+  onlyWrong: boolean,
+): T[] {
   const list = onlyWrong ? mixed.filter((answer) => answer.mark === "wrong") : mixed;
   const turns = Math.max(1, Math.ceil(list.length / AT_ONCE));
   const start = (turn % turns) * AT_ONCE;

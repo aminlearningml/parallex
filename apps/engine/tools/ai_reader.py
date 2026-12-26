@@ -24,7 +24,7 @@ from pathlib import Path
 
 PORT = 9107
 READY = 300  # Seconds that the model may need to start
-LONGEST = 500  # The most pieces of words in one answer
+LONGEST = 900  # The most pieces of words in one answer
 NO_REASON, NOT_THERE = "no clear reason", "not there"
 TOGETHER = 6  # Of the 10 sentences on a page, this many must have the word
 AROUND = 150  # Of a real sentence, we show this many signs before the word, and after it
@@ -45,25 +45,49 @@ translation we already have. Check its spelling.
 {DATA}
 The last line is: ANSWER: and then the word, or {NO_REASON}."""
 
-SENTENCE = f"""You know Persian and English very well. You get one sentence from a web page, with \
-the ones before and after it, one word in it, and a reason. The reason says that the word means \
-the same here as a word of the other language. Many words have several meanings, and each meaning \
-can have its own translation. So a translation can be right in another text and wrong here.
+KNOWS = """You know Persian and English very well. One spelling can be several different words, \
+and the most common one is often NOT the one in the sentence."""
+
+GIVEN = """You get one sentence from a web page, with the ones before and after it, one word in \
+it, and a reason. The reason says that the word means the same here as another word.
 You also get real sentences with the word of the reason, picked by chance from texts of native \
-speakers. They show what that word really means. Trust them more than what you remember.
-Step 1. HERE: say in at most 12 words what the word means in the first sentence.
-Step 2. THERE: say in at most 20 words what the word of the reason means in the real sentences. It \
-can have more than one meaning there.
-Step 3. Say yes only if the meaning of HERE is also in THERE. If native speakers use the word of \
-the reason for something else, say no.
-If the text is too unclear to know, the answer is: can't tell.
+speakers. They show what that word really means. Trust them more than what you remember."""
+
+SAME = """Say yes only if a good dictionary would put HERE and THERE under the same numbered \
+meaning. A shared origin, a shared image, or a broader word that covers both is not enough: then \
+say no. The name of a person, a place or a team is a meaning of its own."""
+
+END = f"""If the text is too unclear to know, the answer is: can't tell.
 {DATA}
-The last line is: ANSWER: yes, ANSWER: no, or ANSWER: can't tell.
-"""
+The last line is: ANSWER: yes, ANSWER: no, or ANSWER: can't tell."""
+
+LOOK = """Step 1. MEANINGS: list 2 to 5 very different things that this spelling can mean, also \
+the rare ones: a thing, a person who does it, a food, a tool, a sport, a sign, a name. A few words \
+for each.
+Step 2. CLUES: copy the 1 to 4 other words of the first sentence that show which one it is.
+Step 3. HERE: the meaning that fits those clues, in at most 12 exact words. Say what kind of thing \
+it is. Never "a part" or "a thing"."""
+
+AT_ONCE = f"""{KNOWS} {GIVEN}
+{LOOK}
+Step 4. THERE: do the same for the real sentences: the clues, then the exact meaning. The word of \
+the reason can have more than one meaning there.
+Step 5. {SAME}
+{END}"""
+
+TRANSLATE = f"""{KNOWS} {GIVEN}
+Step 1. Translate the first sentence naturally into the other language (Persian to English, \
+English to Persian). The whole sentence must make sense, and the word must fit in it as a native \
+speaker would say it. If it doesn't, you took the wrong meaning: try again.
+Step 2. HERE: what the word is in your translation, and what kind of thing that is.
+Step 3. Translate the two clearest real sentences too. THERE: what the word of the reason is in \
+them, and what kind of thing that is.
+Step 4. {SAME}
+{END}"""
 
 
-def write_question(question: dict) -> tuple[str, str]:
-    """The instructions for the model, and the question itself."""
+def write_question(question: dict) -> str:
+    """What the model gets to read, after its instructions."""
     if question["kind"] == "page":
         other = LANGUAGES["fa" if question["language"] == "en" else "en"]
         lines = [
@@ -76,7 +100,7 @@ def write_question(question: dict) -> tuple[str, str]:
         ]
         shown = question["sentences"]
         lines += [f"{number}. {one['sentence']}" for number, one in enumerate(shown, start=1)]
-        return PAGE, "\n".join(lines)
+        return "\n".join(lines)
     lines = [
         f"Before it: {question['before'] or '(nothing)'}",
         f"The sentence: {question['sentence']}",
@@ -90,7 +114,7 @@ def write_question(question: dict) -> tuple[str, str]:
         place = max(use["sentence"].find(use["word"]), 0)
         part = use["sentence"][max(place - AROUND, 0) : place + len(use["word"]) + AROUND]
         lines.append(f"{number}. {part}")
-    return SENTENCE, "\n".join(lines)
+    return "\n".join(lines)
 
 
 def read_answer(text: str, kind: str) -> str:
@@ -127,6 +151,30 @@ def ask(instructions: str, question: str) -> str:
         return json.load(reply)["choices"][0]["message"].get("content") or ""
 
 
+def ask_at_once(ask, question: str) -> str:
+    """All steps in one go. The model first lists what the word can mean."""
+    return ask(AT_ONCE, question)
+
+
+def ask_translation(ask, question: str) -> str:
+    """The wrong meaning gives a strange translation."""
+    return ask(TRANSLATE, question)
+
+
+def ask_all(ask, question: dict) -> str:
+    """About a sentence, we ask in two ways. The answer is yes only when both say yes."""
+    text = write_question(question)
+    if question["kind"] == "page":
+        return ask(PAGE, text)
+    texts = [ask_at_once(ask, text), ask_translation(ask, text)]
+    said = [read_answer(one, question["kind"]) for one in texts]
+    both = "\n\n".join(texts).replace("ANSWER:", "SAID:")
+    if "" in said:
+        return both  # One way did not finish, so there is no answer.
+    end = next((one for one in said if one != "yes"), "yes")
+    return f"{both}\nANSWER: {end}"
+
+
 def answer_all(folder: Path, ask=ask) -> None:
     """Asks every question that has no answer yet. Each answer is saved at once."""
     questions = json.loads((folder / "questions.json").read_text(encoding="utf-8"))["questions"]
@@ -138,7 +186,7 @@ def answer_all(folder: Path, ask=ask) -> None:
         if question["id"] in done:
             continue
         started = time.monotonic()
-        text = ask(*write_question(question))
+        text = ask_all(ask, question)
         line = {
             "id": question["id"],
             "answer": read_answer(text, question["kind"]),

@@ -1,7 +1,7 @@
 """Counts which anchor words stand near each word we study.
 
 DuckDB does the counting, so the steps are written in SQL. For each word:
-1. find every place where it stands, in every text
+1. find every place where it stands, in every text (`places.py`)
 2. look at the 5 words before it and the 5 words after it
 3. for each website, note in what share of its uses an anchor word was there
 
@@ -14,6 +14,8 @@ from pathlib import Path
 
 import duckdb
 
+from parallex.learning.places import find_places, quote
+
 WINDOW = 5  # Words we look at on each side.
 
 # Only texts that look native (RFC-002). Without a file with origins, we take all texts.
@@ -21,6 +23,7 @@ CHOOSE_TEXTS = """
     CREATE TEMP VIEW chosen AS
     SELECT
         texts.file_row_number AS text,
+        text_id,
         site,
         clean_text,
         corpus_version,
@@ -32,24 +35,8 @@ CHOOSE_TEXTS = """
 """
 CHOOSE_ALL = """
     CREATE TEMP VIEW chosen AS
-    SELECT file_row_number AS text, site, clean_text, corpus_version, license, origin
+    SELECT file_row_number AS text, text_id, site, clean_text, corpus_version, license, origin
     FROM read_parquet({texts}, file_row_number = true)
-"""
-
-# Only the places of the words we need. All other words are skipped here.
-# A form counts as its word: «years» is «year».
-FIND_PLACES = """
-    CREATE TEMP TABLE places AS
-    SELECT text, site, forms.word, place
-    FROM (
-        SELECT
-            text,
-            site,
-            unnest(string_split(clean_text, ' ')) AS form,
-            generate_subscripts(string_split(clean_text, ' '), 1) AS place
-        FROM chosen
-    )
-    JOIN forms USING (form)
 """
 
 # How often we saw each word on each website.
@@ -62,13 +49,16 @@ COUNT_USES = """
 """
 
 # One use counts an anchor once, also when the anchor stands there twice.
+# For a phrase we look before its first word and after its last word.
 COUNT_LINKS = """
     CREATE TEMP TABLE links AS
     WITH near AS (
         SELECT DISTINCT used.text, used.place, used.site, used.word, anchors.anchor_id
         FROM places AS used
         CROSS JOIN (SELECT unnest(range(-$window, $window + 1)) AS step)
-        JOIN places AS other ON other.text = used.text AND other.place = used.place + step
+        JOIN places AS other
+            ON other.text = used.text
+            AND other.place = step + CASE WHEN step < 0 THEN used.place ELSE used.last END
         JOIN anchors ON anchors.word = other.word
         WHERE step != 0 AND used.word IN (SELECT word FROM studied)
     )
@@ -95,11 +85,13 @@ def count_neighbors(
     folder: Path,
     forms: dict[str, str] | None = None,
     origins: Path | None = None,
+    phrases: Path | None = None,
 ) -> dict:
     """Writes three tables: links, uses and anchor_uses. An anchor's id is its place in the list.
 
     `forms` says which other forms count as a word, such as {"years": "year"}.
     With `origins`, we only count the texts that are marked as native there.
+    With `phrases`, the places from `mark_phrases`, a phrase counts as one word.
     """
     words = set(studied) | set(anchors)
     forms = {form: word for form, word in (forms or {}).items() if word in words}
@@ -121,7 +113,7 @@ def count_neighbors(
         db.executemany("INSERT INTO forms VALUES (?, ?)", sorted(forms.items()))
 
         choose_texts(db, texts, origins)
-        db.execute(FIND_PLACES)
+        find_places(db, phrases)
         db.execute(COUNT_USES)
         db.execute(COUNT_LINKS, {"window": WINDOW})
         db.execute(COUNT_ANCHORS)
@@ -144,6 +136,7 @@ def count_neighbors(
             FROM chosen
             """
         ).fetchone()
+        counted, hidden = count_phrases(db) if phrases else (0, 0)
         seen, uses = db.execute(
             "SELECT count(DISTINCT word), coalesce(sum(uses), 0) FROM uses"
         ).fetchone()
@@ -157,10 +150,18 @@ def count_neighbors(
         "other forms we count": len(forms) - len(words),
         "words we never saw": len(set(studied)) - seen,
         "uses": int(uses),
+        "phrases": counted,
+        "phrases we only hide": hidden,
         "words on each side": WINDOW,
     }
     report_file.write_text(json.dumps(report, indent=2), encoding="utf-8")
     return report
+
+
+def count_phrases(db: duckdb.DuckDBPyConnection) -> tuple[int, int]:
+    return db.execute(
+        "SELECT count(*) FILTER (counts), count(*) FILTER (NOT counts) FROM phrases"
+    ).fetchone()
 
 
 def choose_texts(db: duckdb.DuckDBPyConnection, texts: Path, origins: Path | None) -> None:
@@ -176,7 +177,3 @@ def choose_texts(db: duckdb.DuckDBPyConnection, texts: Path, origins: Path | Non
     if missing:
         raise ValueError(f"{origins} misses {missing} texts. Run this again: parallex origin")
     db.execute(CHOOSE_TEXTS.format(**names))
-
-
-def quote(file: Path) -> str:
-    return "'" + str(file).replace("'", "''") + "'"

@@ -28,7 +28,12 @@ LISTS = Path(__file__).parent.parent / "word-lists"
 
 PRECISION, RECALL, ENOUGH = 0.95, 0.80, 50  # The limits of eval F
 OFTEN = 45  # A word belongs to the family if linguists join it with the verb this often.
-PAST = {"داشتن": "داشت", "کردن": "کرد"}  # The labels name a verb by its past stem.
+# The words and verbs of each card. The labels name a verb by its past stem.
+LABELS = {
+    "دوست داشتن": {("دوست", "داشت")},
+    "صبر کردن": {("صبر", "کرد"), ("صبر", "نمود")},
+    "گوش دادن": {("گوش", "داد"), ("گوش", "کرد"), ("گوش", "نمود"), ("گوش", "فراداد")},
+}
 
 
 def main(folder: str) -> None:
@@ -36,16 +41,16 @@ def main(folder: str) -> None:
     cards = {card.phrase: card for card in read_cards(LISTS, "fa")}
     print(f"{len(sentences):,} sentences\n")
 
-    for phrase in ("دوست داشتن", "صبر کردن"):
-        show(phrase, *test(cards[phrase], *phrase.split(), sentences))
+    for phrase, labels in LABELS.items():
+        show(phrase, *test(cards[phrase], labels, sentences))
 
     family = Counter(pair for one in sentences for pair in one["pairs"].values())
     total = Counter()
     passed = members = 0
     for (word, verb), uses in family.most_common():
-        if verb == PAST["کردن"] and uses >= OFTEN and word != "صبر":
+        if verb == "کرد" and uses >= OFTEN and word != "صبر":
             card = replace(cards["صبر کردن"], first=frozenset({word}))
-            result, _ = test(card, word, "کردن", sentences)
+            result, _ = test(card, {(word, verb), (word, "نمود")}, sentences)
             total += result
             members += 1
             passed += passes(result)
@@ -85,11 +90,14 @@ def prepare(row: dict) -> dict:
     return {"text": " ".join(text), "tokens": tokens, "pairs": pairs}
 
 
-def test(card: Card, word: str, verb: str, sentences: list[dict]) -> tuple[Counter, list[str]]:
+def test(
+    card: Card, labels: set[tuple[str, str]], sentences: list[dict]
+) -> tuple[Counter, list[str]]:
     result, mistakes = Counter(), []
+    words = {word for word, _ in labels}
     for one in sentences:
-        real = {number for number, pair in one["pairs"].items() if pair == (word, PAST[verb])}
-        if not real and word not in one["text"].replace("\u200c", ""):
+        real = {number for number, pair in one["pairs"].items() if pair in labels}
+        if not real and not any(word in one["text"].replace("\u200c", "") for word in words):
             continue
         for found in find_phrases(one["text"], "fa", [card]):
             if hit := real & one["tokens"][found.place]:

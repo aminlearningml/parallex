@@ -12,8 +12,22 @@ from pathlib import Path
 LIST = Path(__file__).parent.parent / "word-lists" / "phrase-forms.csv"
 
 # The word, the past stem, the present stem, and present stems that we don't take alone.
-# «دار» alone is nearly always something else, as in «دوست دکان دار من».
-VERBS = [("داشتن", "داشت", "دار", {"دار"}), ("کردن", "کرد", "کن", set())]
+# «دار» alone is nearly always something else, as in «دوست دکان دار من». «ده» is also ten, «دهه» a
+# decade and «دهن» a mouth.
+VERBS = [
+    ("داشتن", "داشت", "دار", {"دار"}),
+    ("کردن", "کرد", "کن", set()),
+    ("نمودن", "نمود", "نمای", set()),
+    ("دادن", "داد", "ده", {"ده", "دهه", "دهن"}),
+]
+# «میدم» and «بده»: spoken, دادن has a stem of its own.
+SPOKEN = {
+    "دادن": [
+        start + "د" + end
+        for start in ("می", "نمی", "ب")
+        for end in ("م", "ی", "ه", "یم", "ید", "ین", "ن")
+    ]
+}
 
 PAST = ["", "م", "ی", "یم", "ید", "ند", "ن", "ه"]  # The last but one is spoken: داشتن for داشتند.
 PRESENT = ["", "م", "ی", "د", "یم", "ید", "ند", "ه", "ن", "ین"]  # Spoken: داره, دارن, دارین
@@ -36,10 +50,13 @@ def forms_of(past: str, present: str, not_alone: set[str]) -> list[str]:
 def main() -> None:
     with open(LIST, encoding="utf-8", newline="") as file:
         rows = [(row["language"], row["word"], row["form"]) for row in csv.DictReader(file)]
-    verbs = {word for word, *_ in VERBS}
+    verbs = {word for word, *_ in VERBS} | {"فرادادن"}
     rows = [row for row in rows if row[1] not in verbs]
     for word, *stems in VERBS:
-        rows += [("fa", word, form) for form in forms_of(*stems)]
+        forms = dict.fromkeys([*forms_of(*stems), *SPOKEN.get(word, [])])
+        rows += [("fa", word, form) for form in forms]
+        if word == "دادن":  # «گوش فرادادن» is to listen, often written as one word.
+            rows += [("fa", "فرادادن", "فرا" + form) for form in forms]
     with open(LIST, "w", encoding="utf-8", newline="") as file:
         writer = csv.writer(file, lineterminator="\n")
         writer.writerow(["language", "word", "form"])

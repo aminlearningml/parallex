@@ -14,6 +14,7 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
+from functools import partial
 from importlib.metadata import version
 from math import isnan
 from pathlib import Path
@@ -29,6 +30,7 @@ from parallex.comparison import (
     write_gaps,
 )
 from parallex.corpus import (
+    Card,
     Personal,
     Sign,
     Source,
@@ -38,8 +40,10 @@ from parallex.corpus import (
     find_words,
     leave_out_topics,
     mark_native,
+    mark_phrases,
     pick_personal,
     read_blocks,
+    read_cards,
 )
 from parallex.evals import (
     ALSO_REPORTED,
@@ -337,7 +341,41 @@ def run_learning(options: argparse.Namespace) -> None:
             *parts_of(ideas, "en"),
         ],
     }
+    find_the_phrases(options)
     count_both_ways(options, studied, options.data / "links", options.all_texts)
+
+
+def find_the_phrases(options: argparse.Namespace) -> None:
+    """Writes down where the phrases stand, before we count (RFC-008)."""
+    finders = {"fa": {"make_finder": partial(read_arabic_finder, options)}}
+    for language in LANGUAGES:
+        cards = read_tested_cards(options, language)
+        print(f"{language}, the phrases")
+        show(
+            {
+                f"{phrase}, {kind}": number
+                for phrase, numbers in mark_phrases(
+                    need_texts(options, language),
+                    language,
+                    cards,
+                    options.data / "phrases",
+                    **finders.get(language, {}),
+                ).items()
+                for kind, number in numbers.items()
+            }
+        )
+
+
+def read_tested_cards(options: argparse.Namespace, language: str) -> list[Card]:
+    """Only the phrases that passed their tests. The others wait on the list."""
+    return [card for card in read_cards(options.word_lists, language) if card.job != "not yet"]
+
+
+def need_phrases(options: argparse.Namespace, language: str) -> Path:
+    folder = options.data / "phrases"
+    if not (folder / f"{language}.json").exists():
+        raise SystemExit(f"{folder} is not ready yet. Run this first: parallex learning")
+    return folder / f"{language}.parquet"
 
 
 def count_both_ways(
@@ -349,17 +387,22 @@ def count_both_ways(
     ways.remove(("en", SIMPLE))  # For English, both filters are the same.
     # We look for all files first, because counting takes long.
     found = [
-        (need_texts(options, language), None if all_texts else need_origins(options, language, way))
+        (
+            need_texts(options, language),
+            None if all_texts else need_origins(options, language, way),
+            need_phrases(options, language),
+        )
         for language, way in ways
     ]
     # Old counts next to new ones would look finished. So first, none of them is.
     for language, way in ways:
         (links / way / language / "report.json").unlink(missing_ok=True)
-    for (language, way), (texts, origins) in zip(ways, found, strict=True):
+    for (language, way), (texts, origins, phrases) in zip(ways, found, strict=True):
         print(f"{language}, with the simple rule" if way else language)
         anchors = read_words(options, "anchors", language)
         folder = links / way / language
-        show(count_neighbors(texts, studied[language], anchors, folder, forms[language], origins))
+        words = studied[language]
+        show(count_neighbors(texts, words, anchors, folder, forms[language], origins, phrases))
 
 
 def read_forms(options: argparse.Namespace) -> dict[str, dict[str, str]]:
@@ -849,14 +892,14 @@ def run_words(options: argparse.Namespace) -> None:
     numbers = settings["proof"]
     reading = need_reading(options)
     lacks = "fa" if reading.clear_gap(options.number)["has"] == "en" else "en"
-    words = [one_word(word, lacks) for word in options.words]
+    words = [one_word(options, word, lacks) for word in options.words]
     unchecked = [word for word in words if word not in reading.about["new words"]]
     found = pick_sentences(
         **text_files(options, lacks),
         pairs=[Pair((word,)) for word in unchecked],
         most=numbers["meaning"],
         seed=settings["seed"],
-        **how_we_counted(options)[lacks],
+        **how_we_counted(options, lacks),
     )
     enough = {}
     for word, one in zip(unchecked, found, strict=True):
@@ -882,12 +925,13 @@ def run_words(options: argparse.Namespace) -> None:
     count_again(options, settings, reading)
 
 
-def one_word(typed: str, language: str) -> str:
-    """The word as we count it, so without vowel signs or capitals."""
-    found = [word for word, _, _ in find_words(typed, language)]
-    if len(found) != 1:
-        raise SystemExit(f"We can only count single words for now, not '{typed}'.")
-    return found[0]
+def one_word(options: argparse.Namespace, typed: str, language: str) -> str:
+    """The word as we count it, so without vowel signs or capitals. A phrase needs a card."""
+    found = " ".join(word for word, _, _ in find_words(typed, language))
+    phrases = [card.phrase for card in read_tested_cards(options, language) if card.job == "count"]
+    if not found or (" " in found and found not in phrases):
+        raise SystemExit(f"We can only count single words and phrases with a card, not '{typed}'.")
+    return found
 
 
 def run_meaning(options: argparse.Namespace) -> None:
@@ -895,7 +939,7 @@ def run_meaning(options: argparse.Namespace) -> None:
     settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
     numbers = settings["proof"]
     reading = need_reading(options)
-    word = one_word(options.word, "en" if options.word.isascii() else "fa")
+    word = one_word(options, options.word, "en" if options.word.isascii() else "fa")
     belongs = reading.judge_word(word, options.right, numbers["meaning"], numbers["belongs"])
     print(
         f"{options.right} of {numbers['meaning']}, and we need {numbers['belongs']}: {word} "
@@ -1007,12 +1051,10 @@ def text_files(options: argparse.Namespace, language: str) -> dict:
     }
 
 
-def how_we_counted(options: argparse.Namespace) -> dict[str, dict]:
+def how_we_counted(options: argparse.Namespace, language: str) -> dict:
     """What `pick_sentences` must know to find the same words as `learning`."""
-    return {
-        "en": {"forms": read_forms(options)["en"]},
-        "fa": {"forms": read_forms(options)["fa"], "find_foreign": read_arabic_finder(options)},
-    }
+    how = {"forms": read_forms(options)[language], "phrases": need_phrases(options, language)}
+    return how | ({"find_foreign": read_arabic_finder(options)} if language == "fa" else {})
 
 
 def find_sentences(
@@ -1030,7 +1072,7 @@ def find_sentences(
             pairs=pairs[language],
             most=how_many(settings),
             seed=settings["seed"],
-            **how_we_counted(options)[language],
+            **how_we_counted(options, language),
         )
     return [
         Gap(has, pairs[has][n], found[has][n], pairs[lacks][n], found[lacks][n])

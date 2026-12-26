@@ -33,7 +33,7 @@ FOLLOWED = {
     "old": Clues(
         ("year", "brother", "seven", "table"),
         ("year", "brother", "young", "sister", "seven", "school")
-        + ("friend", "mosque", "new", "song", "baby", "table"),
+        + ("mosque", "new", "song", "baby", "table"),
     ),
 }
 

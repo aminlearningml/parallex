@@ -90,6 +90,8 @@ Phrases repair this: when دوست داشتن is hidden, only real friends are l
 2. We do a new practice run, with the same limits.
 3. We count fear (now with "afraid of") and worry again. Old results stay in our records, marked as made with the old bridge.
 
+**What happened on 2026-12-26:** گوش stays, because 19 of 20 uses are an ear. **دوست goes out:** only 13 of 20 are a friend. The others are surnames, "a friendly country" and دوست‌داشتنی (lovable). The practice run passed all its tests, with the pair and without it.
+
 We don't open the old exams again. If the practice run gets clearly worse, we stop and look at it together.
 
 ### The Options
@@ -151,7 +153,7 @@ This changes one agreed line. [Eval F](../research/validation-and-claims.md) say
 - **The first try failed.** The family had a precision of 93.6%, because the finder took *بازیکن* (player) and *عملکرد* (performance) for verbs. We fixed that and tried again. So this is practice, not a surprise exam. Test 2 is the fresh one.
 - **7 of the 27 words don't pass on their own.** So the test says that the kind of card works, not that a new card may skip its own test.
 
-**Tests 2 and 3 on 2026-12-26:** all five phrases of step 2 pass, read by one AI. دلم گرفته was not tested, because sadness needs more text first. The numbers, and what we saw next to them, are in the [phrase trial](../research/phrase-trial.md#6-the-blind-reading-of-2026-12-26-tests-2-and-3).
+**Tests 2 and 3 on 2026-12-26:** all five phrases of step 2 pass, read by one AI. دلم گرفته was not tested, because sadness needs more text first. In step 3 a new card, گوش دادن (to listen), passed all three tests too. The numbers, and what we saw next to them, are in the [phrase trial](../research/phrase-trial.md#6-the-blind-reading-of-2026-12-26-tests-2-and-3).
 
 ### Other Checks
 | Test | Passes when | Runs |
@@ -177,7 +179,7 @@ Each step is one pull request, with its tests.
 
 1. **The cards and the finder,** with test 1. Nothing is counted yet. *Built on 2026-12-26.*
 2. **Tests 2 and 3** for the phrases of luck, patience, love and "afraid of", on native texts. **We stop here and look at the results together.** *Read on 2026-12-26.*
-3. **Counting,** and the repaired bridge words, with a new practice run. We count Persian with both filters, because a big gap must show with both ([RFC-004](004-how-big-a-gap.md)). Then fear and worry again.
+3. **Counting,** and the repaired bridge words, with a new practice run. We count Persian with both filters, because a big gap must show with both ([RFC-004](004-how-big-a-gap.md)). *Counting built on 2026-12-26.* Then fear and worry again, when the Owner says so.
 4. **Luck,** the first idea with phrases. Then patience, then love.
 5. **More text for sadness.** Its size and time come first, and the Owner decides.
 

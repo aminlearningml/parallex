@@ -17,11 +17,13 @@ def learn(
     studied: list[str],
     anchors: list[str],
     forms: dict[str, str] | None = None,
+    phrases: list[tuple[str, int, int, str, bool]] | None = None,
 ) -> dict[str, list[dict]]:
     """Each text is a website and its words."""
     rows = [
         {
             "site": site,
+            "text_id": words,
             "clean_text": words,
             "corpus_version": "test@1",
             "license": "ODC-By 1.0",
@@ -30,7 +32,15 @@ def learn(
         for site, words in texts
     ]
     pq.write_table(pa.Table.from_pylist(rows), folder / "texts.parquet")
-    count_neighbors(folder / "texts.parquet", studied, anchors, folder / "links", forms)
+    marked = None
+    if phrases is not None:
+        marked = folder / "phrases.parquet"
+        names = ["text_id", "place", "length", "phrase", "counts"]
+        rows = [dict(zip(names, row, strict=True)) for row in phrases]
+        pq.write_table(pa.Table.from_pylist(rows), marked)
+    count_neighbors(
+        folder / "texts.parquet", studied, anchors, folder / "links", forms, phrases=marked
+    )
     return {
         name: pq.read_table(folder / "links" / f"{name}.parquet").to_pylist()
         for name in ["links", "uses", "anchor_uses"]
@@ -145,6 +155,70 @@ def test_a_word_on_the_lists_cannot_be_a_form_too(tmp_path: Path):
             anchors=["child"],
             forms={"children": "child"},
         )
+
+
+LOVE = "من آب تو را دوست دارم مادر"
+
+
+def test_a_phrase_counts_as_one_word(tmp_path: Path):
+    found = learn(
+        tmp_path,
+        ("a.ir", LOVE),
+        studied=["دوست داشتن", "دوست"],
+        anchors=["آب", "مادر", "دوست"],
+        phrases=[(LOVE, 5, 2, "دوست داشتن", True)],
+    )
+
+    # The friend is gone, as a word we study and as a bridge word.
+    assert found["uses"] == [{"word": "دوست داشتن", "site": "a.ir", "uses": 1}]
+    assert [row["anchor_id"] for row in found["links"]] == [0, 1]
+    assert [row["uses"] for row in found["anchor_uses"]] == [1, 1, 0]
+
+
+@pytest.mark.parametrize(
+    ("text", "is_near"),
+    [
+        ("love a b c d e f water", True),  # The 5th word after the last word of the phrase
+        ("love a b c d e f g water", False),
+        ("water a b c d love b c", True),
+        ("water a b c d e love b c", False),
+    ],
+)
+def test_near_a_phrase_starts_at_its_ends(tmp_path: Path, text: str, is_near: bool):
+    place = text.split().index("love") + 1
+    found = learn(
+        tmp_path,
+        ("a.com", text),
+        studied=["love it"],
+        anchors=["water"],
+        phrases=[(text, place, 3, "love it", True)],
+    )
+
+    assert bool(found["links"]) == is_near
+
+
+def test_a_phrase_that_does_not_count_only_hides_its_words(tmp_path: Path):
+    found = learn(
+        tmp_path,
+        ("a.ir", LOVE),
+        ("b.ir", "یک دوست مادر"),
+        studied=["دوست داشتن", "دوست"],
+        anchors=["مادر"],
+        phrases=[(LOVE, 5, 2, "دوست داشتن", False)],
+    )
+
+    assert found["uses"] == [{"word": "دوست", "site": "b.ir", "uses": 1}]
+
+
+def test_without_phrases_in_the_texts_nothing_changes(tmp_path: Path):
+    asked = {"studied": ["دوست", "مادر"], "anchors": ["آب", "دوست"]}
+    texts = [("a.ir", LOVE), ("b.ir", "یک دوست مادر و آب")]
+    other = ("nowhere", 1, 2, "دوست داشتن", True)
+
+    before = learn(tmp_path, *texts, **asked)
+
+    assert before["links"]
+    assert learn(tmp_path, *texts, **asked, phrases=[other]) == before
 
 
 def test_the_report_says_where_the_texts_came_from(tmp_path: Path):

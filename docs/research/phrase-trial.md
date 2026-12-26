@@ -111,6 +111,25 @@ This time we read **native texts**, and none of the texts from the trial above. 
 
 **What was not fully blind:** the reader's session was shown a project note with some numbers of the first trial before it read. It told us so. It had not seen which sentences the Engine chose.
 
+## 7. The Second Blind Reading (Step 3)
+Step 3 needed one new card and two bridge words read again. We drew 170 new sentences in the same way. The same Claude session as in part 6 read them, so it knew its own first answers, and the shares of part 5.
+
+| What it read | Result | Needed |
+| :--- | ---: | ---: |
+| **گوش دادن**, "to listen", also with کردن and فرا: finds that are right | 50 of 50 | 48 |
+| The share of it that we find | about 100% | 80% |
+| Its labels from linguists | 65 labels, precision 100%, recall 96.9% | 95%, 80% |
+| Known answers | 10 of 10 | 9 |
+| **صبر نمودن**, now on the card of صبر کردن | 20 of 20 | |
+| **گوش** that is left is an ear | 19 of 20 | 15 |
+| **دوست** that is left is a friend | **13 of 20** | 15 |
+
+- **So the pair *friend / دوست* goes out.** Of the 7 others, 3 are "a friendly country", 3 are surnames and 1 is دوست‌داشتنی (lovable). If "a friendly country" counts, it is 16. But our rule for the reader said "a person", and we don't change a rule after we saw the result.
+- *To listen* also has rarer forms, such as گوش سپردن. We don't take these out: they are 3 of the 50 places that are left.
+- With the first forms, the labels of گوش دادن gave a recall of 80.0%, because linguists write فرادادن as one word. We added that. So for the labels this is practice. The 50 finds were fresh.
+
+**The practice run:** we counted the same 260 million native words three times: without phrases, with phrases, and also without the pair *friend / دوست*. All eight tests passed each time, and as many pairs were right.
+
 ## What This Can't Show
 - **Claude, an AI, read the sentences.** Nobody has checked its counts, and some uses were unclear.
 - 20 or 50 uses give a rough number.

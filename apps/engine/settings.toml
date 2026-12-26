@@ -37,3 +37,15 @@ dataset = "HuggingFaceFW/fineweb"
 version = "9bb295ddab0e05d785b879661af7260fed5140fc"
 folder = "data/CC-MAIN-2024-10"
 license = "ODC-By 1.0"
+
+# Personal writing (RFC-009): from the same collections, but only texts in which the writer often
+# says "I". Few texts pass, so we must read many blocks. `share` is higher in English, because
+# Persian can put "I" inside the verb.
+
+[personal.fa]
+blocks = 6000 # About 10 million words, our first goal.
+share = 0.02
+
+[personal.en]
+blocks = 4300
+share = 0.03

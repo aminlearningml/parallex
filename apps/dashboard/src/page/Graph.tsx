@@ -44,50 +44,52 @@ export function Graph({ runs, open, now, chosen, choose }: Shown) {
         ))}
       </div>
       <div className="scroll" ref={box}>
-        <ol className="runs">
-          {ticks(low).map((share) => (
-            <li
-              key={share}
-              className="line"
-              aria-hidden="true"
-              style={{ top: fromTop(share, low) }}
-            />
-          ))}
-          {runs.map((run, n) => {
-            const day = dayOf(run.date);
-            const before = runs[n - 1];
-            return (
-              <li key={run.id} className={n > 0 && starts.includes(n) ? "run changed" : "run"}>
-                <button
-                  type="button"
-                  title={sentenceOf(run)}
-                  aria-label={sentenceOf(run)}
-                  aria-haspopup="dialog"
-                  onClick={() => open(run.id)}
-                >
-                  <span className="column" style={{ height: HEIGHT }}>
-                    <Dot run={run} low={low} now={run.id === now} />
-                  </span>
-                  <span className="under">
-                    <span>{timeOf(run.date)}</span>
-                    <strong>{run.kind === "practice" ? "" : "Exam"}</strong>
-                    <span>{before && dayOf(before.date) === day ? "" : day}</span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-        <div className="rows">
-          {ATTRIBUTES.map((attribute) => (
-            <Row
-              key={attribute.name}
-              attribute={attribute}
-              runs={runs}
-              on={attribute === chosen}
-              choose={() => choose(attribute)}
-            />
-          ))}
+        <div className="wide">
+          <ol className="runs">
+            {ticks(low).map((share) => (
+              <li
+                key={share}
+                className="line"
+                aria-hidden="true"
+                style={{ top: fromTop(share, low) }}
+              />
+            ))}
+            {runs.map((run, n) => {
+              const day = dayOf(run.date);
+              const before = runs[n - 1];
+              return (
+                <li key={run.id} className={n > 0 && starts.includes(n) ? "run changed" : "run"}>
+                  <button
+                    type="button"
+                    title={sentenceOf(run)}
+                    aria-label={sentenceOf(run)}
+                    aria-haspopup="dialog"
+                    onClick={() => open(run.id)}
+                  >
+                    <span className="column" style={{ height: HEIGHT }}>
+                      <Dot run={run} low={low} now={run.id === now} />
+                    </span>
+                    <span className="under">
+                      <span>{timeOf(run.date)}</span>
+                      <strong>{run.kind === "practice" ? "" : "Exam"}</strong>
+                      <span>{before && dayOf(before.date) === day ? "" : day}</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          <div className="rows">
+            {ATTRIBUTES.map((attribute) => (
+              <Row
+                key={attribute.name}
+                attribute={attribute}
+                runs={runs}
+                on={attribute === chosen}
+                choose={() => choose(attribute)}
+              />
+            ))}
+          </div>
         </div>
       </div>
     </div>
@@ -100,9 +102,12 @@ function Row(props: { attribute: Attribute; runs: Run[]; on: boolean; choose: ()
   return (
     <button type="button" className="row" aria-pressed={on} onClick={choose}>
       <strong className="name">{attribute.name}</strong>
-      <span className="parts">
+      <span
+        className="parts"
+        style={{ gridTemplateColumns: `repeat(${runs.length}, minmax(0, 1fr))` }}
+      >
         {partsOf(runs, attribute).map(({ start, count, label }) => (
-          <span key={start} style={{ flex: `${count} 0 ${count * 64}px` }}>
+          <span key={start} style={{ gridColumn: `span ${count}` }}>
             <span>{label}</span>
           </span>
         ))}

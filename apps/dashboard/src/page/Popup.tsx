@@ -12,7 +12,7 @@ import {
   whatWasTested,
   whatWeExpected,
 } from "./questions.ts";
-import { chipsOf, samplesAt, shuffle } from "./samples.ts";
+import { chipsOf, columnsOf, samplesAt, shuffle } from "./samples.ts";
 
 /** What the samples need to show and change the marks. */
 export type Marking = Marks & { off: boolean; mark: (answer: number, odd: boolean) => void };
@@ -123,7 +123,10 @@ function Samples({ answers, marking }: { answers: Answer[]; marking: Marking }) 
   const [mixed, setMixed] = useState(() => shuffle(answers));
   const [turn, setTurn] = useState(0);
   const [onlyWrong, setOnlyWrong] = useState(false);
+  const [explained, setExplained] = useState<string | null>(null);
   const shown = samplesAt(mixed, turn, onlyWrong);
+  const columns = columnsOf(answers);
+  const meaning = columns.find((column) => column.name === explained);
   const start = (wrong: boolean) => {
     setOnlyWrong(wrong);
     setMixed(shuffle(answers));
@@ -145,26 +148,52 @@ function Samples({ answers, marking }: { answers: Answer[]; marking: Marking }) 
           Show others
         </button>
       </div>
-      <p className="small">
-        The number is the place in the Engine's ranking. The colored word is the correct one.
-        {answers.some((answer) => answer.first === null) &&
-          " This old run didn't save what else came first."}{" "}
-        {marking.off
-          ? "To mark a sample as odd, first turn the Engine on."
-          : "Does an answer look odd to you, even a right one? Mark it. The result stays the same."}
-      </p>
+      {answers.some((answer) => answer.first === null) && (
+        <p className="small">This old run didn't save what else came first.</p>
+      )}
+      {marking.off && <p className="small">To mark a sample as odd, first turn the Engine on.</p>}
       {marking.problem && <p role="alert">The mark was not saved. {marking.problem}</p>}
-      <ul className="samples" aria-live="polite">
-        {shown.map((answer) => (
-          <Sample
-            key={`${answer.asked} ${answer.correct}`}
-            answer={answer}
-            place={answers.indexOf(answer)}
-            marking={marking}
-          />
-        ))}
-        {shown.length === 0 && <li>There are no wrong answers in this run.</li>}
-      </ul>
+      <table className="samples">
+        <thead>
+          <tr>
+            {columns.map(({ name, means }) => (
+              <th key={name} scope="col">
+                <button
+                  type="button"
+                  className="explain"
+                  title={means}
+                  aria-expanded={explained === name}
+                  onClick={() => setExplained(explained === name ? null : name)}
+                >
+                  {name} <i aria-hidden="true">?</i>
+                </button>
+              </th>
+            ))}
+          </tr>
+          {meaning && (
+            <tr className="meaning">
+              <td colSpan={columns.length} aria-live="polite">
+                <strong>{meaning.name}:</strong> {meaning.means}
+              </td>
+            </tr>
+          )}
+        </thead>
+        <tbody>
+          {shown.map((answer) => (
+            <Sample
+              key={`${answer.asked} ${answer.correct}`}
+              answer={answer}
+              place={answers.indexOf(answer)}
+              marking={marking}
+            />
+          ))}
+          {shown.length === 0 && (
+            <tr>
+              <td colSpan={columns.length}>There are no wrong answers in this run.</td>
+            </tr>
+          )}
+        </tbody>
+      </table>
     </section>
   );
 }
@@ -174,40 +203,44 @@ function Sample(props: { answer: Answer; place: number; marking: Marking }) {
   const odd = marking.odd.includes(place);
   const saving = marking.sent.some((mark) => mark.answer === place);
   return (
-    <li className={answer.mark.replaceAll(" ", "-")}>
-      <div className="asked">
+    <tr className={answer.mark.replaceAll(" ", "-")}>
+      <td className="asked">
         <strong>
           <bdi>{answer.asked}</bdi>
         </strong>
         <span className="small">
           {answer.kept ? "hidden" : "correct"}: <bdi>{answer.correct}</bdi>
         </span>
-      </div>
-      <div className="first">
-        {chipsOf(answer).map(({ place, word, correct }) => (
-          <span key={word} className={correct ? "correct" : undefined}>
-            {place}. <bdi>{word}</bdi>
-          </span>
-        ))}
-      </div>
-      <div className="mark">
+      </td>
+      <td>
+        <div className="first">
+          {chipsOf(answer).map(({ place, word, correct }) => (
+            <span key={word} className={correct ? "correct" : undefined}>
+              {place}. <bdi>{word}</bdi>
+            </span>
+          ))}
+        </div>
+      </td>
+      <td className="mark">
         {answer.mark}
         {!answer.counts && answer.mark !== "not enough text" && (
           <span className="small">
             {answer.part === "easy" ? "easy idea, counted apart" : "extra word, doesn't count"}
           </span>
         )}
-      </div>
-      <button
-        type="button"
-        className="odd"
-        aria-pressed={odd}
-        disabled={marking.off || saving}
-        onClick={() => marking.mark(place, !odd)}
-      >
-        {saving ? "Saving…" : odd ? "Marked as odd" : "Looks odd"}
-      </button>
-    </li>
+      </td>
+      <td>
+        <button
+          type="button"
+          className="odd"
+          aria-pressed={odd}
+          disabled={marking.off || saving}
+          onClick={() => marking.mark(place, !odd)}
+        >
+          {saving ? "Saving…" : odd ? "Marked as odd" : "Looks odd"}
+        </button>
+      </td>
+    </tr>
   );
 }
 

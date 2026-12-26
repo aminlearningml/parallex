@@ -10,7 +10,7 @@ import {
   whatWasTested,
   whatWeExpected,
 } from "../src/page/questions.ts";
-import { AT_ONCE, chipsOf, samplesAt, shuffle } from "../src/page/samples.ts";
+import { AT_ONCE, chipsOf, columnsOf, samplesAt, shuffle } from "../src/page/samples.ts";
 import { makeAnswer, makeDetails } from "./example.ts";
 
 function marking(more: Partial<Marking> = {}): Marking {
@@ -163,7 +163,7 @@ test("the marks stand next to their own sample, in any order", () => {
   });
   const show = (more: Partial<Marking>) => {
     const page = renderToStaticMarkup(<About run={run} marking={marking(more)} />);
-    const samples = page.split("<li").filter((part) => part.includes('class="asked"'));
+    const samples = page.split("<tr").filter((part) => part.includes('class="asked"'));
     return Object.fromEntries(
       samples.map((part) => [
         /<bdi>(\w+)/.exec(part)?.[1],
@@ -177,4 +177,17 @@ test("the marks stand next to their own sample, in any order", () => {
     one: "Saving…",
     two: "Looks odd",
   });
+});
+
+test("every column has a name, and its meaning fits the run", () => {
+  const page = renderToStaticMarkup(<About run={exam} marking={marking()} />);
+  const [word, , result] = columnsOf(exam.answers);
+
+  for (const { name, means } of columnsOf(exam.answers)) {
+    expect(page).toMatch(new RegExp(`<th scope="col"><button[^>]*>${name}`));
+    expect(means).not.toBe("");
+  }
+  expect(result?.means).toContain("in the top 12 or 9.");
+  expect(word?.means).toContain("the correct translation");
+  expect(columnsOf([makeAnswer({ kept: "other" })])[0]?.means).toContain("hide from the Engine");
 });

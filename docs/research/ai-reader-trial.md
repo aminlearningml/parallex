@@ -1,4 +1,4 @@
-# AI Reader Trial: Can a Free Model Judge Persian Grammar?
+# AI Reader Trial: Can Free Models Read for Us?
 
 > Done 2026-12-25 and 2026-12-26 for [RFC-006](../rfcs/006-ai-reader.md), step 1. A trial to help us choose tools. It is not a Parallex result, and no hard idea was scored.
 
@@ -7,8 +7,11 @@
 - **A small free program made only for grammar passed our limits,** on two sets of labeled sentences.
 - **On web pages it just missed our limit** when it worked alone: 95 of 100 right, where we asked for 96.
 - **Two grammar programs that must agree passed on web pages:** 97 of 100. We use only their "yes".
+- **For meaning and context, one free chat model is enough in practice:** Gemma 4 26B. A second vote did not help.
 
-## The Question
+Parts 1 to 3 are about Persian grammar. Part 4 is about meaning and context, in Persian and English.
+
+## The Grammar Question
 Do these two words form one verb here, as in صبر کردن, or do they only stand near each other? Linguists already answered it, in the [labeled sentences](../data/corpora-and-licensing.md) of PerDT and Seraji.
 
 To pass, 95% of the "yes" answers must be right (precision), and at least 80% of the real verbs must be found (recall). These are the limits of eval F.
@@ -95,9 +98,43 @@ With 100 sentences, the real share can be anywhere from about 92% to 99%.
 
 **The weak spot of all these tests:** Claude, an AI, wrote the rules and read the sentences. No linguist has checked them.
 
+## 4. Meaning and Context
+Here a model gets one sentence, one word in it, and a reason. Does the reason fit? Both tests were half Persian and half English, on sentences from our `native` web texts, one website per sentence for each word. We wrote the limits before any model saw the questions. They are the shares of part 3 of the exam in [RFC-006](../rfcs/006-ai-reader.md): yes to 80% of the right reasons, and no to 95% of the wrong ones.
+
+**First test, 40 questions.** Ten words with two clearly different meanings, such as *cabinet* (furniture, or ministers). Claude picked clear sentences.
+
+| Way of asking (explains first) | Right accepted | Wrong refused |
+| :--- | ---: | ---: |
+| Needed | 16 of 20 | 19 of 20 |
+| Gemma, meaning | 20 | 20 |
+| Gemma, context | 20 | 19 |
+| Qwen, meaning | 18 | 20 |
+| Qwen, context | 20 | 19 |
+
+This was too easy to choose between them.
+
+**Second test, 100 questions.** 50 sentences taken by chance, not for being clear. Each came twice: once with a right reason, and once with an almost right one, where only the meaning or only the topic was wrong. For *supply chain*, "a group of shops with the same owner" is almost right.
+
+| Setup | Right accepted | Almost right refused | Passed? |
+| :--- | ---: | ---: | :--- |
+| Needed | 40 of 50 | 48 of 50 | |
+| **One specialist: Gemma** | **49** | **48** | **Yes** |
+| One specialist: Gemma, with time to think | 49 | 50 | Yes |
+| One specialist: Qwen | 33 | 50 | No |
+| Two votes, meaning and context: both Gemma | 49 | 48 | Yes |
+| Two votes: meaning Gemma, context Qwen | 41 | 50 | Yes |
+| Two votes: meaning Qwen, context Gemma | 36 | 50 | No |
+
+- **Two votes made as many mistakes as one, or more.** We had agreed that they win only with at least 3 mistakes fewer. So we chose one specialist ([ADR-007](../adr/007-reading-model.md)).
+- **Gemma is just at the limit for almost right reasons.** Time to think looks better, but a difference of 2 answers can be chance.
+- **Qwen is too strict.** It often refuses a right reason because the word alone means something else than the phrase. For اعتماد به نفس (self-confidence) it said that نفس means breath.
+- **We skipped 3 sentences** because Claude couldn't give them a sure reason. Real pages have such sentences too.
+- **Claude wrote the reasons and decided which are right.** No linguist checked them. In real gaps the reasons are about 10 sentences together, which is harder.
+
 ## What This Does Not Show
-- **Nothing about meaning.** Grammar says that دوست داشتن is one verb. It doesn't say that it means love.
-- **Nothing about other languages.** Each language has its own model and its own score.
+- **Grammar says nothing about meaning.** It says that دوست داشتن is one verb. It doesn't say that it means love.
+- **Nothing about other languages.** Each language needs its own test.
+- **Nothing about writing a reason.** In part 4 the model only judged reasons. Finding one is the hidden-word test in part 1, and the exam.
 - **The labels are not perfect.** Linguists don't always label the same expression in the same way.
 - **Stanza learned the habits of the people who labeled PerDT.** That helps it in the PerDT test. Seraji was labeled by other people.
 
@@ -108,4 +145,4 @@ With 100 sentences, the real share can be anywhere from about 92% to 99%.
 | Labeled sentences | Universal Dependencies, `fa_perdt` and `fa_seraji`, CC BY-SA 4.0 |
 | Chat models | `gemma-4-26B_q4_0-it`, Gemma 4 12B, `Qwen3.5-9B-Q4_K_M`, `Ministral-3-8B-Instruct-2512-Q4_K_M`, all Apache 2.0, with llama.cpp |
 
-The scripts and answers are not in Git, because they hold the labeled sentences.
+The scripts and answers are not in Git, because they hold the sentences.

@@ -44,6 +44,15 @@ We look for each difference in web texts and again in Wikipedia. There is no pas
 | **Seen only in web texts** | We show it, but say that it may only be a habit of web pages. |
 | **Couldn't test** | The word's self-match in Wikipedia is under 0.4. This is not the same as failing. |
 
+**When does a big gap from the web texts come back?** The Owner agreed to this rule on 2026-12-26. In Wikipedia, all three must be true:
+1. **Same direction:** the same language has more of it.
+2. **Size:** the gap is 1.0 or more. That is half the limit for web texts, which stays 2.0 ([RFC-004](../rfcs/004-how-big-a-gap.md)).
+3. **Not luck:** we draw the articles again at random, 100 times, and there is still a gap at least 95 times.
+
+If not, the label is "seen only in web texts". The limit is lower than on the web because we don't search here: we only look again at a gap that we already found. We chose it with practice words and old exam words, before anyone looked at a hard idea in Wikipedia. We don't change it after that.
+
+**What "came back" doesn't show:** that a gap is special, or why it is there. Everyday words have gaps that come back too. The proof sentences must still show the reason ([RFC-005](../rfcs/005-proof-sentences.md)).
+
 **Why:** in the [pilot](evals-pilot.md), about half of the biggest differences in web texts also appeared in Wikipedia. So one source alone is close to a coin flip.
 
 **In Wikipedia, each article counts once.** Our rule "each website counts once" can't work there, because Wikipedia is one website.

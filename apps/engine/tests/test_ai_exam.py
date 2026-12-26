@@ -6,6 +6,7 @@ A pretend AI answers here, so the tests are fast and need no model. All words ar
 import argparse
 import csv
 import json
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -61,17 +62,25 @@ def test_the_exam_has_the_size_and_the_limits_that_we_agreed():
         "no reason": (9, 10),
         "right reason": (40, 50),
         "wrong reason": (48, 50),
+        "other meaning": (45, 50),
     }
 
 
 @pytest.mark.parametrize(
     ("part", "mistakes"),
-    [("hidden word", 3), ("no reason", 1), ("right reason", 10), ("wrong reason", 2)],
+    [
+        ("hidden word", 3),
+        ("no reason", 1),
+        ("right reason", 10),
+        ("wrong reason", 2),
+        ("other meaning", 5),
+    ],
 )
 def test_one_mistake_too_many_in_any_part_fails(part: str, mistakes: int):
     _, answers = make_questions(make_puzzles(), seed=1)
     ids = [answer["id"] for answer in answers if answer["part"] == part]
-    wrong = {"right reason": "no", "wrong reason": "yes"}.get(part, "something else")
+    wrong = {"right reason": "no", "wrong reason": "yes", "other meaning": "yes"}
+    wrong = wrong.get(part, "something else")
 
     just_enough = perfect(answers) | dict.fromkeys(ids[:mistakes], wrong)
     too_many = perfect(answers) | dict.fromkeys(ids[: mistakes + 1], wrong)
@@ -116,15 +125,37 @@ def test_right_reasons_belong_to_the_sentence_and_wrong_ones_do_not():
     puzzles = make_puzzles()
     questions, answers = make_questions(puzzles, seed=1)
     key = {answer["id"]: answer["answer"] for answer in answers}
+    part = {answer["id"]: answer["part"] for answer in answers}
     seen = set()
 
     for question in questions:
-        if question["kind"] == "sentence":
+        if part[question["id"]] in ("right reason", "wrong reason"):
             gap = int(question["sentence"].split()[1])
             own = f"«{puzzles[gap].gone}»" in question["reason"]
             assert own == (key[question["id"]] == "yes")
             seen.add(question["sentence"])
     assert len(seen) == 100  # Each sentence comes once.
+
+
+def test_the_other_meaning_is_the_word_we_kept_and_never_a_close_one():
+    puzzles = [replace(one, close=n % 2 == 0) for n, one in enumerate(make_puzzles())]
+    questions, answers = make_questions(puzzles, seed=1)
+    part = {answer["id"]: answer["part"] for answer in answers}
+    gaps = set()
+
+    for question in questions:
+        if part[question["id"]] == "other meaning":
+            gap = int(question["sentence"].split()[1])
+            assert question["reason"] == f"Here «word{gap}» means the same as «left{gap}»."
+            gaps.add(gap)
+    assert gaps and all(gap % 2 for gap in gaps)
+
+
+def test_with_too_many_close_meanings_there_is_no_exam():
+    puzzles = [replace(one, close=n > 3) for n, one in enumerate(make_puzzles())]
+
+    with pytest.raises(SystemExit, match="Only 40 other meanings"):
+        make_questions(puzzles, seed=1)
 
 
 def test_part_one_shows_the_first_sentences_and_the_others_do_not():
@@ -162,7 +193,7 @@ def test_no_answer_is_never_right_and_we_say_how_many():
     _, answers = make_questions(make_puzzles(), seed=1)
     result = mark(answers, {})
 
-    assert result["no answer"] == 126
+    assert result["no answer"] == 176
     assert not any(answer["right"] for answer in result["answers"])
 
 

@@ -79,7 +79,7 @@ Each specialist gets the same sentence, with the ones before and after it, and i
 | **Meaning** | Which meaning does the word have here? Is it a name or a fixed expression? |
 | **Context** | What is the text about? Is it an advert, spam, or does it sound translated? |
 
-Grammar gives a fact and doesn't vote. The other two see that fact, and then each one votes: does this sentence show the reason? Yes, no, or can't tell.
+Grammar gives a fact and doesn't vote. It speaks only when it is sure that two words belong together. The other two see that fact, and then each one votes: does this sentence show the reason? Yes, no, or can't tell.
 
 1. **They vote alone first.** We save these votes. They never change.
 2. **They discuss only when they disagree,** for one round. Each one sees the vote and argument of the other, and votes again. We save that too.
@@ -129,7 +129,7 @@ Practice comes first, on the 10 puzzles that the Owner already solved, and on la
 | **1. Hidden word** | Which word did we take away? | We took it away ourselves | 13 of 16 |
 | **2. No reason** | 10 pages of sentences that don't belong together. Does the reader say "no clear reason"? | We mixed them ourselves | 9 of 10 |
 | **3. Right or wrong reason** | 50 sentences with the reason of their own gap, and 50 with the reason of another gap. Can the panel tell? | We know which word we took away, and we swapped them ourselves | It says yes to 40 of the 50 right ones, and no to 48 of the 50 wrong ones |
-| **4. Persian grammar** | 200 Persian sentences. Do these two words form one verb here, as in صبر کردن, or do they only stand near each other? | Linguists labeled them ([PerDT and Seraji](../data/corpora-and-licensing.md)) | Right in 95% of its "yes" answers, and finds 80% of the real ones. **The grammar program did this in the [trial](../research/ai-reader-trial.md),** on 2,055 sentences it had not learned from. On web texts it just missed the limit, so we don't use it yet |
+| **4. Persian grammar** | 200 Persian sentences. Do these two words form one verb here, as in صبر کردن, or do they only stand near each other? | Linguists labeled them ([PerDT and Seraji](../data/corpora-and-licensing.md)) | Right in 95% of its "yes" answers, and finds 80% of the real ones. **The grammar program did this in the [trial](../research/ai-reader-trial.md),** on 2,055 sentences it had not learned from. On web texts, two grammar programs that must agree had 97 of 100 right. Only their "yes" counts |
 
 All four parts must pass. The limits of part 4 are the ones we already use for phrases (eval F). Part 1 asks for the same share as the Owner's reading test, 8 of 10.
 

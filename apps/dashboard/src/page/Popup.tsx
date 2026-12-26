@@ -183,7 +183,8 @@ function Sample({ answer }: { answer: Answer }) {
   );
 }
 
-function smallPrint({ seconds, words, code, wordLists }: Details): string {
+function smallPrint({ seconds, attributes, code, wordLists }: Details): string {
+  const words = attributes.words_in_the_texts;
   const size = (count: number | null) =>
     count === null ? "an unknown number of" : count.toLocaleString("en-GB");
   const took = seconds === null ? "" : `It took ${seconds} seconds. `;

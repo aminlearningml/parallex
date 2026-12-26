@@ -3,14 +3,24 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Ajv2020, type ValidateFunction } from "ajv/dist/2020.js";
-import type { Answer, Details, Kind, Problem, Run, Runs, Score, Test } from "../shared/run.ts";
+import type {
+  Answer,
+  Attributes,
+  Details,
+  Kind,
+  Problem,
+  Run,
+  Runs,
+  Score,
+  Test,
+} from "../shared/run.ts";
 
 type RunFile = {
   kind: Kind;
   date: string;
   exam?: number;
   reason: { text: string | null; added_later: boolean };
-  attributes: { words_in_the_texts: Details["words"] };
+  attributes: Attributes;
   code: string;
   "word lists": string;
   result: object | null;
@@ -75,11 +85,12 @@ async function readRun(folder: string, id: string, formats: Formats): Promise<De
     date: run.date,
     reason: run.reason.text,
     score: found && pick(found),
-    addedLater: run.reason.added_later,
-    seconds: run.seconds ?? null,
-    words: run.attributes.words_in_the_texts,
+    tooLittle: found?.answers.filter((answer) => answer.mark === "not enough text").length ?? 0,
+    attributes: run.attributes,
     code: run.code,
     wordLists: run["word lists"],
+    addedLater: run.reason.added_later,
+    seconds: run.seconds ?? null,
     tests: found?.tests ?? [],
     answers: found?.answers ?? [],
   };
@@ -89,9 +100,9 @@ function pick({ result, right, counted, expected }: Score): Score {
   return { result, right, counted, expected };
 }
 
-/** Only what the graph needs. The page asks for it every few seconds, so we keep it small. */
-function forGraph({ id, kind, exam, date, reason, score }: Details): Run {
-  return { id, kind, exam, date, reason, score };
+/** Everything but the pop-up's part. The page asks for it every few seconds, so we keep it small. */
+function forGraph({ addedLater, seconds, tests, answers, ...run }: Details): Run {
+  return run;
 }
 
 class FileProblem extends Error {

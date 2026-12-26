@@ -123,7 +123,7 @@ test("one run comes with every answer, exactly as the Engine saved it", async ()
   expect(found).toMatchObject({
     addedLater: false,
     seconds: 1.5,
-    words: { en: 1000, fa: 1200 },
+    attributes: { words_in_the_texts: { en: 1000, fa: 1200 } },
     code: "aaaaaaaaaaaa",
     wordLists: "bbbbbbbbbbbb",
   });
@@ -132,7 +132,18 @@ test("one run comes with every answer, exactly as the Engine saved it", async ()
 test("the graph gets no answers, so the list stays small", async () => {
   const { runs } = await readRuns(await makeData({ one: await practice() }), formats);
 
-  expect(Object.keys(runs[0] ?? {})).toEqual(["id", "kind", "exam", "date", "reason", "score"]);
+  expect(Object.keys(runs[0] ?? {})).toEqual([
+    "id",
+    "kind",
+    "exam",
+    "date",
+    "reason",
+    "score",
+    "tooLittle",
+    "attributes",
+    "code",
+    "wordLists",
+  ]);
 });
 
 test("only the name of a run is accepted, never a path to another file", async () => {

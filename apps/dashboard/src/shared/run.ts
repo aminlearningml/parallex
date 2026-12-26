@@ -13,6 +13,20 @@ export type Run = {
   reason: string | null;
   /** null: the run is still going, or it broke halfway. */
   score: Score | null;
+  /** How many words had too little text to be marked. */
+  tooLittle: number;
+  attributes: Attributes;
+  /** These two only tell us that something changed, not what. */
+  code: string;
+  wordLists: string;
+};
+
+/** What can differ between two runs. The names are the same as in contracts/run.schema.json. */
+export type Attributes = {
+  word_forms: "counted" | "not counted";
+  origin: { en: string | null; fa: string | null };
+  words_in_the_texts: { en: number | null; fa: number | null };
+  several_words: string | null;
 };
 
 /** Copied from answers.json. The Engine marked it, and we never mark again. */
@@ -54,10 +68,6 @@ export type Details = Run & {
   /** The reason was written after the run, from our notes. */
   addedLater: boolean;
   seconds: number | null;
-  /** How many words the texts had. */
-  words: { en: number | null; fa: number | null };
-  code: string;
-  wordLists: string;
   /** Empty when there is no result. */
   tests: Test[];
   answers: Answer[];

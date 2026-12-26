@@ -401,6 +401,123 @@ dialog p {
   font-weight: 400;
 }
 
+/* The start of a new value of the pressed row. */
+.changed {
+  position: relative;
+}
+.changed::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  bottom: 0;
+  left: -1px;
+  border-left: 2px dashed var(--ink);
+}
+.different {
+  margin-top: 16px;
+  padding: 16px 20px;
+  border-radius: 10px;
+  background: #f5f7fa;
+}
+.different p,
+.different h3 {
+  margin: 0;
+}
+.different h3 {
+  font-size: 16px;
+}
+.different ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.different li {
+  margin-top: 14px;
+}
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 8px 0;
+}
+.side {
+  flex: 0 1 390px;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 14px;
+  border: 1px solid #8390ab;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.side strong {
+  font-size: 20px;
+  color: var(--color);
+}
+.rows {
+  width: max-content;
+  min-width: 100%;
+  margin-top: 14px;
+}
+.row {
+  display: block;
+  width: 100%;
+  padding: 5px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+}
+.row:focus-visible {
+  outline-offset: -3px;
+}
+.name {
+  display: inline-block;
+  color: var(--good);
+}
+.parts {
+  display: flex;
+  margin-top: 3px;
+}
+.parts > span {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 36px;
+  padding: 3px 6px;
+  border: solid #fff;
+  border-width: 0 1px;
+  border-radius: 6px;
+  background: #e9edf5;
+}
+/* These stay in sight when a wide graph is scrolled. */
+.name,
+.parts span span {
+  position: sticky;
+  left: 6px;
+}
+.parts > span:last-child {
+  background: #d6e4fb;
+}
+.row:hover .name {
+  text-decoration: underline;
+}
+.row[aria-pressed="true"] .parts > span {
+  background: var(--good-soft);
+}
+.row[aria-pressed="true"] .parts > span:last-child {
+  background: var(--good);
+  color: #fff;
+}
+
 @media (max-width: 560px) {
   .six {
     grid-template-columns: minmax(0, 1fr);

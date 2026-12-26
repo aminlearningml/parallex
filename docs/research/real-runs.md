@@ -235,3 +235,29 @@ We took one word away from an old exam idea, and that made a big gap. The Owner,
 - **What it shows:** 10 sentences picked by chance are enough for a person to see a reason that is really there.
 - **What it doesn't show:** the Owner knew these words from the exams, so the test was a bit easy. Every gap had a reason, so we also don't know how often a reader sees one that isn't there. That is for eval E in the [validation plan](validation-and-claims.md).
 - **Bad sentences:** the Owner called 2 of the 10 sentences for *port* spam. So some still get through the filter.
+
+## Exam: The AI Reader, 2026-12-26
+**Failed: 3 of 5 parts passed, and all 5 were needed.** This is the exam of [RFC-006](../rfcs/006-ai-reader.md). It asks if a free AI model on the Owner's computer can read sentences in place of the Owner. It was opened once, by the Owner's choice. Nobody read the questions before the marking.
+
+| Part | Right | Needed | Result |
+| :--- | ---: | ---: | :--- |
+| 1. Hidden word: find the word that we took away | 7 of 16 | 13 | **FAILED** |
+| 2. No reason: say so when sentences don't belong together | 10 of 10 | 9 | Passed |
+| 3. Right reason: say yes | 33 of 50 | 40 | **FAILED** |
+| 3. Wrong reason: say no | 50 of 50 | 48 | Passed |
+| 3b. The other meaning of the word: say no | 47 of 50 | 45 | Passed |
+
+**So the AI reader may not judge gaps.** It is careful, but it misses too much. It almost never accepts a wrong reason, but it refuses 1 in 3 right ones, and it finds the hidden word less than half of the time.
+
+**What we saw in the mistakes,** after the marking. Claude read them, and no linguist checked this:
+- **Hidden word, 9 mistakes.** Four times it saw no clear reason, where a word was really missing. Three or four answers were close, such as *light* for *bright*, or هیئت دولت for کابینه. With all of those counted as right, it would still be 11 of 16, so still too low.
+- **Right reason, 17 mistakes.** About 10 are sentences where our label is open to discussion, such as *tooth and nail*, *cat and mouse* or a name. The others are plain mistakes, such as a *cabinet committee* or a ship at a *port*.
+- **We changed no label and no limit.** We may not choose easier marks after we have seen the answers. Part 1 fails either way.
+
+**Why the practice did not show this:** every practice used new sentences, but the same ten words. We improved the instructions on those words many times. The exam had other words. A later practice needs new words too, not only new sentences.
+
+**What stays true:** the reader also passed 200 [labeled Persian pairs](ai-reader-trial.md#5-two-meanings-of-one-word). That test only asks if one word means the same in two sentences. The exam also asks for a missing word, and is harder.
+
+**What happens now:** no gap of a hard idea is explained by this reader. These exam words are used up, so another exam needs new words.
+
+**Settings:** the exam made its questions with the code of pull request 114, on web texts from the older, smaller settings (1,200 Persian and 400 English blocks). Model file `3eca3b8f6d7b`, llama.cpp build 13714, reader file `5f382b9659a0`, questions `a9295f8243d6`, answers `9e037069e6ff`.

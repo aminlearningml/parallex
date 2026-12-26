@@ -6,6 +6,8 @@
 > The Owner agreed with this design by merging it. The free tools are chosen, and the questions and the marking are built (steps 1 and 2 below).
 >
 > **Changed on 2026-12-26,** after the [trial](../research/ai-reader-trial.md): a grammar program does the grammar, not a chat model ([ADR-006](../adr/006-grammar-tool.md)). **One specialist, Gemma, does meaning and context together** ([ADR-007](../adr/007-reading-model.md)), because a second vote did not help in practice. Below, "the panel" means these two.
+>
+> **The exam failed on 2026-12-26.** No AI reader judges a gap for now ([result](../research/real-runs.md#exam-the-ai-reader-2026-12-26)).
 
 ## Problem & Goal
 Today one person, the Owner, reads the sentences behind every gap, writes the reason, names forgotten words and chooses the kind of reason ([RFC-005](005-proof-sentences.md)). That has three problems:
@@ -265,7 +267,7 @@ Each step is one pull request or decision, and we can stop after any of them.
 1. **A small trial and an ADR for the AI models.** We try a few free models on Persian sentences that linguists labeled and that are not in the exam. No code before the Owner accepts it. Then this design can become Approved. *Done: grammar ([ADR-006](../adr/006-grammar-tool.md)), and meaning and context ([ADR-007](../adr/007-reading-model.md)).*
 2. **Build the exam and the practice,** tested with a pretend AI. *Done: `parallex ai-practice` and `parallex ai-mark`. The exam uses the same code. Its own command came in step 3.*
 3. **The reader and the panel.** Practice with the real model on whole gaps. *Built: `tools/ai_reader.py` runs next to the container and saves the model file, the runner and the instructions with its answers. `parallex ai-exam` opens only for exactly the reader that passed a practice. Time to think and a score for how sure it is did not help, so we left them out. The third practice passed on 2026-12-26, on sentences that the reader had not seen. But then that reader [failed on Persian pairs that other people had labeled](../research/ai-reader-trial.md#5-two-meanings-of-one-word), so the Owner chose to improve it before the exam. **The reader is now a stricter one,** which passed a new practice and 200 new labeled pairs on the same day.*
-4. **The exam, once.** We stop here and look at the result together.
+4. **The exam, once.** We stop here and look at the result together. *Opened on 2026-12-26: **failed**, 3 of 5 parts passed ([result](../research/real-runs.md#exam-the-ai-reader-2026-12-26)). So step 5 does not start, and this reader explains no gap.*
 5. **If it passes:** read the gaps of the hard ideas that are open.
 6. **Two people** check the first candidates.
 7. **Background:** an ADR for scholars' sources, then the background specialist.

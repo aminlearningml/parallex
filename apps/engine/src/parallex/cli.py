@@ -772,7 +772,7 @@ def make_puzzles(
     with open(options.word_lists / "close-meanings.csv", encoding="utf-8", newline="") as file:
         close = {row["idea"] for row in csv.DictReader(file)}
     used = {name: idea for name, (use, idea) in read_ideas(options).items() if use == "used"}
-    ideas = Ideas(options.data / "links", settings["seed"])
+    ideas = BothWays(Ideas(options.data / "links", settings["seed"]))
     known = [
         one
         for one in find_known_reasons(ideas, used, **settings["big_gaps"])

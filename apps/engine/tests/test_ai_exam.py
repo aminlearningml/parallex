@@ -320,8 +320,15 @@ def test_the_practice_never_uses_a_word_of_the_exam(monkeypatch):
         solved = {row["gone"] for row in csv.DictReader(file)}
     known = [KnownReason(idea, "en", gone, ("a",), ("b",), ("c", "d")) for idea, gone in used]
     enough = SimpleNamespace(found=SimpleNamespace(sentences=[sentence(0, n) for n in range(20)]))
-    monkeypatch.setattr(cli, "Ideas", lambda *_: None)
-    monkeypatch.setattr(cli, "find_known_reasons", lambda *_, **__: known)
+    monkeypatch.setattr(cli, "Ideas", lambda *_: "one way")
+    monkeypatch.setattr(cli, "BothWays", lambda ideas: ("both ways", ideas))
+    asked_with = []
+
+    def find(ideas, *_, **__):
+        asked_with.append(ideas)
+        return known
+
+    monkeypatch.setattr(cli, "find_known_reasons", find)
     monkeypatch.setattr(cli, "find_sentences", lambda _, __, asked, ___: [enough] * len(asked))
     options = argparse.Namespace(word_lists=lists, data=Path("data"))
     settings = {"seed": 1, "big_gaps": {}}
@@ -330,6 +337,8 @@ def test_the_practice_never_uses_a_word_of_the_exam(monkeypatch):
     exam = {one.gone for one in cli.make_puzzles(options, settings, False, set(), 1)}
     assert practice == solved
     assert exam == {gone for _, gone in used} - solved
+    # A gap must show with both filters for translated texts, as everywhere else (RFC-004).
+    assert set(asked_with) == {("both ways", "one way")}
 
     # One sentence was seen, so 19 are left, and that is too few for a page and its test.
     seen = {enough.found.sentences[0].sentence}

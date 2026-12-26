@@ -41,7 +41,7 @@ export function wrongNow(runs: Details[]): Wrong | null {
   };
 }
 
-function isAbout(one: Answer): (other: Answer) => boolean {
+export function isAbout(one: Answer): (other: Answer) => boolean {
   return (other) => other.asked === one.asked && other.correct === one.correct;
 }
 

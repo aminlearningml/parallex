@@ -71,6 +71,7 @@ export function Graph({ runs, open, now, chosen, choose }: Shown) {
                 <li key={run.id} className={n > 0 && starts.includes(n) ? "run changed" : "run"}>
                   <button
                     type="button"
+                    id={dotOf(run)}
                     title={words}
                     aria-label={words}
                     aria-haspopup="dialog"
@@ -107,6 +108,11 @@ export function Graph({ runs, open, now, chosen, choose }: Shown) {
       </div>
     </div>
   );
+}
+
+/** The name of a dot in the page, so we can go back to it. */
+export function dotOf({ id }: Run): string {
+  return `dot-${id}`;
 }
 
 /** What stands under the time of a dot. */

@@ -1,15 +1,19 @@
 import type { Answer } from "../shared/run.ts";
 import type { Marks } from "./ask.ts";
-import { chipsOf } from "./samples.ts";
+import { type Chip, chipsOf } from "./samples.ts";
 
 /** What an answer needs to show and change its mark. */
 export type Marking = Marks & { off: boolean; mark: (answer: number, odd: boolean) => void };
 
 /** The words that came first, and the correct one at its own place. */
 export function Found({ answer }: { answer: Answer }) {
+  return <Chips chips={chipsOf(answer)} />;
+}
+
+export function Chips({ chips }: { chips: Chip[] }) {
   return (
     <div className="first">
-      {chipsOf(answer).map(({ place, word, correct }) => (
+      {chips.map(({ place, word, correct }) => (
         <span key={word} className={correct ? "correct" : undefined}>
           {place}. <bdi>{word}</bdi>
         </span>

@@ -47,7 +47,13 @@ When the Engine runs, the Owner can't easily see what happened. The dashboard mu
 
 **The page never says that a change *caused* a result.** It shows what else changed at the same time, such as the code or the word lists. If something else did, the page says "we can't tell which one did it".
 
-**3. The pop-up.** Press a dot to see the six answers, and then **five random samples** with the Engine's answers. "Show others" picks five new ones, and "only wrong ones" filters them. Right answers are in there too, because an answer can be right by luck. "Looks odd" saves a mark.
+**3. The pop-up.** Press a dot to see one run. The result comes first, because that is what you want to know:
+- The **reason** is the title. Under it stands if the run passed, and what we expected. If several runs share the dot, each one is there with its own reason.
+- **What changed** since the run of the same kind before it: the settings, both results, and the words that are now right, now wrong or now have too little text. An exam has other words each time, so there we only compare the results.
+- **Every word that the Engine did not find,** with what that means. Then five random words that it did find, because an answer can be right by luck. "Show others" picks five new ones, and "Looks odd" saves a mark.
+- **What was tested,** the size of the texts and the versions.
+
+"Older" and "Newer" go to the dot next to it, without going back to the graph.
 
 **4. The words that are wrong now.** Under the graph, a list of every word that is wrong in the newest practice run. Each word has a row of squares, one for each time the answers changed, so you can see if it was always wrong or only since a change. "Looks odd" works here too. *Added after the first version, because the scores alone didn't show where to look.*
 

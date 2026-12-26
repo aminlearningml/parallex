@@ -2,17 +2,20 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import type { Marking } from "../src/page/Answer.tsx";
 import { settle } from "../src/page/ask.ts";
-import { About } from "../src/page/Popup.tsx";
+import type { Group } from "../src/page/groups.ts";
+import { About, Popup, Steps } from "../src/page/Popup.tsx";
 import {
   howWasItTested,
   inWords,
-  whatFor,
+  notFoundInWords,
   whatHappened,
+  whatNotFoundMeans,
   whatWasTested,
   whatWeExpected,
 } from "../src/page/questions.ts";
-import { AT_ONCE, chipsOf, columnsOf, samplesAt, shuffle } from "../src/page/samples.ts";
-import { makeAnswer, makeDetails } from "./example.ts";
+import { AT_ONCE, chipsOf, columnsOf, nth, samplesAt, shuffle } from "../src/page/samples.ts";
+import type { Run, Score } from "../src/shared/run.ts";
+import { makeAnswer, makeDetails, makeRun } from "./example.ts";
 
 function marking(more: Partial<Marking> = {}): Marking {
   return { odd: [], sent: [], problem: null, off: false, mark: () => {}, ...more };
@@ -28,17 +31,73 @@ const exam = makeDetails({
   ],
 });
 
-test("the six answers use the numbers of the run", () => {
-  expect(whatFor(exam)).toBe("to try it");
+test("the answers use the numbers of the run", () => {
   expect(whatWasTested(exam)).toMatch(/^20 words of ideas/);
   expect(howWasItTested(exam)).toContain("top 12 of 247, or top 9 of 191");
-  expect(whatWeExpected(exam)).toBe("14 of 20 right");
-  expect(whatHappened(exam)).toBe("11 of 20 right (55%)");
+  expect(whatWeExpected(exam.score as Score)).toBe("We expected at least 14 of 20.");
+  expect(whatHappened(exam.score as Score)).toBe("Failed: 11 of 20 right (55%)");
+  expect(whatHappened({ ...(exam.score as Score), result: "not finished" })).toMatch(
+    /^Not enough text to decide/,
+  );
 });
 
-test("a reason that is missing or added later is shown as such", () => {
-  expect(whatFor(makeDetails({ reason: null }))).toBe("Nobody wrote it down.");
-  expect(whatFor(makeDetails({ addedLater: true }))).toContain("Added later");
+const waiting = { state: "waiting" as const, running: null, answered: [] };
+
+function popup(id: string, ...runs: Run[]): string {
+  const groups = runs.map((run): Group => [run]);
+  return renderToStaticMarkup(
+    <Popup id={id} groups={groups} engine={waiting} open={() => {}} close={() => {}} />,
+  );
+}
+
+test("the reason is the title, also when nobody saved one", () => {
+  expect(popup("a-run", makeRun())).toContain('<h2 id="dialog-title">to try it</h2>');
+  expect(popup("a-run", makeRun({ reason: null }))).toContain(">No reason was saved</h2>");
+  expect(popup("new")).toContain(">One moment</h2>");
+  expect(
+    renderToStaticMarkup(<About run={makeDetails({ addedLater: true })} marking={marking()} />),
+  ).toContain("The reason was added later, from our notes.");
+});
+
+test("'Older' and 'Newer' are off at the ends", () => {
+  const off = (page: string) =>
+    [...page.matchAll(/<button[^>]*?(disabled="")?>(Older|Newer)</g)].map(([, no, name]) =>
+      no ? `${name} off` : name,
+    );
+  const runs = ["a", "b", "c"].map((id) => makeRun({ id }));
+
+  expect(off(popup("a", ...runs))).toEqual(["Older off", "Newer"]);
+  expect(off(popup("b", ...runs))).toEqual(["Older", "Newer"]);
+  expect(off(popup("c", ...runs))).toEqual(["Older", "Newer off"]);
+  expect(off(popup("unknown", ...runs))).toEqual(["Older off", "Newer off"]);
+  expect(
+    off(renderToStaticMarkup(<Steps older={undefined} newer={undefined} open={() => {}} />)),
+  ).toEqual(["Older off", "Newer off"]);
+});
+
+test("all wrong answers are there, but only five right ones", () => {
+  const answers = Array.from({ length: 20 }, (_, n) =>
+    makeAnswer({ asked: `word${n}`, mark: n < 8 ? "wrong" : "right" }),
+  );
+  const little = makeAnswer({ asked: "rare", mark: "not enough text", counts: false });
+  const page = renderToStaticMarkup(
+    <About run={makeDetails({ answers: [...answers, little] })} marking={marking()} />,
+  );
+  const [wrong = "", right = ""] = page.split("Some words it did find");
+
+  expect(wrong).toContain("must be in the first 5. For these words it came later.");
+  expect(wrong).toContain("It came 2nd");
+  expect(wrong).toContain("should give <strong><bdi>good</bdi>");
+  expect(wrong).not.toContain('class="correct"'); // "It came 2nd" says it already.
+  expect(page).toContain("8 words the Engine did not find");
+  expect(wrong.match(/class="asks"/g)).toHaveLength(8);
+  expect(right.match(/class="asks"/g)).toHaveLength(5);
+  expect(right).toContain("Too little text</h3><p><bdi>rare</bdi>");
+  expect(
+    renderToStaticMarkup(
+      <About run={makeDetails({ answers: [makeAnswer()] })} marking={marking()} />,
+    ),
+  ).toContain("The Engine found every word");
 });
 
 test("it says what the numbers don't show", () => {
@@ -51,7 +110,7 @@ test("it says what the numbers don't show", () => {
   });
 
   expect(inWords(run)).toBe(
-    "The run passed. 1 more had too little text, so they don't count. 1 of its 2 tests passed.",
+    "1 of its 2 tests passed. 1 more had too little text, so they don't count.",
   );
   // And it names the one that did not pass.
   expect(renderToStaticMarkup(<About run={run} marking={marking()} />)).toContain(
@@ -108,7 +167,7 @@ test("the correct word stands at its own place, also when it is far down", () =>
   expect(words({ first: null })).toEqual([[2, "good", true]]);
 });
 
-test("a run that broke still says what it was for", () => {
+test("a run that broke says how far it came", () => {
   const page = renderToStaticMarkup(
     <About
       run={makeDetails({ score: null, answers: [], tests: [], step: "the other tests" })}
@@ -116,7 +175,6 @@ test("a run that broke still says what it was for", () => {
     />,
   );
 
-  expect(page).toContain("to try it");
   expect(page).toContain("There is no result");
   expect(page).toContain("The last step it reached: the other tests.");
 });
@@ -164,7 +222,7 @@ test("the marks stand next to their own sample, in any order", () => {
   });
   const show = (more: Partial<Marking>) => {
     const page = renderToStaticMarkup(<About run={run} marking={marking(more)} />);
-    const samples = page.split("<tr").filter((part) => part.includes('class="asked"'));
+    const samples = page.split("<tr").filter((part) => part.includes('class="asks"'));
     return Object.fromEntries(
       samples.map((part) => [
         /<bdi>(\w+)/.exec(part)?.[1],
@@ -180,23 +238,34 @@ test("the marks stand next to their own sample, in any order", () => {
   });
 });
 
-test("every column has a name, and its meaning fits the run", () => {
-  const page = renderToStaticMarkup(<About run={exam} marking={marking()} />);
-  const [word, , result] = columnsOf(exam.answers);
+test("every column has a name and a meaning", () => {
+  const answers = [makeAnswer(), makeAnswer({ asked: "other", mark: "wrong" })];
+  const page = renderToStaticMarkup(<About run={makeDetails({ answers })} marking={marking()} />);
 
-  for (const { name, means } of columnsOf(exam.answers)) {
+  for (const { name, means } of [...columnsOf("right"), ...columnsOf("wrong")]) {
     expect(page).toMatch(new RegExp(`<th scope="col"><button[^>]*>${name}`));
-    expect(means).not.toBe("");
+    expect(page).toContain(means);
   }
-  expect(result?.means).toContain("in the top 12 or 9.");
-  expect(word?.means).toContain("the correct translation");
-  expect(columnsOf([makeAnswer({ kept: "other" })])[0]?.means).toContain("hide from the Engine");
+  const ids = [...page.matchAll(/ id="([^"]+)"/g)].map(([, id]) => id);
+  expect(new Set(ids).size).toBe(ids.length);
+});
+
+test("an exam explains itself with its own rules", () => {
+  expect(whatNotFoundMeans(exam, 1)).toMatch(/^20 words of ideas.*For this word it came later\.$/);
+  expect(notFoundInWords(1)).toBe("1 word the Engine did not find");
+});
+
+test("a place in words", () => {
+  expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 101, 111].map(nth).join(" ")).toBe(
+    "1st 2nd 3rd 4th 11th 12th 13th 21st 22nd 101st 111th",
+  );
 });
 
 test("a run that you stopped doesn't look like a broken one", () => {
   const stopped = makeDetails({ score: null, answers: [], tests: [], stopped: true });
   const page = renderToStaticMarkup(<About run={stopped} marking={marking()} />);
 
-  expect(page).toContain("you stopped this run");
+  expect(page).toContain("You stopped this run");
+  expect(page).not.toMatch(/Passed|Failed/);
   expect(page).not.toContain("broke");
 });

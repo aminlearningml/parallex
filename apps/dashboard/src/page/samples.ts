@@ -36,25 +36,32 @@ export function chipsOf({ first, correct, place }: Answer): Chip[] {
   return [...others, { place, word: correct, correct: true }].sort((a, b) => a.place - b.place);
 }
 
-/** The columns of the samples, and what each one means. */
-export function columnsOf(answers: Answer[]): { name: string; means: string }[] {
-  const hidden = answers.some((answer) => answer.kept !== null);
-  const top = [...new Set(answers.map((answer) => answer.needed_place))].join(" or ");
+/** The words that came first, without the correct one. */
+export function othersOf(answer: Answer): Chip[] {
+  return chipsOf(answer).filter(({ correct }) => !correct);
+}
+
+/** "8th" */
+export function nth(place: number): string {
+  const teen = place % 100 > 10 && place % 100 < 14;
+  const ending = teen ? "th" : (["th", "st", "nd", "rd"][place % 10] ?? "th");
+  return `${place}${ending}`;
+}
+
+/** The columns of the words that it found, or that it did not find, and what each one means. */
+export function columnsOf(mark: "right" | "wrong"): { name: string; means: string }[] {
   return [
     {
       name: "Word",
-      means: hidden
-        ? "The word that the Engine gets. Under it is one of its translations, which we hide from the Engine."
-        : "The word that the Engine gets. Under it is the correct translation, from our own list.",
-    },
-    {
-      name: "What the Engine found",
       means:
-        "The words that came first, the best one on the left. The number is the place. The word on a dark background is the correct one. If it came later, we show it at the end, with its place.",
+        "The word that the Engine gets, the correct translation from our own list, and the place where the Engine put it.",
     },
     {
-      name: "Result",
-      means: `"Right" means that the correct word came in the top ${top}. With "not enough text", the Engine saw the word too rarely, so the answer doesn't count.`,
+      name: "What the Engine put first",
+      means:
+        mark === "right"
+          ? "The words that came first, the best one on the left. The number is the place. The word on a blue background is the correct one."
+          : "The words that came first, the best one on the left. The number is the place. The correct word came later, so it is not here.",
     },
     {
       name: "Your mark",

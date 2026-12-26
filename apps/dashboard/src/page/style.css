@@ -270,12 +270,56 @@ dialog header {
   gap: 16px;
 }
 dialog h2 {
-  font-size: 28px;
+  font-size: 26px;
+  overflow-wrap: anywhere;
   line-height: 1.25;
+}
+/* "Older", "Newer" and "Close" stay in sight. The numbers undo the padding of the window. */
+.steps-bar {
+  position: sticky;
+  z-index: 2;
+  top: -26px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: -26px calc(-1 * clamp(18px, 4vw, 30px)) 10px;
+  padding: 14px clamp(18px, 4vw, 30px);
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+.steps-between {
+  display: flex;
+  gap: 8px;
+}
+dialog > section {
+  margin-top: 24px;
+}
+.settings {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.moved {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.moved li {
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #f5f7fa;
+  overflow-wrap: anywhere;
+}
+.moved strong {
+  display: block;
+  color: var(--color);
 }
 dialog h3 {
   flex: 1 1 200px;
-  margin: 0;
+  margin: 0 0 4px;
   font-size: 20px;
 }
 dialog p {
@@ -358,8 +402,13 @@ dialog p {
   font-weight: 700;
   line-height: 1.3;
 }
-.outcome dd.happened {
+.outcome .happened {
   color: var(--color);
+}
+.outcome strong.happened {
+  margin-right: 14px;
+  font-size: 24px;
+  line-height: 1.3;
 }
 .bar {
   position: relative;
@@ -469,8 +518,14 @@ dialog p {
   visibility: visible;
 }
 .asked {
-  width: 130px;
   line-height: 1.35;
+}
+.asks {
+  width: 200px;
+  line-height: 1.35;
+}
+.asks .small {
+  display: block;
 }
 .asked strong,
 .asked .small {

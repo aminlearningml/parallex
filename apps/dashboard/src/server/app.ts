@@ -4,6 +4,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { secureHeaders } from "hono/secure-headers";
+import { changedWords } from "./changed.ts";
 import { ask, readEngine } from "./engine.ts";
 import { readTest, readTests } from "./readers.ts";
 import { type Formats, readDetails, readEvery, readRuns } from "./runs.ts";
@@ -33,6 +34,17 @@ export function makeApp(data: string, formats: Formats, page = "dist"): Hono {
     const found = await readDetails(data, context.req.param("id"), formats);
     if (!found) return context.json({ problem: "There is no such run." }, 404);
     return context.json(found, "problem" in found ? 422 : 200);
+  });
+  app.get("/api/runs/:id/since/:before", async (context) => {
+    context.header("Cache-Control", "no-store");
+    const { id, before } = context.req.param();
+    const [now, old] = await Promise.all(
+      [id, before].map((each) => readDetails(data, each, formats)),
+    );
+    if (!now || !old) return context.json({ problem: "There is no such run." }, 404);
+    if ("problem" in now) return context.json(now, 422);
+    if ("problem" in old) return context.json(old, 422);
+    return context.json(changedWords(old, now));
   });
   app.get("/api/models", async (context) => {
     context.header("Cache-Control", "no-store");

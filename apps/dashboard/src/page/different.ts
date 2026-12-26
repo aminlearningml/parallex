@@ -145,15 +145,44 @@ function alsoDifferent(before: Run, after: Run, attribute: Attribute): string[] 
   const also = ATTRIBUTES.filter(
     (other) => other !== attribute && !isSame(other, before, after),
   ).map(({ name }) => name.charAt(0).toLowerCase() + name.slice(1));
+  return [...also, ...smallerChanges(before, after)];
+}
+
+/** What we only know that it changed, not how. */
+export function smallerChanges(before: Run, after: Run): string[] {
+  const also: string[] = [];
   if (before.exam !== after.exam) also.push("the words of the exam");
   if (before.code !== after.code) also.push("the code");
   if (before.wordLists !== after.wordLists) also.push("the word lists");
   return also;
 }
 
+/** The run to compare this one with: the last one of the same kind that has a result. */
+export function beforeOf(runs: Run[], run: Run): Run | undefined {
+  return runs
+    .slice(0, Math.max(0, runs.indexOf(run)))
+    .findLast(({ kind, score }) => kind === run.kind && score !== null);
+}
+
+/** Every setting that changed, if the result of this kind of run can show it. */
+export function settingsChanged(before: Run, after: Run) {
+  return ATTRIBUTES.filter(
+    (attribute) =>
+      (attribute.seenIn === "practice" || after.kind === "exam") &&
+      !isSame(attribute, before, after),
+  ).map((attribute) => ({
+    name: attribute.name,
+    from: attribute.labelOf(before),
+    to: attribute.labelOf(after),
+  }));
+}
+
 export function alsoInWords(also: string[]): string {
   if (also.length === 0) return "Nothing else that the Engine saves was different.";
-  const last = also.at(-1);
-  const list = also.length === 1 ? last : `${also.slice(0, -1).join(", ")} and ${last}`;
-  return `Also different: ${list}. So we can't tell which one did it.`;
+  return `Also different: ${listOf(also)}. So we can't tell which one did it.`;
+}
+
+/** "a, b and c" */
+export function listOf(names: string[]): string {
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }

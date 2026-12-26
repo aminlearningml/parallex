@@ -189,6 +189,7 @@ def run_personal(options: argparse.Namespace) -> None:
             frozenset(read_rows(options, "personal-sites", language, "site")),
             frozenset(read_rows(options, "personal-words", language, "word")),
             details["share"],
+            frozenset(read_rows(options, "personal-stories", language, "word")),
         )
         blocks = options.blocks or details["blocks"]
         counts = Counter()

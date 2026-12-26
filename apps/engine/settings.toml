@@ -39,12 +39,12 @@ folder = "data/CC-MAIN-2024-10"
 license = "ODC-By 1.0"
 
 # Personal writing (RFC-009): from the same collections, but only texts in which the writer often
-# says "I". Few texts pass, so we must read many blocks. `share` is higher in English, because
-# Persian can put "I" inside the verb.
+# says "I". Few texts pass, so we must read many blocks. Persian had a `share` of 0.02 before. It
+# failed the first reading test.
 
 [personal.fa]
-blocks = 2700 # About 10 million words, our first goal.
-share = 0.02
+blocks = 4000 # About 10 million words, our first goal.
+share = 0.03
 
 [personal.en]
 blocks = 4000

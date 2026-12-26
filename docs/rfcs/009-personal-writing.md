@@ -34,12 +34,12 @@ flowchart LR
 ```
 
 1. **From a blog website?** A list of websites in a file, such as `blog.ir`, `persianblog.ir` and `blogspot.com`.
-2. **Does the writer say "I" a lot?** A list of words such as من, خودم and رفتم, or *I* and *my*. At least 2 in 100 words in Persian, and 3 in 100 in English. A text needs at least 60 words.
+2. **Does the writer say "I" a lot?** A list of words such as من, خودم and رفتم, or *I* and *my*. At least 3 in 100 words, in both languages. A text needs at least 60 words. A text that says *novel* or رمان three times or more at its start and end stays out: there, "I" is an invented person. *Changed on 2026-12-26: Persian had 2 in 100, and failed the first test below.*
 3. **No sign of a translation?** We leave out a text that names a translator or a foreign source, and texts about health and porn. These are the lists of [RFC-002](002-translated-text.md), and the rule is the same in both languages. *Changed on 2026-12-26, while building step 2.* The next part says why.
 
 **Words of our ideas are not on the list.** The first list had دلم, دارم and مادرم. But دلم گرفته means "I am sad", and دوست دارم "I love". If we pick texts that have these words, they look common only because of us. Without 14 such words, and with some new forms such as نمیکنم, the list still picks 758 of the 833 texts it picked before. *Changed on 2026-12-26, while building step 1.*
 
-English says "I" more often, because Persian can put it inside the verb. So the two limits are not the same.
+Persian can put "I" inside the verb, and our list only has the most common of these verbs. So the same limit is a bit harder for Persian.
 
 ### Why Not the Learned Score of RFC-002?
 For the main Persian texts, a small program also gives each text a score, and we keep only the lowest scores. The first plan was to do the same here. We tried it on 2,839 personal Persian texts:
@@ -60,9 +60,9 @@ So a forum only comes in when it is about people's lives, by name on the list. T
 ### How Much We Must Read
 | | Persian | English |
 | :--- | ---: | ---: |
-| Personal words we keep from one block | about 3,800 | about 2,600 |
-| Blocks for 10 million words | about 2,700 | about 4,000 |
-| Blocks for 20 million words | about 5,400 | about 8,000 |
+| Personal words we keep from one block | about 2,500 | about 2,600 |
+| Blocks for 10 million words | about 4,000 | about 4,000 |
+| Blocks for 20 million words | about 8,000 | about 8,000 |
 
 - One block has about 1,000 texts. In our test, reading one took about a quarter of a second. So 8,000 blocks are about half an hour of reading, plus the time to clean. The Owner's computer can be slower.
 - We keep only the personal texts, so the files stay small.
@@ -112,6 +112,17 @@ It needs no new package.
 - This is about the kind of text. It never asks what a word means to the Owner.
 - We have read about 80 texts to make this rule. None of them can be in the exam.
 - If it fails, we change the rule and use new texts.
+
+**First test, 2026-12-26: Persian failed, English passed.**
+
+| | The Owner said yes | Needed | Left-out texts with yes |
+| :--- | ---: | ---: | ---: |
+| **Persian** | 10 of 15 | 12 | 1 of 5 |
+| **English** | 6 of 8 | 6 | 0 of 2 |
+
+The five Persian misses were a religious quote, a novel, a maths page, wishes for a marriage ("can't tell"), and a story about God. In most of them, "I" is somebody else than the writer. The Owner chose a stricter rule and a new Persian test of 20 texts, with the same limit of 12 of 15. With the new rule, the novel, the maths page and the story would be out, but one real diary too. That is no proof, because we made the rule after we saw these texts.
+
+English keeps its result. Its limit is the same as before, and the new rule about novels changes almost nothing there: about 2 of 2,000 texts.
 
 | Other tests | Passes when |
 | :--- | :--- |

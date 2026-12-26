@@ -17,6 +17,7 @@ The Engine reads these files. GitHub shows each one as a table.
 | [left-out-topics.csv](left-out-topics.csv) | 186 | Words that show that a text is about health, or is a porn page, in both languages. Such texts are left out. No word that we study or use as a bridge is on this list |
 | [personal-sites.csv](personal-sites.csv) | 27 | Websites where people write about themselves (RFC-009). `blogs` are blog websites, `people` are forums about people's lives |
 | [personal-words.csv](personal-words.csv) | 49 | Words that say "I", such as من, رفتم and *my*. A text with many of them is probably personal. No word that we study or use as a bridge is on this list |
+| [personal-stories.csv](personal-stories.csv) | 6 | Words that say "this is a novel". A text with three of them at its start and end is left out of the personal texts |
 | [arabic-or-persian.csv](arabic-or-persian.csv) | 7,298 | Words that are common in Arabic and rare in Persian (5,000), and the other way around (2,298). They find Arabic passages, such as verses, in a Persian text |
 
 - **Source** (all lists but `forms.csv` and `arabic-or-persian.csv`): written by Claude, an AI, for this project. The Owner, a native Persian speaker, approves them by merging. No other word list was copied.

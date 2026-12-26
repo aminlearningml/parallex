@@ -1,4 +1,4 @@
-# ADR-005: Who Judges the Grammar
+# ADR-006: Who Judges the Grammar
 
 - **Status:** Accepted
 - **Date:** 2026-12-26

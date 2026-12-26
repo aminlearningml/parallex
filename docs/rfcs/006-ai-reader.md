@@ -1,11 +1,11 @@
 # RFC-006: AI Readers That Must Pass an Exam
 
 - **Status:** Draft
-- **Related ADRs:** ADR-001, ADR-002, ADR-003, ADR-005
+- **Related ADRs:** ADR-001, ADR-002, ADR-003, ADR-006
 
 > This is a draft to read and change. Merging it means that the Owner agrees with the design. No code follows yet: first we need an ADR that chooses the free AI models (step 1 below).
 >
-> **Changed on 2026-12-26,** after the [trial](../research/ai-reader-trial.md): a grammar program does the grammar, not a chat model ([ADR-005](../adr/005-grammar-tool.md)). The models for meaning and context are still open.
+> **Changed on 2026-12-26,** after the [trial](../research/ai-reader-trial.md): a grammar program does the grammar, not a chat model ([ADR-006](../adr/006-grammar-tool.md)). The models for meaning and context are still open.
 
 ## Problem & Goal
 Today one person, the Owner, reads the sentences behind every gap, writes the reason, names forgotten words and chooses the kind of reason ([RFC-005](005-proof-sentences.md)). That has three problems:
@@ -237,7 +237,7 @@ If the model or the instructions change, the old pass no longer counts.
 ## Step-by-Step Build Plan
 Each step is one pull request or decision, and we can stop after any of them.
 
-1. **A small trial and an ADR for the AI models.** We try a few free models on Persian sentences that linguists labeled and that are not in the exam. No code before the Owner accepts it. Then this design can become Approved. *Grammar is done ([ADR-005](../adr/005-grammar-tool.md)). Meaning and context are open.*
+1. **A small trial and an ADR for the AI models.** We try a few free models on Persian sentences that linguists labeled and that are not in the exam. No code before the Owner accepts it. Then this design can become Approved. *Grammar is done ([ADR-006](../adr/006-grammar-tool.md)). Meaning and context are open.*
 2. **Build the exam and the practice,** tested with a pretend AI.
 3. **The reader and the panel.** Practice with the real models, and choose one specialist, two votes, or two votes with discussion.
 4. **The exam, once.** We stop here and look at the result together.

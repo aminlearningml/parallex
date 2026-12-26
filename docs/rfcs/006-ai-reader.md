@@ -1,9 +1,11 @@
 # RFC-006: AI Readers That Must Pass an Exam
 
 - **Status:** Draft
-- **Related ADRs:** ADR-001, ADR-002, ADR-003
+- **Related ADRs:** ADR-001, ADR-002, ADR-003, ADR-005
 
 > This is a draft to read and change. Merging it means that the Owner agrees with the design. No code follows yet: first we need an ADR that chooses the free AI models (step 1 below).
+>
+> **Changed on 2026-12-26,** after the [trial](../research/ai-reader-trial.md): a grammar program does the grammar, not a chat model ([ADR-005](../adr/005-grammar-tool.md)). The models for meaning and context are still open.
 
 ## Problem & Goal
 Today one person, the Owner, reads the sentences behind every gap, writes the reason, names forgotten words and chooses the kind of reason ([RFC-005](005-proof-sentences.md)). That has three problems:
@@ -40,7 +42,7 @@ This design gives the daily reading to a small **panel** of AI specialists. The 
 | :--- | :--- | :--- |
 | Find gaps and pick sentences | Engine | Engine, no change |
 | Write the reason from the first 10 sentences | Owner | AI, the **reader** |
-| Test the reason on 10 new sentences | Owner | The **panel**: three specialists for grammar, meaning and context |
+| Test the reason on 10 new sentences | Owner | The **panel**: specialists for grammar, meaning and context |
 | Name forgotten words | Owner | AI suggests. The rule of 15 of 20 real uses decides |
 | Choose the kind of reason | Owner | The panel suggests, two people confirm |
 | Add history and society | Nobody | A **background** specialist, only from published scholars' work |
@@ -69,25 +71,25 @@ flowchart TD
 - **Candidate** is a new word. It means "the AI found a reason, and no person has checked it". Candidates stay in `data/`.
 
 ### The Panel
-Each specialist gets the same sentence, with the ones before and after it, and its own question.
+Each specialist gets the same sentence, with the ones before and after it, and its own question. Grammar goes first.
 
 | Specialist | Its question |
 | :--- | :--- |
-| **Grammar** | How do the two words belong together? One verb, one phrase, or only close to each other? |
+| **Grammar,** a program and not a chat model | How do the two words belong together? One verb, or only close to each other? |
 | **Meaning** | Which meaning does the word have here? Is it a name or a fixed expression? |
 | **Context** | What is the text about? Is it an advert, spam, or does it sound translated? |
 
-Then each one votes: does this sentence show the reason? Yes, no, or can't tell.
+Grammar gives a fact and doesn't vote. The other two see that fact, and then each one votes: does this sentence show the reason? Yes, no, or can't tell.
 
 1. **They vote alone first.** We save these votes. They never change.
-2. **They discuss only when they disagree,** for one round. Each one sees the votes and arguments of the others, and votes again. We save that too.
-3. **After a discussion, a "yes" needs all three.** Otherwise it is "can't tell".
+2. **They discuss only when they disagree,** for one round. Each one sees the vote and argument of the other, and votes again. We save that too.
+3. **A "yes" needs both.** Otherwise it is "can't tell".
 
 **Why not let them discuss everything?** AI models tend to agree with the majority, even when they were right before. In [one study](https://arxiv.org/pdf/2310.01798), discussing did worse than simply voting, for the same number of answers. In [another](https://arxiv.org/html/2605.00914), with small copies of one model, it used 2 to 3 times more tokens and was not better.
 
-**Why different models?** A name such as "grammar expert" doesn't give a model new knowledge. A panel of models from different companies [did better than one big judge](https://arxiv.org/html/2404.18796v2) in one study. But models also make the same mistakes: [another study](https://arxiv.org/pdf/2605.29800) counted nine judges as worth about two. So three votes are not three independent people.
+**Why different models?** A name such as "grammar expert" doesn't give a model new knowledge. A panel of models from different companies [did better than one big judge](https://arxiv.org/html/2404.18796v2) in one study. But models also make the same mistakes: [another study](https://arxiv.org/pdf/2605.29800) counted nine judges as worth about two. So two votes are not two independent people.
 
-We read only summaries of these studies, and none of them is about Persian. **So our own practice decides:** we compare one specialist alone, three votes, and three votes with discussion. We keep the simplest one, unless a bigger one makes clearly fewer mistakes. If it is three votes without discussion, a "yes" also needs all three.
+We read only summaries of these studies, and none of them is about Persian. **So our own practice decides:** we compare one specialist alone, two votes, and two votes with discussion. We keep the simplest one, unless a bigger one makes clearly fewer mistakes. A third voter may join if practice shows that it helps.
 
 ### History, Society and Scholars' Work
 This is the right place for scholars, but also the place where an AI most easily invents a nice story about a people. So the background specialist has strict rules:
@@ -127,7 +129,7 @@ Practice comes first, on the 10 puzzles that the Owner already solved, and on la
 | **1. Hidden word** | Which word did we take away? | We took it away ourselves | 13 of 16 |
 | **2. No reason** | 10 pages of sentences that don't belong together. Does the reader say "no clear reason"? | We mixed them ourselves | 9 of 10 |
 | **3. Right or wrong reason** | 50 sentences with the reason of their own gap, and 50 with the reason of another gap. Can the panel tell? | We know which word we took away, and we swapped them ourselves | It says yes to 40 of the 50 right ones, and no to 48 of the 50 wrong ones |
-| **4. Persian grammar** | 200 Persian sentences. Do these two words form one verb here, as in صبر کردن, or do they only stand near each other? | Linguists labeled them ([PerDT and Seraji](../data/corpora-and-licensing.md)) | Right in 95% of its "yes" answers, and finds 80% of the real ones |
+| **4. Persian grammar** | 200 Persian sentences. Do these two words form one verb here, as in صبر کردن, or do they only stand near each other? | Linguists labeled them ([PerDT and Seraji](../data/corpora-and-licensing.md)) | Right in 95% of its "yes" answers, and finds 80% of the real ones. **The grammar program did this in the [trial](../research/ai-reader-trial.md),** on 2,055 sentences it had not learned from. It still needs a check on web texts |
 
 All four parts must pass. The limits of part 4 are the ones we already use for phrases (eval F). Part 1 asks for the same share as the Owner's reading test, 8 of 10.
 
@@ -211,7 +213,7 @@ Each answer is saved with the exact model name, the version of the instructions,
 | **The AI sounds sure but is wrong** | Trick sentences in every reading, the exam, and two people at the end |
 | **It brings its own ideas about a people** | The panel sees one sentence at a time and answers only about that sentence. The reason must be about words, not about people. Background needs a source |
 | **All specialists make the same mistake** | Likely sometimes, even with different models. Tricks and people can catch it |
-| **They talk each other into a wrong answer** | The first votes are saved and can't change. After a discussion, a yes needs all three |
+| **They talk each other into a wrong answer** | The first votes are saved and can't change. A yes needs both |
 | **An AI invents a source** | The Engine checks each source and quote. If it can't, the statement is removed |
 | **It has seen the exam before.** The labeled sentences are public, and so are our old idea words | Possible for parts 1 and 4. We can't rule it out, so a pass means "good enough to try", not "as good as a linguist" |
 | **The exam is easier than the real work** | Likely. No part tests every job, such as "does this word mean the idea here?", which decides if a word stays. Eval E on real gaps is the real test |
@@ -235,9 +237,9 @@ If the model or the instructions change, the old pass no longer counts.
 ## Step-by-Step Build Plan
 Each step is one pull request or decision, and we can stop after any of them.
 
-1. **A small trial and an ADR for the AI models.** We try a few free models on Persian sentences that linguists labeled and that are not in the exam. No code before the Owner accepts it. Then this design can become Approved.
+1. **A small trial and an ADR for the AI models.** We try a few free models on Persian sentences that linguists labeled and that are not in the exam. No code before the Owner accepts it. Then this design can become Approved. *Grammar is done ([ADR-005](../adr/005-grammar-tool.md)). Meaning and context are open.*
 2. **Build the exam and the practice,** tested with a pretend AI.
-3. **The reader and the panel.** Practice with the real models, and choose one specialist, three votes, or three votes with discussion.
+3. **The reader and the panel.** Practice with the real models, and choose one specialist, two votes, or two votes with discussion.
 4. **The exam, once.** We stop here and look at the result together.
 5. **If it passes:** read the gaps of the hard ideas that are open.
 6. **Two people** check the first candidates.

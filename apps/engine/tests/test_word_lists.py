@@ -173,10 +173,11 @@ def test_a_word_that_makes_a_text_personal_is_never_a_word_we_count():
     counted |= {row["word"] for row in read("ideas")}
 
     assert not counted & {row["word"] for row in read("personal-words")}
+    assert not counted & {row["word"] for row in read("personal-stories")}
 
 
 def test_the_words_that_make_a_text_personal_have_the_spelling_we_count():
-    for row in read("personal-words"):
+    for row in read("personal-words") + read("personal-stories"):
         assert clean(row["word"], row["language"]) == row["word"]
 
 

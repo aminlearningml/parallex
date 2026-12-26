@@ -2,6 +2,7 @@
 
 import json
 from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 
 import pyarrow as pa
@@ -52,6 +53,22 @@ def test_the_share_of_i_words_decides():
 
     assert pick(page(" ".join([*words, "من", "رفتم"]), "https://a.blog.ir/"))[0]  # 2 in 100
     assert not pick(page(" ".join([*words, "شهر", "رفتم"]), "https://a.blog.ir/"))[0]  # 1 in 100
+
+
+def test_a_novel_stays_out_but_a_reader_of_novels_comes_in():
+    rule = replace(RULE, stories=frozenset({"رمان"}))
+    pages = [
+        page("رمان عاشقانه رمان ایرانی دانلود رمان " + DIARY, "https://a.blog.ir/"),
+        page("دیشب یک رمان خواندم " + DIARY, "https://b.blog.ir/"),
+        page(
+            DIARY * 3 + "رمان رمان رمان " + DIARY * 3, "https://c.blog.ir/"
+        ),  # Only the ends count.
+    ]
+    counts = Counter()
+    [kept] = pick_personal([pages], "fa", rule, counts)
+
+    assert [raw["url"] for raw in kept] == ["https://b.blog.ir/", "https://c.blog.ir/"]
+    assert counts["looks like a novel"] == 1
 
 
 def test_a_word_with_a_half_space_counts_too():

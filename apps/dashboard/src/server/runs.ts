@@ -67,11 +67,20 @@ export async function readFormats(contracts: string): Promise<Formats> {
 
 /** Every run, from old to new. One bad file never hides the other runs. */
 export async function readRuns(data: string, formats: Formats): Promise<Runs> {
-  const runs: Run[] = [];
+  const { runs, problems } = await readEvery(data, formats);
+  return { runs: runs.map(forGraph), problems };
+}
+
+/** The same runs, with all their answers. */
+export async function readEvery(
+  data: string,
+  formats: Formats,
+): Promise<{ runs: Details[]; problems: Problem[] }> {
+  const runs: Details[] = [];
   const problems: Problem[] = [];
   for (const id of await folders(join(data, "runs"))) {
     try {
-      runs.push(forGraph(await readRun(join(data, "runs", id), id, formats)));
+      runs.push(await readRun(join(data, "runs", id), id, formats));
     } catch (error) {
       if (!(error instanceof FileProblem)) throw error;
       problems.push({ file: `runs/${id}/${error.file}`, problem: error.message });

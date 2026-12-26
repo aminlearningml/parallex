@@ -49,7 +49,9 @@ When the Engine runs, the Owner can't easily see what happened. The dashboard mu
 
 **3. The pop-up.** Press a dot to see the six answers, and then **five random samples** with the Engine's answers. "Show others" picks five new ones, and "only wrong ones" filters them. Right answers are in there too, because an answer can be right by luck. "Looks odd" saves a mark.
 
-**4. New run.** It shows the same questions before the start, and asks for one sentence: what is this run for? While it runs, the page shows the step, the word, and how many are right so far.
+**4. The words that are wrong now.** Under the graph, a list of every word that is wrong in the newest practice run. Each word has a row of squares, one for each time the answers changed, so you can see if it was always wrong or only since a change. "Looks odd" works here too. *Added after the first version, because the scores alone didn't show where to look.*
+
+**5. New run.** It shows the same questions before the start, and asks for one sentence: what is this run for? While it runs, the page shows the step, the word, and how many are right so far.
 
 ### The Path of a Run
 ```mermaid

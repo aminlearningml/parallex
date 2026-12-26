@@ -7,6 +7,7 @@ import { EngineNow, NewRun, type Sending } from "./Engine.tsx";
 import { Graph } from "./Graph.tsx";
 import { Models } from "./Models.tsx";
 import { Popup } from "./Popup.tsx";
+import { Wrong } from "./Wrong.tsx";
 
 type Shown = { found: Runs | null; engine: Engine | null; lost: boolean };
 
@@ -64,6 +65,7 @@ export function Page({ found, engine, lost }: Shown) {
                   <p>There are no runs yet.</p>
                 )}
               </section>
+              {engine && <Wrong runs={found.runs} engine={engine} />}
               {found.problems.length > 0 && (
                 <section className="problem">
                   <h2>Runs we can't show</h2>

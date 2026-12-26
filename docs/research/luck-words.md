@@ -53,7 +53,11 @@ We fix this before we count:
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | First texts, strict filter | 0.64 | 0.56 | **0.21** | **0.35** | **just under 0.40** |
 
-Our rule is to add text, and not to lower the limit. نگران, a word for [worry](worry-words.md), was also just under it, with 0.38. By a rough estimate, خوش شانس needs about 1.25 times the Persian text, and *unlucky* about 2.5 times the English. So we now read 2,400 Persian and 1,000 English blocks. We chose these numbers before we counted again, and we count worry and luck once more. A word that is still under the limit stays "can't tell".
+Our rule is to add text, and not to lower the limit. نگران, a word for [worry](worry-words.md), was also just under it, with 0.38. By a rough estimate, خوش شانس needs about 1.25 times the Persian text, and *unlucky* about 2.5 times the English. So we now read 2,400 Persian and 1,000 English blocks. We chose these numbers before we counted again, and we counted worry and luck once more.
+
+**Luck is still "can't tell".** With the strict filter, خوش شانس is at 0.16 and *unlucky* at 0.07. **Our estimate was wrong.** For rare words this number jumps a lot: when we take half of the websites by chance, خوش شانس gets anything from 0.07 to 0.27. So the first 0.35 was partly chance. All four words for worry are now over the limit.
+
+We stop with luck for now. For the next idea we first look at how clearly we see each word, before anyone sees a gap ([patience](patience-words.md)).
 
 ## What This Can't Show
 - Nobody has checked Claude's reading. Some uses were unclear.

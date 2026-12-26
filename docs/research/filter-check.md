@@ -90,3 +90,32 @@ The Owner, a native Persian speaker, judged them in two rounds:
 8. `<urn:uuid:0132847d-7584-40ca-9e7e-e3f9ca4ced24>`
 9. `<urn:uuid:98067f67-eae0-45aa-b9c1-70b3c2111129>`
 10. `<urn:uuid:dc120b4d-41d7-4d4a-a7c9-0b60c21af445>`
+
+## Reading by Claude, 2026-12-26
+**The last version of the strict filter stays as it is.** This is not the full exam: Claude read the pages, not a native speaker. So it does not allow publishing a finding.
+
+**Why we looked.** An earlier blind reading made us doubt the filter. It showed only about 500 letters of each text, and asked if a piece "looks translated". In texts of the strict filter, 15 of 120 did. But the reader found only 4 of 10 texts that we know are translated (6 were needed), so that reading did not count. About 6 of the 15 were only news with foreign quotes.
+
+**How we read again.** 140 new pages from 140 new websites, longer parts of each page, mixed, without the filter's marks. The rules were written down before the reading. There was a new answer, "part": written in Persian, but with foreign quotes or a translated piece.
+
+| | Pages | Translated | Part | Can't tell | Written in Persian |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Kept by the strict filter | 120 | 4 | 9 | 4 | 103 |
+| Known to be translated (they name a translator) | 20 | 15 | 2 | 0 | 3 |
+
+- **The reader was good enough this time:** 17 of the 20 known ones were found, and 12 were needed.
+- **Translated: about 3 in 100 of the kept texts** (4 of 120; 95% interval: about 1% to 8%). Our limit is 5 in 100. The reader called two more pages close to the line. With those two it would be just over the limit.
+- **A stricter limit would not help.** We tried 1 and 2 in 100 in place of 3. The share stayed the same, 3 in 100.
+- **A stricter limit would cost a lot.** It would drop good Persian texts, and above all texts about feelings (measured on 1 in 4 of our texts):
+
+| Share of the texts that we keep | Today (3 in 100) | 2 in 100 | 1 in 100 |
+| :--- | ---: | ---: | ---: |
+| All words | 37% | 30% | 22% |
+| Texts with a word for fear | 19% | 14% | 9% |
+| Texts with a word for worry | 30% | 23% | 16% |
+| Texts with a word for a story | 20% | 14% | 9% |
+| Texts with an official title, such as governor | 84% | 81% | 75% |
+
+**What stays weak:** a very good translation can pass as Persian, for Claude too. The same Claude session did the earlier readings. The known ones were easy to find, because pages that name a translator are often about foreign topics. The simple rule lets in many more translated texts, as [RFC-002](../rfcs/002-translated-text.md#a-second-way-for-big-gaps) says.
+
+**Source of the texts:** the same as above, corpus version `HuggingFaceFW/fineweb-2@af9c13333eb981300149d5ca60a8e9d659b276b9`.

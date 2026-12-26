@@ -9,6 +9,7 @@ import pytest
 from test_evidence import corpus as corpus  # A fixture: pytest finds it by its name here.
 
 from parallex import cli
+from parallex.corpus import mark_phrases, read_cards
 from parallex.evidence import Limits, Reading
 
 LIMITS = Limits(test=10, right=8, bad=3)
@@ -231,6 +232,15 @@ def engine(corpus, tmp_path: Path, monkeypatch):
     (lists / "forms.csv").write_text("en,form\n")
     (lists / "idea-forms.csv").write_text("language,word,form\n")
     (lists / "arabic-or-persian.csv").write_text("language,word\n")
+    (lists / "phrases.csv").write_text(
+        "language,phrase,first,second,between,not_after,about,one_word,job\n"
+        "fa,نان تازه,نان,تازه,,,,no,count\nfa,نان خشک,نان,خشک,,,,no,not yet\n"
+    )
+    (lists / "phrase-forms.csv").write_text("language,word,form\n")
+    for language in texts:
+        cards = [card for card in read_cards(lists, language) if card.job == "count"]
+        file = tmp_path / "texts" / f"{language}.parquet"
+        mark_phrases(file, language, cards, tmp_path / "phrases")
     (tmp_path / "settings.toml").write_text(SETTINGS)
     for folder in ("origins", "links"):
         shutil.copytree(tmp_path / folder, tmp_path / folder / "simple")
@@ -296,10 +306,17 @@ def test_without_other_words_a_person_chooses_the_kind(engine, capsys):
     assert "is 4.0: a difference, in these texts" in capsys.readouterr().out
 
 
-def test_a_phrase_is_refused_for_now(engine):
+def test_a_forgotten_word_can_be_a_phrase_with_a_card(engine, capsys):
     clear_reason(engine)
-    with pytest.raises(SystemExit, match="only count single words"):
-        engine("words", "bread", "1", "نان تازه")
+    engine("words", "bread", "1", "نان تازه")
+    assert "نان تازه is on too few websites" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("phrase", ["نان سفید", "نان خشک"])
+def test_a_phrase_without_a_tested_card_is_refused(engine, phrase: str):
+    clear_reason(engine)
+    with pytest.raises(SystemExit, match="phrases with a card"):
+        engine("words", "bread", "1", phrase)
 
 
 def test_a_second_page_for_the_same_words_is_refused(engine):

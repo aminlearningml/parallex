@@ -7,9 +7,10 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from parallex.corpus import clean, find_words
+from parallex.corpus import clean, find_words, mark_phrases, read_cards
 from parallex.evidence import Found, Pair, pick_sentences, write_sentences
 
+LISTS = Path(__file__).parent.parent / "word-lists"
 BREAD = Pair(("bread",), "water")
 
 
@@ -126,6 +127,17 @@ def test_other_forms_and_several_words(corpus):
     found = pick(files, Pair(("bread", "bun"), "water"), forms={"breads": "bread"})
 
     assert {one.word for one in found.sentences} == {"bread", "bun"}
+
+
+def test_a_phrase_is_shown_as_a_whole(corpus, tmp_path: Path):
+    files = corpus(("a.ir", "مادر تو را دوست دارم."), ("b.ir", "دوست مادر من."), language="fa")
+    mark_phrases(files["texts"], "fa", read_cards(LISTS, "fa"), tmp_path / "phrases")
+    phrases = tmp_path / "phrases" / "fa.parquet"
+
+    (love,) = pick(files, Pair(("دوست داشتن",), "مادر"), phrases=phrases).sentences
+    assert love.sentence[love.word_start - love.start : love.word_end - love.start] == "دوست دارم"
+    friends = pick(files, Pair(("دوست",), "مادر"), phrases=phrases)
+    assert sentences(friends) == ["دوست مادر من."]
 
 
 def test_no_pairs(corpus):

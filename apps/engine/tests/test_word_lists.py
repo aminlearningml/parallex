@@ -30,7 +30,7 @@ def test_the_lists_have_the_agreed_size():
         name: len(read(name)) for name in ["anchors", "choices", "practice", "everyday", "easy"]
     }
 
-    assert sizes == {"anchors": 174, "choices": 246, "practice": 126, "everyday": 59, "easy": 5}
+    assert sizes == {"anchors": 173, "choices": 246, "practice": 126, "everyday": 59, "easy": 5}
 
 
 def test_a_word_is_an_anchor_only_once():

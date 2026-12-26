@@ -4,9 +4,11 @@ import csv
 from dataclasses import replace
 from pathlib import Path
 
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 
-from parallex.corpus import clean, find_phrases, find_words, read_cards
+from parallex.corpus import clean, find_phrases, find_words, mark_phrases, read_cards
 
 LISTS = Path(__file__).parent.parent / "word-lists"
 CARDS = {language: read_cards(LISTS, language) for language in ("fa", "en")}
@@ -149,6 +151,72 @@ def test_the_lists_are_in_the_spelling_we_count():
     for language, cards in CARDS.items():
         for card in cards:
             assert card.first and card.second
-            assert card.job in ("count", "take out")
+            assert card.job in ("count", "take out", "not yet")
             for word in card.first | card.second | card.between | card.not_after | card.about:
                 assert clean(word, language) == word
+
+
+def mark(folder: Path, *texts: str, cards=CARDS["fa"], **more) -> list[tuple]:
+    clean_text = more.pop("clean_text", None)
+    rows = [
+        {"text_id": f"id-{n}", "text": text, "clean_text": clean_text or clean(text, "fa")}
+        for n, text in enumerate(texts)
+    ]
+    pq.write_table(pa.Table.from_pylist(rows), folder / "texts.parquet")
+    mark_phrases(folder / "texts.parquet", "fa", cards, folder / "phrases", **more)
+    return [
+        tuple(row.values()) for row in pq.read_table(folder / "phrases" / "fa.parquet").to_pylist()
+    ]
+
+
+def test_the_places_of_the_phrases_are_written_down(tmp_path: Path):
+    found = mark(
+        tmp_path,
+        "مادر، تو را دوست دارم. لطفا صبر کنید",
+        "من دوست زیاد دارم",
+        "چه خوش\u200cشانس! دوست دارم بیایم",
+    )
+
+    assert found == [
+        ("id-0", 4, 2, "دوست داشتن", True),
+        ("id-0", 7, 2, "صبر کردن", False),
+        ("id-2", 2, 1, "خوش شانس", True),
+        ("id-2", 3, 2, "دوست داشتن", False),
+    ]
+
+
+def test_many_texts_give_the_same_answer_with_many_workers(tmp_path: Path, monkeypatch):
+    texts = [f"تو را دوست دارم {'خیلی ' * (n % 5)}" for n in range(9)]
+    one = mark(tmp_path, *texts)
+    monkeypatch.setattr("parallex.corpus.phrase_places.AT_ONCE", 2)
+
+    assert len(one) == 9
+    assert mark(tmp_path, *texts) == one
+
+
+def test_no_cards_means_no_phrases(tmp_path: Path):
+    assert mark(tmp_path, "تو را دوست دارم", cards=[]) == []
+
+
+def test_it_stops_when_the_words_are_not_where_we_counted_them(tmp_path: Path):
+    with pytest.raises(ValueError, match="parallex corpus"):
+        mark(tmp_path, "تو را دوست دارم", clean_text="او دوست دارم")
+
+
+@pytest.mark.parametrize(
+    ("text", "covers"),
+    [
+        ("لطفا صبر نمایید", "صبر کردن"),
+        ("به حرفم گوش بده", "گوش دادن"),
+        ("به سخنان او گوش فرا دادند", "گوش دادن"),
+        ("به سخنان او گوش فرادادند", "گوش دادن"),
+        ("موسیقی گوش می کنم", "گوش دادن"),
+    ],
+)
+def test_waiting_and_listening_are_taken_out(text: str, covers: str):
+    assert [(phrase, counts) for phrase, _, counts in find(text)] == [(covers, False)]
+
+
+@pytest.mark.parametrize("text", ["گوش و حلق و بینی", "گوش من درد می کند", "گوش ده نفر"])
+def test_a_real_ear_stays(text: str):
+    assert find(text) == []

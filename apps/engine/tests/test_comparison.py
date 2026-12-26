@@ -82,7 +82,7 @@ def run_tiny(folder) -> list[dict]:
         texts = folder / f"{language}.parquet"
         source = {"corpus_version": "test@1", "license": "ODC-By 1.0", "origin": "unchecked"}
         rows = [
-            {"site": f"{place}.com", "clean_text": sentence, **source}
+            {"text_id": str(place), "site": f"{place}.com", "clean_text": sentence, **source}
             for place, sentence in enumerate([*sentences, FILLER])
         ]
         pq.write_table(pa.Table.from_pylist(rows), texts)

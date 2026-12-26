@@ -15,7 +15,7 @@ import duckdb
 import numpy as np
 
 from parallex.corpus import find_words
-from parallex.learning import WINDOW
+from parallex.learning import WINDOW, find_places, quote
 
 # A sentence ends at a new line, or at one of these signs with a space after it.
 END = re.compile(r"[.!?؟…]+[\"'»”)\]]*(?=\s)|\n+")
@@ -59,44 +59,37 @@ class Found:
     sentences: list[Sentence] = field(default_factory=list)  # In their random order
 
 
-# Only the places of the words we need, in the texts that look native. Counted as in `learning`.
-FIND_PLACES = """
-    CREATE TEMP TABLE places AS
-    SELECT text_id, site, forms.word, place
-    FROM (
-        SELECT
-            text_id,
-            site,
-            unnest(string_split(clean_text, ' ')) AS form,
-            generate_subscripts(string_split(clean_text, ' '), 1) AS place
-        FROM read_parquet($texts)
-        SEMI JOIN (FROM read_parquet($origins) WHERE origin = 'native') USING (text_id)
-    )
-    JOIN forms USING (form)
+# The texts that look native. `find_places` then finds the words, exactly as in `learning`.
+CHOOSE_TEXTS = """
+    CREATE TEMP VIEW chosen AS
+    SELECT text_id AS text, text_id, site, clean_text
+    FROM read_parquet({texts})
+    SEMI JOIN (FROM read_parquet({origins}) WHERE origin = 'native') USING (text_id)
 """
 FIND_PAIRS = """
     SELECT
         pair,
         used.site,
-        used.text_id,
+        used.text,
         used.word,
         used.place,
+        used.last,
         list(other.place ORDER BY other.place)
     FROM asked
     JOIN places AS used ON used.word = asked.word
     JOIN places AS other
-        ON other.text_id = used.text_id
+        ON other.text = used.text
         AND other.word = asked.bridge
-        AND other.place != used.place
-        AND other.place BETWEEN used.place - $window AND used.place + $window
+        AND other.place NOT BETWEEN used.place AND used.last
+        AND other.place BETWEEN used.place - $window AND used.last + $window
     GROUP BY ALL
-    ORDER BY pair, used.site, used.text_id, used.place, used.word
+    ORDER BY pair, used.site, used.text, used.place, used.word
 """
 FIND_USES = """
-    SELECT pair, site, text_id, word, place, []
+    SELECT pair, site, text, word, place, last, []
     FROM asked JOIN places USING (word)
     WHERE bridge = ''
-    ORDER BY pair, site, text_id, place, word
+    ORDER BY pair, site, text, place, word
 """
 COUNT_WEBSITES = """
     SELECT pair, count(DISTINCT site) FROM asked JOIN places USING (word) GROUP BY pair
@@ -117,14 +110,15 @@ def pick_sentences(
     seed: int,
     forms: dict[str, str] | None = None,
     find_foreign: Callable[[str], list[tuple[int, int]]] = lambda text: [],
+    phrases: Path | None = None,
 ) -> list[Found]:
     """For each pair: at most `most` sentences, picked by chance.
 
-    `forms` and `find_foreign` must be the same as when we counted.
+    `forms`, `find_foreign` and `phrases` must be the same as when we counted.
     """
     found = [Found() for _ in pairs]
     with duckdb.connect() as db:
-        waiting = find_websites(db, texts, origins, pairs, found, seed, forms or {})
+        waiting = find_websites(db, texts, origins, pairs, found, seed, forms or {}, phrases)
         seen: list[set[str]] = [set() for _ in pairs]
         while any(waiting):
             now = [websites[:WEBSITES_AT_ONCE] for websites in waiting]
@@ -148,6 +142,7 @@ class Use:
     text_id: str
     word: str
     place: int  # The how-many-th word of the text it is, from 1
+    last: int  # The same for its last word. Only a phrase has more than one.
     bridges: list[int]  # The same for the bridge words near it
 
 
@@ -159,6 +154,7 @@ def find_websites(
     found: list[Found],
     seed: int,
     forms: dict[str, str],
+    phrases: Path | None,
 ) -> list[list[list[Use]]]:
     """For each pair its websites, and for each website its uses. All in a random order."""
     asked = [(n, word, pair.bridge) for n, pair in enumerate(pairs) for word in pair.words]
@@ -171,7 +167,8 @@ def find_websites(
         return []
     db.executemany("INSERT INTO asked VALUES (?, ?, ?)", asked)
     db.executemany("INSERT INTO forms VALUES (?, ?)", sorted(all_forms.items()))
-    db.execute(FIND_PLACES, {"texts": str(texts), "origins": str(origins)})
+    db.execute(CHOOSE_TEXTS.format(texts=quote(texts), origins=quote(origins)))
+    find_places(db, phrases)
 
     for number, websites in db.execute(COUNT_WEBSITES).fetchall():
         found[number].word_websites = websites
@@ -242,7 +239,7 @@ def first_new(uses: list[Use], pages: dict[str, Page], seen: set[str]) -> Senten
 
 def sentence_of(use: Use, page: Page) -> Sentence | None:
     """The sentence around the word, or nothing when its bridge word is not in it."""
-    _, word_start, word_end = page.words[use.place - 1]
+    word_start, word_end = page.words[use.place - 1][1], page.words[use.last - 1][2]
     here = [
         number
         for number, (start, end) in enumerate(page.sentences)
@@ -252,8 +249,8 @@ def sentence_of(use: Use, page: Page) -> Sentence | None:
         return None
     number = here[0]
     start, end = page.sentences[number]
-    bridges = [page.words[place - 1] for place in use.bridges or [use.place]]
-    inside = [(first, last) for _, first, last in bridges if start <= first and last <= end]
+    bridges = [page.words[place - 1][1:] for place in use.bridges] or [(word_start, word_end)]
+    inside = [(first, last) for first, last in bridges if start <= first and last <= end]
     if not inside:
         return None
     around = {

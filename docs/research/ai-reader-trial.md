@@ -5,7 +5,7 @@
 ## The Short Answer
 - **Chat models are not good enough at grammar.** We tried four. None passed, alone or as a pair.
 - **A small free program made only for grammar passed our limits,** on two sets of labeled sentences.
-- We did not test it on web texts yet. All these sentences are mostly edited text.
+- **On web pages it just missed our limit:** 95 of 100 right, where we asked for 96. So we don't use it on a gap yet.
 
 ## The Question
 Do these two words form one verb here, as in صبر کردن, or do they only stand near each other? Linguists already answered it, in the [labeled sentences](../data/corpora-and-licensing.md) of PerDT and Seraji.
@@ -56,8 +56,28 @@ It needed less than a minute for each set, on four processor cores and without a
 
 **How this fits the [phrase trial](phrase-trial.md):** there, Stanza had 93% precision and 98% recall, on another selection: 49 fixed verbs, from both sets together. We did not check if the two ways of writing in Seraji explain the difference.
 
+## 3. The Grammar Program on Web Pages
+The labeled sentences are mostly edited text. So we also took sentences from our `native` web texts, one per website. Half or more were pairs that Stanza calls one verb ("finds"), and the rest were pairs that it did not take. We mixed them, added 10 pairs with a known answer, and read them without seeing what Stanza had said.
+
+We wrote the rules of each round before we saw its sentences. The limit was the one of [RFC-008](../rfcs/008-phrases.md): 48 of 50 finds right, and about 80% found.
+
+| Round | What was new | Finds that are right | Found, a rough estimate | Passed? |
+| :--- | :--- | ---: | ---: | :--- |
+| 1 | Nothing | 40 of 50 | 78% to 82% | No |
+| 2 | We first repair the writing: missing half-spaces, and Arabic ي and ك | 45 of 50 | 82% to 85% | No |
+| 3, the last | A clearer rule: a fixed expression with a small word, such as در نظر گرفتن, also counts | 95 of 100 | 80% to 86% | **No, by one** |
+
+- **Repairing the writing helped.** In round 1, most mistakes came from words that Stanza had cut wrongly, such as می پردازیم and بهره مند.
+- **In round 3, two of the five mistakes** were a word that describes something plus شدن or کردن, as in برقی کردن (to make electric).
+- **What it misses** are mostly verbs with a word in between or with داشتن, such as *فعالیت دارند*.
+- **Unsure cases counted against Stanza.**
+- **The known answers:** the reader got 10, 9 and 9 of 10. We allowed one mistake.
+
+We stopped after round 3, because trying until something passes proves nothing.
+
+**The weak spot of this test:** Claude, an AI, wrote the rules and read the sentences. No linguist has checked them.
+
 ## What This Does Not Show
-- **Nothing about web texts.** The phrase trial showed that a rule can be perfect on labeled sentences and wrong on web pages.
 - **Nothing about meaning.** Grammar says that دوست داشتن is one verb. It doesn't say that it means love.
 - **Nothing about other languages.** Each language has its own model and its own score.
 - **The labels are not perfect.** Linguists don't always label the same expression in the same way.

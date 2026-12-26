@@ -46,6 +46,15 @@ We fix this before we count:
 2. **If there is no big gap, we say "can't tell".** We don't say that luck is the same in both languages.
 3. If a word is under the self-match limit of 0.4, that direction is "can't tell" too. We don't touch the limit. This is likely: there are only about 1,600 uses of the Persian phrases with the strict filter, and about 400 of *unlucky* in English.
 
+## Enough Text?
+**Not at first.** We counted luck once on 2026-12-26, with 1,200 Persian and 400 English blocks. The answer was **"can't tell"**, in both directions. We saw too little of three words: with the strict filter their self-match was under our limit of 0.4.
+
+| | luck | lucky | unlucky | خوش شانس | بد شانس |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| First texts, strict filter | 0.64 | 0.56 | **0.21** | **0.35** | **just under 0.40** |
+
+Our rule is to add text, and not to lower the limit. نگران, a word for [worry](worry-words.md), was also just under it, with 0.38. By a rough estimate, خوش شانس needs about 1.25 times the Persian text, and *unlucky* about 2.5 times the English. So we now read 2,400 Persian and 1,000 English blocks. We chose these numbers before we counted again, and we count worry and luck once more. A word that is still under the limit stays "can't tell".
+
 ## What This Can't Show
 - Nobody has checked Claude's reading. Some uses were unclear.
 - Persian has other ways to speak about luck, such as شانس آوردن ("to be lucky"). We don't count them yet.

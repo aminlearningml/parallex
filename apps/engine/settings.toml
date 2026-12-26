@@ -21,18 +21,20 @@ other_language = 5 # From the language that has less of it.
 longest = 60 # Words of a sentence that we show. Of a longer one, we show the part around the words.
 
 # One block is about 1,000 texts. We read more Persian, because the filter for translated texts
-# keeps little more than a third of it (RFC-002). After it, both languages have about the same.
+# keeps little more than a third of it (RFC-002). At first, both languages then had about the same.
 # We doubled both on 2026-12-25: we saw too little of وحشت, هراس and "scared" (fear-words.md).
+# On 2026-12-26 we doubled Persian again, and took 2.5 times the English: we saw too little of
+# نگران, خوش شانس and "unlucky" (luck-words.md). So English now has more words than Persian.
 
 [corpora.fa]
-blocks = 1200
+blocks = 2400
 dataset = "HuggingFaceFW/fineweb-2"
 version = "af9c13333eb981300149d5ca60a8e9d659b276b9"
 folder = "data/fas_Arab/train"
 license = "ODC-By 1.0"
 
 [corpora.en]
-blocks = 400
+blocks = 1000
 dataset = "HuggingFaceFW/fineweb"
 version = "9bb295ddab0e05d785b879661af7260fed5140fc"
 folder = "data/CC-MAIN-2024-10"

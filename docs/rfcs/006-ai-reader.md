@@ -141,6 +141,12 @@ All parts must pass. The limits of part 4 are the ones we already use for phrase
 - **Six ideas are left out,** because their two meanings are too close, such as *training* and *education*. We chose them from the words alone, without reading sentences of the exam ([list](../../apps/engine/word-lists/close-meanings.csv)).
 - **What it doesn't test:** a reason with the right meaning, but an almost right topic. Only the [practice](../research/ai-reader-trial.md#4-meaning-and-context) tested that.
 
+**The reader sees real uses** (added on 2026-12-26, after the first two practices). With each reason, it gets 8 real sentences with the word that the reason names, picked by chance from our native texts. In practice, the model believed that کابینه (ministers) is also a kitchen cabinet, and better instructions did not change that. So it must look at how native speakers use the word, and not trust its memory. The exam does the same. Its limits stay the same.
+
+**We count, not the reader.** On a page it says for each sentence what the word means there, or that the word is not there. If more than 4 of the 10 don't have the word, our code makes it "no clear reason". So part 2 mostly tests if the reader sees that a sentence does not belong. If the meanings fit together is tested later, by the 10 new sentences of a real gap.
+
+**Every practice gets new sentences.** We improve the instructions with the mistakes of the last practice, so only sentences that the reader has not seen can show that they work. The words are the same ten each time. The exam has other words.
+
 **Why part 1 has 16:** on today's texts, 24 different words can be taken away with enough sentences left. The Owner's test used 10 of the same list, and 16 of the 24 were not in it. *When we built it on 2026-12-26, exactly 16 had the 20 sentences that the exam needs, so there is no spare.*
 
 **Why part 4 matters most for Persian:** only about 1 in 4 of the hidden-word cases has Persian sentences to read. The rest are English. So part 1 alone would mostly test English. We report the score of each language apart.
@@ -246,8 +252,8 @@ If the model or the instructions change, the old pass no longer counts.
 Each step is one pull request or decision, and we can stop after any of them.
 
 1. **A small trial and an ADR for the AI models.** We try a few free models on Persian sentences that linguists labeled and that are not in the exam. No code before the Owner accepts it. Then this design can become Approved. *Done: grammar ([ADR-006](../adr/006-grammar-tool.md)), and meaning and context ([ADR-007](../adr/007-reading-model.md)).*
-2. **Build the exam and the practice,** tested with a pretend AI. *Done: `parallex ai-practice` and `parallex ai-mark`. The exam uses the same code. Its own command comes in step 3, together with the check that nobody changed the reader after the practice.*
-3. **The reader and the panel.** Practice with the real model on whole gaps, and compare two small things: time to think, and a score that shows how sure it is.
+2. **Build the exam and the practice,** tested with a pretend AI. *Done: `parallex ai-practice` and `parallex ai-mark`. The exam uses the same code. Its own command came in step 3.*
+3. **The reader and the panel.** Practice with the real model on whole gaps. *Built: `tools/ai_reader.py` runs next to the container and saves the model file, the runner and the instructions with its answers. `parallex ai-exam` opens only for exactly the reader that passed a practice. Time to think and a score for how sure it is did not help, so we left them out. The third practice passed on 2026-12-26, on sentences that the reader had not seen.*
 4. **The exam, once.** We stop here and look at the result together.
 5. **If it passes:** read the gaps of the hard ideas that are open.
 6. **Two people** check the first candidates.

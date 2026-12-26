@@ -3,7 +3,13 @@
 It stands outside, and uses the other parts only through their front door.
 """
 
-from parallex.evals.ai_exam import READ, Puzzle, make_questions, mark_reader
+from parallex.evals.ai_exam import (
+    READ,
+    Puzzle,
+    make_questions,
+    mark_reader,
+    words_of_reasons,
+)
 from parallex.evals.answers import (
     exam_answers,
     old_answers,
@@ -47,6 +53,7 @@ __all__ = [
     "judge_big_gaps",
     "judge_made_up_words",
     "make_questions",
+    "words_of_reasons",
     "mark",
     "mark_exam",
     "mark_pair",

@@ -73,6 +73,22 @@ The filter is part of `corpus`, because that is where a text gets its source. It
 
 **English texts** get the signs only. The danger here is English inside Persian. A text translated *into* English from, for example, Spanish doesn't make English look like Persian. We mark an English text `native` when it has no sign, and say so in the run record.
 
+### A Second Way, for Big Gaps
+*Added on 2026-12-26.*
+
+**The problem:** the filter does not drop texts by chance. Of the Persian texts, it mostly keeps official and local news. It drops many stories, thoughts and feelings, also when they are written in Persian. In English we drop almost nothing. So a gap between the languages can come from our filter, and not from the languages.
+
+**The Owner decided:** we keep this filter, and also choose the Persian texts in a second, simple way. A big gap counts only when both show it ([RFC-004](004-how-big-a-gap.md#both-filters-must-show-it)).
+
+| | Strict filter | Simple rule |
+| :--- | :--- | :--- |
+| **Leaves out** | A sign of a translation, health, porn, foreign publishers, short texts, and all that looks translated | Only a sign of a translation, health and porn |
+| **Its mistake** | Drops many good texts, so it can make a gap that isn't real | Lets more translated texts in, so it can hide a gap that is real |
+
+English has only one way, because English always had the simple rule. The personal texts have it too ([RFC-009](009-personal-writing.md)).
+
+`parallex origin` makes both. The marks of the simple rule are in `origins/simple/fa.parquet`. There, `native` only means: no sign, and not about health or porn. So it is weaker than the `native` of the strict filter, and we never use it alone.
+
 ### The Options
 | Option | Pros | Cons / Risks | Reversibility |
 | :--- | :--- | :--- | :--- |
@@ -94,7 +110,7 @@ The filter is part of `corpus`, because that is where a text gets its source. It
 | Words lose their medical side: *heart*, *pain*, *blood* | We lose it in both languages, so the comparison stays fair. But a result about such a word must say that health texts are left out |
 | The filter keeps many translated texts | The first check or the full exam fails, and we fix the filter first |
 | We fit the filter to the texts we labeled | Those texts leave the exam, and new ones take their place |
-| A finding only appears because of the filter | We run it on the kept texts and on all texts. If the answer changes, we report that |
+| A finding only appears because of the filter | A big gap must also show with the [simple rule](#a-second-way-for-big-gaps) |
 
 ## Verification & Eval Plan
 ADR-002 says that a person's labels are the exam, not the program's own opinion.

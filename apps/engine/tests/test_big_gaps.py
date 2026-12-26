@@ -6,15 +6,16 @@ import pytest
 from test_exam import make_world
 from test_ideas import practice_world
 
-from parallex.comparison import Idea, Ideas
+from parallex.comparison import BothWays, Idea, Ideas
 from parallex.evals import judge_big_gaps, table_of_big_gaps, try_big_gaps
 
 RULE = {"size": 2.0, "draws": 20}
 
 
 def test_with_words_that_fit_everything_passes(tmp_path: Path):
-    ideas, asked, _ = make_world(tmp_path / "used")
-    words, pairs = practice_world(tmp_path / "practice")
+    _, asked, _ = make_world(tmp_path / "used")
+    _, pairs = practice_world(tmp_path / "practice")
+    ideas, words = (BothWays(Ideas(tmp_path / name, seed=1)) for name in ("used", "practice"))
 
     everyday = try_big_gaps(words, pairs, {}, **RULE)
     used = try_big_gaps(ideas, [], asked, **RULE)
@@ -27,7 +28,8 @@ def test_with_words_that_fit_everything_passes(tmp_path: Path):
 
 
 def test_everyday_words_with_many_big_gaps_fail(tmp_path: Path):
-    ideas, pairs = practice_world(tmp_path)
+    _, pairs = practice_world(tmp_path)
+    ideas = BothWays(Ideas(tmp_path, seed=1))
     mixed_up = [(en, fa) for (en, _), (_, fa) in zip(pairs, pairs[1:], strict=False)]
 
     result = try_big_gaps(ideas, mixed_up, {}, **RULE)
@@ -38,7 +40,8 @@ def test_everyday_words_with_many_big_gaps_fail(tmp_path: Path):
 
 
 def test_a_rule_that_never_finds_anything_fails(tmp_path: Path):
-    ideas, asked, _ = make_world(tmp_path)
+    _, asked, _ = make_world(tmp_path)
+    ideas = BothWays(Ideas(tmp_path, seed=1))
 
     result = try_big_gaps(ideas, [], asked, size=99, draws=20)
 
@@ -60,14 +63,16 @@ def test_we_must_notice_24_of_34_jobs(noticed: int, passed: bool):
 
 
 def test_a_word_that_differs_from_itself_only_by_luck_has_no_big_gap(tmp_path: Path):
-    ideas, _ = practice_world(tmp_path)
+    practice_world(tmp_path)
+    ideas = BothWays(Ideas(tmp_path, seed=1))
 
     assert ideas.big_gaps_with_itself("en", "en1", **RULE) == 0
     assert ideas.big_gaps_with_itself("en", "never seen", **RULE) == 0
 
 
 def test_the_sheet_shows_what_is_ordinary_next_to_each_idea(tmp_path: Path):
-    ideas, asked, _ = make_world(tmp_path)
+    _, asked, _ = make_world(tmp_path)
+    ideas = BothWays(Ideas(tmp_path, seed=1))
     forgotten = Idea([["en0"]], [["fa0x"]])
     chosen = {"whole": asked["idea 0"], "unclear": Idea([["en0"]], [["never seen"]])}
     result = try_big_gaps(ideas, [], chosen, **RULE)
@@ -83,5 +88,5 @@ def test_the_sheet_shows_what_is_ordinary_next_to_each_idea(tmp_path: Path):
     assert "| forgotten | 2 | en-a1 | fa-a0 |" in lines
 
 
-def show(ideas: Ideas, idea: Idea) -> dict:
+def show(ideas: BothWays, idea: Idea) -> dict:
     return try_big_gaps(ideas, [], {"one": idea, "two": idea}, **RULE)["ideas"]["one"]

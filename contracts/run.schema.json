@@ -138,6 +138,10 @@
       "type": "string",
       "description": "Where a practice run is, or where it broke. Only there while there is no result."
     },
+    "stopped": {
+      "type": "string",
+      "description": "When a person stopped it. Only there if somebody did."
+    },
     "seconds": {
       "type": "number",
       "minimum": 0

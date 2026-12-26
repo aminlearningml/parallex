@@ -1,6 +1,5 @@
 # From the main folder of the repo:
 #   docker compose -f apps/engine/compose.yaml run --rm --build engine            starts the Engine
-#   docker compose -f apps/engine/compose.yaml up --build wait                    waits for the dashboard
 #   docker compose -f apps/engine/compose.yaml run --rm --build engine ./check.sh runs every check
 name: parallex
 services:
@@ -13,7 +12,7 @@ services:
     environment:
       PARALLEX_DATA: /data
       PARALLEX_CONTRACTS: /contracts
-  wait:
+  wait: # The dashboard starts this one: see apps/dashboard/compose.yaml.
     extends: engine
     command: parallex wait
     init: true # Passes on the signal to stop.

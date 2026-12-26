@@ -35,6 +35,7 @@ export function makeRun(more: Partial<Run> = {}): Run {
     reason: "to try it",
     score: { result: "passed", right: 9, counted: 10, expected: { share: 0.8, right: null } },
     step: null,
+    stopped: false,
     tooLittle: 0,
     attributes: {
       word_forms: "counted",

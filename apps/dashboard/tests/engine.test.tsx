@@ -8,7 +8,7 @@ import { EngineNow } from "../src/page/Engine.tsx";
 import { makeApp } from "../src/server/app.ts";
 import { readEngine } from "../src/server/engine.ts";
 import { type Formats, readDetails, readFormats } from "../src/server/runs.ts";
-import type { Engine } from "../src/shared/engine.ts";
+import type { Answered, Engine } from "../src/shared/engine.ts";
 import { CONTRACTS, example, makeData } from "./example.ts";
 
 let formats: Formats;
@@ -17,12 +17,12 @@ beforeAll(async () => {
 });
 
 /** A data folder where the Engine gave this sign of life. */
-async function engineIs(state: "off" | "waiting" | "running", seen = new Date()): Promise<string> {
+async function engineIs(state: Engine["state"], seen = new Date()): Promise<string> {
   const data = await makeData({});
   await mkdir(join(data, "requests"));
-  if (state !== "off") {
+  if (state !== "missing") {
     const found = { ...(await example("progress")), state, seen: seen.toISOString() };
-    if (state === "waiting") found.running = null;
+    if (state !== "running") found.running = null;
     await writeFile(join(data, "progress.json"), JSON.stringify(found));
   }
   return data;
@@ -30,6 +30,7 @@ async function engineIs(state: "off" | "waiting" | "running", seen = new Date())
 
 const OURS = "http://localhost:4000";
 const RUN = { kind: "practice", reason: "to try" };
+const STOP = { kind: "stop", request: "a-request" };
 const MARK = { kind: "mark", run: "a-run", answer: 0, odd: true };
 
 function send(data: string, wish: unknown, headers: Record<string, string> = { Origin: OURS }) {
@@ -43,12 +44,12 @@ function send(data: string, wish: unknown, headers: Record<string, string> = { O
 const requests = (data: string) => readdir(join(data, "requests"));
 
 test("the examples of a request follow the format", async () => {
-  for (const kind of ["practice", "mark"])
+  for (const kind of ["practice", "mark", "on", "stop"])
     expect(formats.request(await example(`${kind}.request`))).toBe(true);
 });
 
 test("a wish becomes one file that the Engine knows", async () => {
-  for (const wish of [RUN, MARK]) {
+  for (const wish of [RUN, MARK, STOP, { kind: "off" }]) {
     const data = await engineIs("waiting");
     const answer = await send(data, wish);
     const { request } = await answer.json();
@@ -86,6 +87,8 @@ test("an exam, or anything unknown, never becomes a request", async () => {
     { kind: "practice" },
     { ...MARK, answer: -1 },
     { ...MARK, reason: "both" },
+    { kind: "stop" },
+    { kind: "off", reason: "tired" },
     null,
     "{",
     [RUN],
@@ -94,6 +97,19 @@ test("an exam, or anything unknown, never becomes a request", async () => {
   for (const wish of wishes) expect((await send(data, wish)).status).toBe(400);
   expect((await send(data, { ...RUN, reason: "a".repeat(20_000) })).status).toBe(413);
   expect(await requests(data)).toEqual([]);
+});
+
+test("the Engine can be turned on when it is off, and a run can only be stopped", async () => {
+  const status = async (data: string, wish: unknown) => (await send(data, wish)).status;
+  const missing = await engineIs("missing");
+  const off = await engineIs("off");
+  const busy = await engineIs("running");
+
+  expect(await status(missing, { kind: "on" })).toBe(409);
+  expect(await status(off, { kind: "on" })).toBe(202);
+  expect(await status(off, STOP)).toBe(409);
+  expect(await status(busy, STOP)).toBe(202);
+  expect(await status(busy, { kind: "off" })).toBe(409);
 });
 
 test("nothing is asked when the Engine is off, and no second run during a run", async () => {
@@ -107,16 +123,16 @@ test("nothing is asked when the Engine is off, and no second run during a run", 
   expect(await requests(off)).toEqual([]);
 });
 
-test("without a sign of life for 10 seconds, the Engine is off", async () => {
+test("without a sign of life for 10 seconds, there is no Engine", async () => {
   const now = Date.now();
   const seen = async (ago: number) =>
     (await readEngine(await engineIs("waiting", new Date(now - ago)), formats, now)).state;
 
   expect(await seen(9000)).toBe("waiting");
-  expect(await seen(11_000)).toBe("off");
+  expect(await seen(11_000)).toBe("missing");
   const broken = await engineIs("waiting");
   await writeFile(join(broken, "progress.json"), "{");
-  expect((await readEngine(broken, formats)).state).toBe("off");
+  expect((await readEngine(broken, formats)).state).toBe("missing");
 });
 
 test("the marks of a run come with its answers", async () => {
@@ -150,13 +166,23 @@ function show(engine: Partial<Engine>, sent: string | null = null, at = Date.now
 const LOCKED = /<button[^>]*disabled[^>]*>New run/;
 
 test("the button works only when the Engine is ready", () => {
-  expect(show({ state: "off" })).toContain("up --build wait");
+  expect(show({ state: "missing" })).toContain("up --build");
+  expect(show({ state: "missing" })).not.toContain("<button");
   expect(show({ state: "off" })).toMatch(LOCKED);
-  expect(show({ state: "running" })).toMatch(LOCKED);
   expect(show({})).not.toMatch(LOCKED);
   // Just asked: one press starts one run. But it never stays locked without an answer.
   expect(show({}, "mine")).toMatch(LOCKED);
   expect(show({}, "mine", Date.now() - 11_000)).not.toMatch(LOCKED);
+});
+
+test("there is one button to turn it on, to turn it off, or to stop the run", async () => {
+  const { running } = await example("progress");
+
+  expect(show({ state: "off" })).toContain(">Turn on</button>");
+  expect(show({})).toContain(">Turn off</button>");
+  const busy = show({ state: "running", running });
+  expect(busy).toContain(">Stop this run</button>");
+  expect(busy).not.toContain("New run");
 });
 
 test("while it runs, the page shows the step, the word and how many are right", async () => {
@@ -169,7 +195,7 @@ test("while it runs, the page shows the step, the word and how many are right", 
 });
 
 test("it says how my own request ended, and is silent about others", () => {
-  const answered = (status: "done" | "refused" | "broke", more = {}) => [
+  const answered = (status: Answered["status"], more = {}) => [
     { request: "mine", status, why: null, run: "a-run", step: null, ...more },
   ];
 
@@ -178,6 +204,7 @@ test("it says how my own request ended, and is silent about others", () => {
   expect(
     show({ answered: answered("broke", { step: "the other tests", why: "Full disk." }) }, "mine"),
   ).toContain("Your run broke at: the other tests. Full disk.");
+  expect(show({ answered: answered("stopped") }, "mine")).toContain("You stopped the run");
   expect(show({ answered: answered("refused", { why: "Too old.", run: null }) }, "mine")).toContain(
     "It refused your request. Too old.",
   );

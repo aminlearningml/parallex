@@ -54,7 +54,12 @@ export function Popup({ id, engine, close }: { id: string; engine: Engine; close
       close={close}
     >
       {problem && <p role="alert">{problem}</p>}
-      {run && <About run={run} marking={{ ...marks, off: engine.state === "off", mark }} />}
+      {run && (
+        <About
+          run={run}
+          marking={{ ...marks, off: engine.state === "off" || engine.state === "missing", mark }}
+        />
+      )}
     </Dialog>
   );
 }
@@ -78,7 +83,9 @@ export function About({ run, marking }: { run: Details; marking: Marking }) {
         </>
       ) : (
         <p>
-          There is no result: the run is still going, or it broke halfway.
+          {run.stopped
+            ? "There is no result: you stopped this run."
+            : "There is no result: the run is still going, or it broke halfway."}
           {run.step && ` The last step it reached: ${run.step}.`}
         </p>
       )}
@@ -123,10 +130,8 @@ function Samples({ answers, marking }: { answers: Answer[]; marking: Marking }) 
   const [mixed, setMixed] = useState(() => shuffle(answers));
   const [turn, setTurn] = useState(0);
   const [onlyWrong, setOnlyWrong] = useState(false);
-  const [explained, setExplained] = useState<string | null>(null);
   const shown = samplesAt(mixed, turn, onlyWrong);
   const columns = columnsOf(answers);
-  const meaning = columns.find((column) => column.name === explained);
   const start = (wrong: boolean) => {
     setOnlyWrong(wrong);
     setMixed(shuffle(answers));
@@ -161,22 +166,16 @@ function Samples({ answers, marking }: { answers: Answer[]; marking: Marking }) 
                 <button
                   type="button"
                   className="explain"
-                  title={means}
-                  aria-expanded={explained === name}
-                  onClick={() => setExplained(explained === name ? null : name)}
+                  aria-describedby={`about ${name}`.replaceAll(" ", "-")}
                 >
                   {name} <i aria-hidden="true">?</i>
                 </button>
+                <span role="tooltip" id={`about ${name}`.replaceAll(" ", "-")}>
+                  {means}
+                </span>
               </th>
             ))}
           </tr>
-          {meaning && (
-            <tr className="meaning">
-              <td colSpan={columns.length} aria-live="polite">
-                <strong>{meaning.name}:</strong> {meaning.means}
-              </td>
-            </tr>
-          )}
         </thead>
         <tbody>
           {shown.map((answer) => (

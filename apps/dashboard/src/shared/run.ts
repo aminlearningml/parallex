@@ -15,6 +15,8 @@ export type Run = {
   score: Score | null;
   /** Without a result: the last step it reached. */
   step: string | null;
+  /** You stopped it, so it has no result. */
+  stopped: boolean;
   /** How many words had too little text to be marked. */
   tooLittle: number;
   attributes: Attributes;

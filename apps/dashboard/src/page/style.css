@@ -364,6 +364,7 @@ dialog p {
   text-align: left;
 }
 .samples th {
+  position: relative;
   padding-block: 0;
 }
 .samples tr > :last-child {
@@ -396,14 +397,29 @@ dialog p {
   line-height: 18px;
   text-align: center;
 }
-.samples [aria-expanded="true"] i {
-  background: var(--good);
-  color: #fff;
-}
-.samples .meaning td {
+/* It opens below the name, for a mouse, for the keyboard and for a finger. */
+.samples [role="tooltip"] {
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  left: 0;
+  visibility: hidden;
+  width: 300px;
   padding: 10px 14px;
   border-radius: 8px;
-  background: #edf2fb;
+  background: var(--ink);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.samples th:nth-child(n + 3) [role="tooltip"] {
+  right: 0;
+  left: auto;
+}
+.samples th:hover [role="tooltip"],
+.samples th:has(:focus-visible) [role="tooltip"] {
+  visibility: visible;
 }
 .asked {
   width: 130px;
@@ -593,7 +609,8 @@ dialog p {
   border-radius: 50%;
   background: var(--good);
 }
-.light.off {
+.light.off,
+.light.missing {
   box-sizing: border-box;
   border: 2px solid var(--quiet);
   background: #fff;
@@ -610,6 +627,11 @@ dialog p {
   .light.running {
     animation: none;
   }
+}
+.engine .choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 .link {
   min-height: 32px;
@@ -718,7 +740,18 @@ dialog p {
   .samples td {
     padding: 0;
   }
-  .samples .meaning {
-    padding: 0 0 8px;
+  .samples td:nth-child(2) {
+    flex-basis: 100%;
+  }
+  .samples th {
+    position: static;
+  }
+  .samples thead tr {
+    position: relative;
+  }
+  .samples th [role="tooltip"] {
+    right: 0;
+    left: 0;
+    width: auto;
   }
 }

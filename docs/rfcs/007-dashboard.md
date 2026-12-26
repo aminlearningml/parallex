@@ -71,8 +71,8 @@ All of them are in `data/`, which Git ignores.
 
 | File | Who writes it | What is in it |
 | :--- | :--- | :--- |
-| `requests/<id>.json` | Server | What we ask: a practice run with its reason, or a mark on a sample |
-| `progress.json` | Engine | Waiting or running, the step, how far, and the time of the last sign of life |
+| `requests/<id>.json` | Server | What we ask: a practice run with its reason, a mark on a sample, turn on or off, or stop this run |
+| `progress.json` | Engine | Off, waiting or running, the step, how far, and the time of the last sign of life |
 | `runs/<run>/run.json` | Engine | As today, plus the **reason** and the **attributes** |
 | `runs/<run>/answers.json` | Engine | **New.** Each tested word, the correct word, its place, the first answers, and if it was right |
 | `runs/<run>/marks.json` | Engine | **New.** The samples that the Owner marked as odd |
@@ -89,7 +89,9 @@ The formats are described in `contracts/` with [JSON Schema](https://json-schema
 ### When Something Goes Wrong
 | What | What the page does |
 | :--- | :--- |
-| The Engine is off | No sign of life for 10 seconds: "The Engine is off", and the button is locked |
+| The Engine is off | You turned it off with the button. It still listens, but it starts nothing until you turn it on again |
+| There is no Engine | No sign of life for 10 seconds: "The Engine doesn't answer", with the command that starts it |
+| You stop a run | It gets a dot without a result, and the page says that you stopped it |
 | A second request during a run | The button is locked. The Engine does one run at a time |
 | The run breaks | It gets a dot without a result, with the last step it reached |
 | The Engine was off when a request came | It refuses requests older than one minute, so no old run starts by surprise |

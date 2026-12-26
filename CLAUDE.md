@@ -36,8 +36,7 @@ Read `docs/brief/one-page-brief.md` and `docs/00-roadmap.md` before proposing wo
 - The same for the gaps of one idea: `parallex proof "cabinet"`. A hard idea opens only after a passed practice run. The page says what to type next: `parallex reason`, `parallex count`, `parallex words`, `parallex meaning`, `parallex kind`. The Owner writes the reason, names the forgotten words and chooses the kind, never Claude
 - Every check of the Engine (style, tests, boundaries): `docker compose -f apps/engine/compose.yaml run --rm --build engine ./check.sh`
 - Fix the style of the code: the same command with `ruff format .` in place of `./check.sh`
-- Start the dashboard, then open `localhost:4000`: `docker compose -f apps/dashboard/compose.yaml up --build`
-- Let the Engine wait for requests of the dashboard (practice runs only): `docker compose -f apps/engine/compose.yaml up --build wait`
+- Start the dashboard and the Engine, then open `localhost:4000`: `docker compose -f apps/dashboard/compose.yaml up --build`. Buttons on the page turn the Engine on and off (practice runs only)
 - Every check of the dashboard: `docker compose -f apps/dashboard/compose.yaml run --rm --build dashboard ./check.sh`
 - Workflow checks: `python3 .claude/hooks/test_hooks.py` and `python3 .claude/hooks/workflow_rules.py`
 

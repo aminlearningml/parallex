@@ -4,7 +4,11 @@
 /** The server adds the format and the time. */
 export type Ask =
   | { kind: "practice"; reason: string }
-  | { kind: "mark"; run: string; answer: number; odd: boolean };
+  | { kind: "mark"; run: string; answer: number; odd: boolean }
+  | { kind: "on" }
+  | { kind: "off" }
+  /** `request`: the one that started the run. */
+  | { kind: "stop"; request: string };
 
 export type Running = {
   request: string;
@@ -20,14 +24,15 @@ export type Running = {
 
 export type Answered = {
   request: string;
-  status: "done" | "refused" | "broke";
+  status: "done" | "refused" | "broke" | "stopped";
   why: string | null;
   run: string | null;
   step: string | null;
 };
 
 export type Engine = {
-  state: "off" | "waiting" | "running";
+  /** missing: it gives no sign of life. off: it is there, but it starts nothing. */
+  state: "missing" | "off" | "waiting" | "running";
   running: Running | null;
   /** The last requests, the newest first. */
   answered: Answered[];

@@ -106,7 +106,7 @@ test("a word cannot be a clue for itself", () => {
   const itself = { ...dog, bridge: [{ en: "dog", fa: "سگ", strength: 9.9, others: {} }] };
 
   expect(draw(4, seen(itself))).toContain("hidden in this test");
-  expect(draw(4, seen(dog, { chosen: "اسب" }))).not.toContain("hidden in this test");
+  expect(draw(4, seen(dog, { chosen: "باران" }))).not.toContain("hidden in this test");
 });
 
 test("a wrong word shows its place, and the note about it", () => {

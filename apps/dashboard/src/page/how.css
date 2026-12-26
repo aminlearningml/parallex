@@ -169,6 +169,10 @@
 .twin.head > :first-child {
   text-align: right;
 }
+/* Persian would start at the right, far away from its bars. */
+.twin.head > :last-child {
+  text-align: left;
+}
 .twin.hidden {
   color: var(--quiet);
 }

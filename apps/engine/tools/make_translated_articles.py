@@ -20,6 +20,7 @@ from pathlib import Path
 
 LIST = Path(__file__).parent.parent / "word-lists" / "wikipedia-translated.csv"
 FILES = "https://dumps.wikimedia.org/fawiki/{date}/fawiki-{date}-{name}.gz"
+CLIENT = {"User-Agent": "read-public-dumps/1.0"}
 TAGS = {"contenttranslation", "sectiontranslation"}  # A whole article, or a part of one
 # Our corpus version is from 2023-11-01. Edits are numbered in order, so a later one has a higher
 # number. This is the first edit of the last article that our version has.
@@ -77,8 +78,10 @@ def find_articles(lines: Iterable[bytes], edits: set[int]) -> Iterator[int]:
 
 
 def read(date: str, name: str) -> Iterator[bytes]:
+    # Wikimedia refuses programs that don't give a name.
+    request = urllib.request.Request(FILES.format(date=date, name=name), headers=CLIENT)
     with (
-        urllib.request.urlopen(FILES.format(date=date, name=name)) as answer,
+        urllib.request.urlopen(request) as answer,
         gzip.open(answer) as lines,
     ):
         yield from lines

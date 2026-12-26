@@ -89,8 +89,30 @@ We missed it because the [word check](word-check.md) only read words that looked
 
 It touches every run so far. But a first check on practice words shows that leaving out both pairs hardly changes the big gaps, and the words of the second exam score the same. We have not checked this for the hard ideas.
 
+## 6. The Blind Reading of 2026-12-26 (Tests 2 and 3)
+This time we read **native texts**, and none of the texts from the trial above. Half of the Persian sentences come from texts that the strict filter keeps ([RFC-002](../rfcs/002-translated-text.md)), half from texts that only the simple rule keeps. The reader was a fresh Claude session that didn't write the cards. It read 606 sentences, one per website in each set, without knowing what the Engine chose. The cards and the limits were in Git before.
+
+| Phrase | Finds that are right (at least 48 of 50) | Share we find (at least 80%) | Means the idea (at least 15 of 20) | Known answers |
+| :--- | ---: | ---: | ---: | ---: |
+| دوست داشتن | 50 | about 97% | 20, only with someone or something | 10 of 10 |
+| صبر کردن | 50 | about 99% | 17, for صبر that is left over | 10 of 10 |
+| خوش شانس | 50 | about 99% | 16 | no labels |
+| بد شانس | 50 | about 100% | 20 | no labels |
+| afraid of | 50 | about 100% | 16 | no labels |
+
+**All five pass. Read by one AI.** For the last three, no known answer tested the reader. For خوش شانس and بد شانس, the 50 places that the Engine did not take are places with شانس close by, because خوش or بد alone says nothing. For خوش شانس there were only 36 such websites.
+
+**What we saw:**
+- **The verb صبر نمودن slips through.** It is a formal way to say صبر کردن, "please wait". Our card doesn't know it, so it counts as patience. With these 3 sentences as misses, we still find about 95%.
+- **Everyday endings of خوش شانس are missing** on the card, such as *شانسیه* and *شانسن*. They are rare.
+- **خوش شانس often stands in translated texts, also in texts that we call native.** At least 5 of its 20 sentences for meaning look like machine translation, such as lists of stone crushers: 4 from the simple rule and 1 from the strict filter. We saw this after the reading, when we knew the answers, so it is only a sign.
+- **Most phrases are rarer in the texts that the strict filter keeps.** In a million words it has 2.4 uses of خوش شانس, against 9.8 in the texts that only the simple rule keeps. For صبر کردن it is 12.8 against 32.3. The strict filter drops many stories and everyday texts, so this doesn't prove that the others are translated.
+- **So there is less text for luck than we thought:** about 1,400 uses in the 241 million words, not 2,700. This is for the strict filter. It is close to هراس with its 1,303 uses, which passed with 0.49, and the limit is 0.4.
+
+**What was not fully blind:** the reader's session was shown a project note with some numbers of the first trial before it read. It told us so. It had not seen which sentences the Engine chose.
+
 ## What This Can't Show
 - **Claude, an AI, read the sentences.** Nobody has checked its counts, and some uses were unclear.
 - 20 or 50 uses give a rough number.
 - We looked at the labeled sentences of our own phrases while we built the rule. So 148 of 149 is practice, not an exam.
-- Native texts may have other shares than these unfiltered ones.
+- The texts of parts 1 to 5 are unfiltered. Part 6 uses native texts.

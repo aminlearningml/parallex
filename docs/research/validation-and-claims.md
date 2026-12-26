@@ -7,6 +7,7 @@ Every generated explanation, report, or MCP tool response must obey:
 1. **No causality:** Never state language *makes* or *causes* speakers to think/believe X.
 2. **No homogenization:** Attribute patterns to the specific corpus/register/period, not "Persians think" or "English speakers believe."
 3. **Zero ungrounded claims:** Every claimed neighbor or divergence must link to >= N real proof sentences with corpus ID + license tag.
+4. **No claim of sameness:** "no big gap" never means "the same". A smaller difference can be hidden ([RFC-004](../rfcs/004-how-big-a-gap.md#what-no-big-gap-means)).
 
 ## 2. Evals
 ### A. Known-Answer Eval

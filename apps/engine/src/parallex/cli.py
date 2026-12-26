@@ -90,7 +90,8 @@ def main(arguments: list[str] | None = None) -> None:
     steps = parser.add_subparsers(title="steps", dest="step")
     corpus = steps.add_parser("corpus", help="get and clean the texts")
     corpus.add_argument("--blocks", type=int, help="read fewer blocks, for a quick try")
-    steps.add_parser("origin", help="find the texts that look native")
+    origin = steps.add_parser("origin", help="find the texts that look native")
+    origin.add_argument("--personal", action="store_true", help="mark the personal texts")
     personal = steps.add_parser("personal", help="get texts in which people write about themselves")
     personal.add_argument("--blocks", type=int, help="read fewer blocks, for a quick try")
     learning = steps.add_parser("learning", help="count which words stand near each other")
@@ -209,23 +210,30 @@ def read_arabic_finder(options: argparse.Namespace) -> Callable[[str], list[tupl
 
 
 def run_origin(options: argparse.Namespace) -> None:
+    """Marks the main texts, or the personal ones. For those, it learns from the main texts."""
     with open(options.word_lists / "translation-signs.csv", encoding="utf-8", newline="") as file:
         rows = list(csv.DictReader(file))
     settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
+    learn_from = None
+    texts = {language: need_texts(options, language) for language in ("fa", "en")}
     folder = options.data / "origins"
+    if options.personal:
+        learn_from = (texts["fa"], need_origins(options, "fa"))
+        texts = {language: need_personal(options, language) for language in texts}
+        folder = options.data / "personal" / "origins"
     signs = {
         language: [Sign(row["sign"], row["pattern"]) for row in rows if row["language"] == language]
-        for language in ("fa", "en")
+        for language in texts
     }
-    show(find_signs(need_texts(options, "fa"), signs["fa"], folder))
+    show(find_signs(texts["fa"], signs["fa"], folder))
     teachers = [row["sign"] for row in rows if row["teaches"] == "yes"]
     with open(options.word_lists / "foreign-publishers.csv", encoding="utf-8", newline="") as file:
         foreign = [row["site"] for row in csv.DictReader(file)]
     origins = folder / "fa.parquet"
-    show(mark_native(need_texts(options, "fa"), origins, teachers, foreign, settings["seed"]))
+    show(mark_native(texts["fa"], origins, teachers, foreign, settings["seed"], learn_from))
     # The danger is English inside Persian, not the other way around. So for English,
     # a text without a sign is good enough (RFC-002).
-    show(find_signs(need_texts(options, "en"), signs["en"], folder, no_sign="native"))
+    show(find_signs(texts["en"], signs["en"], folder, no_sign="native"))
 
     with open(options.word_lists / "left-out-topics.csv", encoding="utf-8", newline="") as file:
         rows = list(csv.DictReader(file))
@@ -235,15 +243,20 @@ def run_origin(options: argparse.Namespace) -> None:
             if row["language"] == language:
                 topics.setdefault(row["topic"], []).append(row["word"])
         print(language)
-        show(
-            leave_out_topics(need_texts(options, language), folder / f"{language}.parquet", topics)
-        )
+        show(leave_out_topics(texts[language], folder / f"{language}.parquet", topics))
 
 
 def need_texts(options: argparse.Namespace, language: str) -> Path:
     texts = options.data / "texts" / f"{language}.parquet"
     if not texts.exists():
         raise SystemExit(f"{texts} is not there yet. Run this first: parallex corpus")
+    return texts
+
+
+def need_personal(options: argparse.Namespace, language: str) -> Path:
+    texts = options.data / "personal" / "texts" / f"{language}.parquet"
+    if not texts.exists():
+        raise SystemExit(f"{texts} is not there yet. Run this first: parallex personal")
     return texts
 
 

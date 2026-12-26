@@ -35,7 +35,7 @@ flowchart LR
 
 1. **From a blog website?** A list of websites in a file, such as `blog.ir`, `persianblog.ir` and `blogspot.com`.
 2. **Does the writer say "I" a lot?** A list of words such as من, خودم and رفتم, or *I* and *my*. At least 2 in 100 words in Persian, and 3 in 100 in English. A text needs at least 60 words.
-3. **Looks native?** The filter of [RFC-002](002-translated-text.md), with its lists for health and porn. It learns from the main corpus, because personal texts have too few translator names to learn from.
+3. **Looks native?** The filter of [RFC-002](002-translated-text.md), with its lists for health and porn. It learns from the main corpus, because personal texts have too few translator names to learn from. This is a step of its own, so we can run it again without reading the web again.
 
 **Words of our ideas are not on the list.** The first list had دلم, دارم and مادرم. But دلم گرفته means "I am sad", and دوست دارم "I love". If we pick texts that have these words, they look common only because of us. Without 14 such words, and with some new forms such as نمیکنم, the list still picks 758 of the 833 texts it picked before. *Changed on 2026-12-26, while building step 1.*
 
@@ -49,14 +49,21 @@ So a forum only comes in when it is about people's lives, by name on the list. T
 ### How Much We Must Read
 | | Persian | English |
 | :--- | ---: | ---: |
-| Personal words we keep from one block | about 1,700 | about 2,300 |
-| Blocks for 10 million words | about 6,000 | about 4,300 |
-| Blocks for 20 million words | about 12,000 | about 8,700 |
+| Personal words we keep from one block | about 1,200 | about 2,600 |
+| Blocks for 10 million words | about 8,500 | about 4,300 |
+| Blocks for 20 million words | about 17,000 | about 7,700 |
 
-- One block has about 1,000 texts. In our test, reading one took about a quarter of a second. So 12,000 blocks are a bit less than an hour of reading, plus the time to clean. The Owner's computer can be slower.
+- One block has about 1,000 texts. In our test, reading one took about a quarter of a second. So 17,000 blocks are a bit more than an hour of reading, plus the time to clean. The Owner's computer can be slower.
 - We keep only the personal texts, so the files stay small.
 - **We start with 10 million words**, and then look at how many practice words are clear. If too few are, we read more. We never lower the limit of 0.4.
-- The Persian numbers are rough. In this test the native filter had only 215 texts to learn from. The real one has many more.
+- *Measured again on 2026-12-26, while building step 2:* 400 blocks of each language, with a filter that learned from 2,223 main texts that name a translator. The first Persian number, 1,700, came from a filter with only 215 texts to learn from.
+
+### The Filter Is Strict on Blogs
+In that test, the filter kept 1,214 of 2,839 personal Persian texts, and 31% of their words. Only 5 texts had a sign of a translation. All 4 that name a translator and are long enough got a score above the limit, so none of them came in.
+
+Claude read a small part of 16 texts that it left out. About 13 looked like normal Persian blogs, not translations. The filter also leaves out long texts more often: it kept 61% of the texts under 150 words, and 22% of those over 1,000.
+
+We keep the filter anyway. It is the same rule as for the main texts, and a translated text that slips in is worse for us than a good text that we lose. The price is only more reading. If we need more words later, a softer limit for blogs is a choice to look at, with its own test.
 
 ### Where It Lives
 | What | Where |
@@ -64,7 +71,7 @@ So a forum only comes in when it is about people's lives, by name on the list. T
 | The blog websites | `word-lists/personal-sites.csv` |
 | The "I" words | `word-lists/personal-words.csv` |
 | Blocks and limits | `settings.toml` |
-| The step | `parallex personal`, in the part `corpus` |
+| The steps | `parallex personal` picks the texts, `parallex origin --personal` leaves out what looks translated. Both are in the part `corpus` |
 | The texts and counts | `data/personal/`, never in Git, apart from the main corpus |
 
 It needs no new package.

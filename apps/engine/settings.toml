@@ -43,7 +43,7 @@ license = "ODC-By 1.0"
 # Persian can put "I" inside the verb.
 
 [personal.fa]
-blocks = 6000 # About 10 million words, our first goal.
+blocks = 8500 # About 10 million words after the filter, our first goal.
 share = 0.02
 
 [personal.en]

@@ -4,11 +4,12 @@ import json
 from collections import Counter
 from pathlib import Path
 
+import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
 from parallex import cli
-from parallex.corpus import Personal, pick_personal
+from parallex.corpus import Personal, clean, pick_personal
 
 RULE = Personal(frozenset({"blog.ir", "ninisite.com"}), frozenset({"من", "رفتم", "میدانم"}), 0.02)
 DIARY = "دیروز با بچه ها به بازار رفتم و هوا خیلی خوب بود " * 6  # 1 in 12 words says "I".
@@ -87,37 +88,32 @@ def test_the_step_writes_its_own_corpus_with_its_source(tmp_path: Path, monkeypa
     assert not (tmp_path / "texts").exists()  # The main corpus is never touched.
 
 
-def test_personal_texts_wait_for_the_marks_of_the_main_texts(tmp_path: Path):
-    for folder in ("texts", "personal/texts"):
-        (tmp_path / folder).mkdir(parents=True)
-        for language in ("fa", "en"):
-            (tmp_path / folder / f"{language}.parquet").touch()
-
-    # The Persian filter learns from the main texts, so their marks must be there first.
-    with pytest.raises(SystemExit, match="Run this first: parallex origin"):
-        cli.main(["--data", str(tmp_path), "origin", "--personal"])
-
-
-def test_the_personal_marks_go_to_their_own_folder(tmp_path: Path, monkeypatch):
-    for folder in ("texts", "personal/texts", "origins"):
-        (tmp_path / folder).mkdir(parents=True)
-        for language in ("fa", "en"):
-            (tmp_path / folder / f"{language}.parquet").touch()
-    calls = {"find_signs": [], "mark_native": [], "leave_out_topics": []}
-    for name, seen in calls.items():
-        monkeypatch.setattr(cli, name, lambda *a, seen=seen, **_: seen.append(a) or {"texts": 1})
+def test_the_same_simple_rule_marks_the_personal_texts_of_both_languages(tmp_path: Path):
+    texts = tmp_path / "personal" / "texts"
+    texts.mkdir(parents=True)
+    pages = {
+        "fa": [DIARY, DIARY + " مترجم: رضا کریمی", "درمان عفونت " * 40],
+        "en": [
+            "my day was nice " * 20,
+            "my day " * 40 + "Translated by Ann Smith",
+            "infection " * 80,
+        ],
+    }
+    for language, rows in pages.items():
+        table = [
+            {"text_id": str(n), "text": text, "clean_text": clean(text, language)}
+            for n, text in enumerate(rows)
+        ]
+        pq.write_table(pa.Table.from_pylist(table), texts / f"{language}.parquet")
+    # The main texts are not there. This step doesn't need them.
     cli.main(["--data", str(tmp_path), "origin", "--personal"])
 
-    texts, origins = tmp_path / "personal" / "texts", tmp_path / "personal" / "origins"
-    main = (tmp_path / "texts" / "fa.parquet", tmp_path / "origins" / "fa.parquet")
-    assert [(a[0], a[2]) for a in calls["find_signs"]] == [
-        (texts / "fa.parquet", origins),
-        (texts / "en.parquet", origins),
-    ]
-    [judged] = calls["mark_native"]
-    assert judged[:2] == (texts / "fa.parquet", origins / "fa.parquet")
-    assert judged[-1] == main
-    assert [a[1] for a in calls["leave_out_topics"]] == [
-        origins / "fa.parquet",
-        origins / "en.parquet",
-    ]
+    for language in pages:
+        marks = pq.read_table(tmp_path / "personal" / "origins" / f"{language}.parquet")
+        assert marks["origin"].to_pylist() == ["native", "translated", "unchecked"], language
+    assert not (tmp_path / "origins").exists()
+
+
+def test_it_says_what_to_run_first(tmp_path: Path):
+    with pytest.raises(SystemExit, match="Run this first: parallex personal"):
+        cli.main(["--data", str(tmp_path), "origin", "--personal"])

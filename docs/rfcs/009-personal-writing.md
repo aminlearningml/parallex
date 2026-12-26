@@ -28,18 +28,29 @@ flowchart LR
   W -->|no| X[not used here]
   W -->|yes| I{Does the writer say "I" a lot?}
   I -->|no| X
-  I -->|yes| N{Looks native?}
+  I -->|yes| N{No sign of<br/>a translation?}
   N -->|no| X
   N -->|yes| P[personal writing]
 ```
 
 1. **From a blog website?** A list of websites in a file, such as `blog.ir`, `persianblog.ir` and `blogspot.com`.
 2. **Does the writer say "I" a lot?** A list of words such as من, خودم and رفتم, or *I* and *my*. At least 2 in 100 words in Persian, and 3 in 100 in English. A text needs at least 60 words.
-3. **Looks native?** The filter of [RFC-002](002-translated-text.md), with its lists for health and porn. It learns from the main corpus, because personal texts have too few translator names to learn from. This is a step of its own, so we can run it again without reading the web again.
+3. **No sign of a translation?** We leave out a text that names a translator or a foreign source, and texts about health and porn. These are the lists of [RFC-002](002-translated-text.md), and the rule is the same in both languages. *Changed on 2026-12-26, while building step 2.* The next part says why.
 
 **Words of our ideas are not on the list.** The first list had دلم, دارم and مادرم. But دلم گرفته means "I am sad", and دوست دارم "I love". If we pick texts that have these words, they look common only because of us. Without 14 such words, and with some new forms such as نمیکنم, the list still picks 758 of the 833 texts it picked before. *Changed on 2026-12-26, while building step 1.*
 
 English says "I" more often, because Persian can put it inside the verb. So the two limits are not the same.
+
+### Why Not the Learned Score of RFC-002?
+For the main Persian texts, a small program also gives each text a score, and we keep only the lowest scores. The first plan was to do the same here. We tried it on 2,839 personal Persian texts:
+
+- It kept 43% of the texts. In English, where we don't use a score, almost 100% stay.
+- It kept one kind of blog. Spoken words such as میخوام and خونه were common in the kept texts. Written, thoughtful words such as میدهد, انسان and حقیقت were common in the left-out ones. This was also so for texts of the same length.
+- Only 5 of the 2,839 texts have a sign of a translation.
+
+So the score would take one kind of blog away, only in Persian. That could look like a difference between the languages. The Owner chose the same simple rule for both.
+
+**The price:** some translated texts come in. Claude read parts of 40 texts that the score left out, and about 5 may be translated. That is a guess, not a measurement. The proof sentences of RFC-005 are the second guard: people read them, and count the translated ones.
 
 ### A Change From ADR-005: Most Forums Stay Out
 ADR-005 says "blogs and forums". When we read new texts, we saw a problem: in English, 245 of the 655 texts that passed came from forums, and those we read were mostly questions about software. In Persian it was 63 of 1,252. If we keep them, English gets a topic that Persian doesn't have.
@@ -49,21 +60,14 @@ So a forum only comes in when it is about people's lives, by name on the list. T
 ### How Much We Must Read
 | | Persian | English |
 | :--- | ---: | ---: |
-| Personal words we keep from one block | about 1,200 | about 2,600 |
-| Blocks for 10 million words | about 8,500 | about 4,300 |
-| Blocks for 20 million words | about 17,000 | about 7,700 |
+| Personal words we keep from one block | about 3,800 | about 2,600 |
+| Blocks for 10 million words | about 2,700 | about 4,000 |
+| Blocks for 20 million words | about 5,400 | about 8,000 |
 
-- One block has about 1,000 texts. In our test, reading one took about a quarter of a second. So 17,000 blocks are a bit more than an hour of reading, plus the time to clean. The Owner's computer can be slower.
+- One block has about 1,000 texts. In our test, reading one took about a quarter of a second. So 8,000 blocks are about half an hour of reading, plus the time to clean. The Owner's computer can be slower.
 - We keep only the personal texts, so the files stay small.
 - **We start with 10 million words**, and then look at how many practice words are clear. If too few are, we read more. We never lower the limit of 0.4.
-- *Measured again on 2026-12-26, while building step 2:* 400 blocks of each language, with a filter that learned from 2,223 main texts that name a translator. The first Persian number, 1,700, came from a filter with only 215 texts to learn from.
-
-### The Filter Is Strict on Blogs
-In that test, the filter kept 1,214 of 2,839 personal Persian texts, and 31% of their words. Only 5 texts had a sign of a translation. All 4 that name a translator and are long enough got a score above the limit, so none of them came in.
-
-Claude read a small part of 16 texts that it left out. About 13 looked like normal Persian blogs, not translations. The filter also leaves out long texts more often: it kept 61% of the texts under 150 words, and 22% of those over 1,000.
-
-We keep the filter anyway. It is the same rule as for the main texts, and a translated text that slips in is worse for us than a good text that we lose. The price is only more reading. If we need more words later, a softer limit for blogs is a choice to look at, with its own test.
+- These numbers come from 400 blocks of each language, read while building step 2.
 
 ### Where It Lives
 | What | Where |
@@ -71,7 +75,7 @@ We keep the filter anyway. It is the same rule as for the main texts, and a tran
 | The blog websites | `word-lists/personal-sites.csv` |
 | The "I" words | `word-lists/personal-words.csv` |
 | Blocks and limits | `settings.toml` |
-| The steps | `parallex personal` picks the texts, `parallex origin --personal` leaves out what looks translated. Both are in the part `corpus` |
+| The steps | `parallex personal` picks the texts, `parallex origin --personal` leaves out the ones with a sign |
 | The texts and counts | `data/personal/`, never in Git, apart from the main corpus |
 
 It needs no new package.
@@ -91,6 +95,7 @@ It needs no new package.
 | The two sides have other topics: English blogs are often about hobbies, and Persian ones more about feelings, family and faith | We can't remove this. A result says "in personal blogs", and we look at the websites behind it |
 | Invented stories say "I" too | The exam counts them as not personal |
 | Words with "I" are more common only because we picked them | No word that we study is on the "I" list, and a test guards that |
+| Some Persian texts are translated, but don't say so | The proof sentences show it (RFC-005). With 3 bad sentences of those we read, we claim nothing |
 | Persian blogs are older | We can't fix it now. We write it with every result |
 | One busy blog decides a result | Each website already counts once |
 
@@ -122,6 +127,6 @@ It needs no new package.
 Each step is one pull request, with its tests.
 
 1. **The two lists and the picking step,** on a few blocks.
-2. **The native filter** for the picked texts.
+2. **Leaving out** picked texts with a sign of a translation, or about health or porn.
 3. **The exam.** We stop here and look at it together.
 4. **More blocks,** then the count of clear words and the practice run.

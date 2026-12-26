@@ -122,38 +122,3 @@ def test_origins_of_other_texts_are_refused(tmp_path: Path):
 
     with pytest.raises(ValueError, match="misses 20 texts"):
         count_neighbors(texts, ["شهر"], ["مردم"], tmp_path / "links", origins=origins)
-
-
-def test_personal_texts_are_judged_by_what_the_main_texts_teach(tmp_path: Path):
-    texts, origins = build(tmp_path)
-    before = origins.read_bytes()
-    (tmp_path / "personal").mkdir()
-    personal, marked = build(tmp_path / "personal")
-    # Only four personal texts name their translator. Alone, that is too little to learn from.
-    table = pq.read_table(marked).to_pylist()
-    for row in table[12:]:
-        row["sign"] = None
-    pq.write_table(pa.Table.from_pylist(table), marked)
-    with pytest.raises(ValueError, match="too few texts"):
-        mark_native(personal, marked, ["translator"], [], seed=1)
-
-    report = mark_native(personal, marked, ["translator"], [], seed=1, learn_from=(texts, origins))
-    found = [row["origin"] for row in pq.read_table(marked).to_pylist()]
-
-    assert set(found[2::3]) == {"native"}
-    assert found[0] == "translated"
-    assert found[1::3].count("unchecked") >= 30
-    assert report["learned from"] == 40
-    assert report["name a translator"] == 4
-    assert report["of these, look native"] <= 1
-    assert origins.read_bytes() == before  # The marks of the main texts don't change.
-
-
-def test_learning_from_the_same_texts_gives_the_same_marks(tmp_path: Path):
-    texts, origins = build(tmp_path)
-    alone = mark_native(texts, origins, ["translator"], [], seed=1)
-    first = pq.read_table(origins).to_pylist()
-    same = mark_native(texts, origins, ["translator"], [], seed=1, learn_from=(texts, origins))
-
-    assert pq.read_table(origins).to_pylist() == first
-    assert same["limit of the score"] == alone["limit of the score"]

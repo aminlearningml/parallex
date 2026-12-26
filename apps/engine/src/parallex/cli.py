@@ -210,40 +210,60 @@ def read_arabic_finder(options: argparse.Namespace) -> Callable[[str], list[tupl
 
 
 def run_origin(options: argparse.Namespace) -> None:
-    """Marks the main texts, or the personal ones. For those, it learns from the main texts."""
-    with open(options.word_lists / "translation-signs.csv", encoding="utf-8", newline="") as file:
-        rows = list(csv.DictReader(file))
-    settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
-    learn_from = None
-    texts = {language: need_texts(options, language) for language in ("fa", "en")}
-    folder = options.data / "origins"
     if options.personal:
-        learn_from = (texts["fa"], need_origins(options, "fa"))
-        texts = {language: need_personal(options, language) for language in texts}
-        folder = options.data / "personal" / "origins"
-    signs = {
-        language: [Sign(row["sign"], row["pattern"]) for row in rows if row["language"] == language]
-        for language in texts
-    }
-    show(find_signs(texts["fa"], signs["fa"], folder))
-    teachers = [row["sign"] for row in rows if row["teaches"] == "yes"]
+        return mark_personal(options)
+    settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
+    folder = options.data / "origins"
+    signs, teachers = read_signs(options)
+    show(find_signs(need_texts(options, "fa"), signs["fa"], folder))
     with open(options.word_lists / "foreign-publishers.csv", encoding="utf-8", newline="") as file:
         foreign = [row["site"] for row in csv.DictReader(file)]
     origins = folder / "fa.parquet"
-    show(mark_native(texts["fa"], origins, teachers, foreign, settings["seed"], learn_from))
+    show(mark_native(need_texts(options, "fa"), origins, teachers, foreign, settings["seed"]))
     # The danger is English inside Persian, not the other way around. So for English,
     # a text without a sign is good enough (RFC-002).
-    show(find_signs(texts["en"], signs["en"], folder, no_sign="native"))
+    show(find_signs(need_texts(options, "en"), signs["en"], folder, no_sign="native"))
 
-    with open(options.word_lists / "left-out-topics.csv", encoding="utf-8", newline="") as file:
-        rows = list(csv.DictReader(file))
     for language in ("fa", "en"):
-        topics = {}
-        for row in rows:
-            if row["language"] == language:
-                topics.setdefault(row["topic"], []).append(row["word"])
         print(language)
-        show(leave_out_topics(texts[language], folder / f"{language}.parquet", topics))
+        origins = folder / f"{language}.parquet"
+        show(
+            leave_out_topics(need_texts(options, language), origins, read_topics(options)[language])
+        )
+
+
+def mark_personal(options: argparse.Namespace) -> None:
+    """The same simple rule in both languages: a text without a sign is good enough (RFC-009).
+
+    The learned score is not for these texts. It took the thoughtful, written-style blogs away,
+    only in Persian. That could look like a difference between the languages.
+    """
+    signs, _ = read_signs(options)
+    folder = options.data / "personal" / "origins"
+    for language in ("fa", "en"):
+        texts = need_personal(options, language)
+        origins = folder / f"{language}.parquet"
+        show(find_signs(texts, signs[language], folder, no_sign="native"))
+        show(leave_out_topics(texts, origins, read_topics(options)[language]))
+
+
+def read_signs(options: argparse.Namespace) -> tuple[dict[str, list[Sign]], list[str]]:
+    """The signs of each language, and the names of the signs that we can learn from."""
+    with open(options.word_lists / "translation-signs.csv", encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    signs = {
+        language: [Sign(row["sign"], row["pattern"]) for row in rows if row["language"] == language]
+        for language in ("fa", "en")
+    }
+    return signs, [row["sign"] for row in rows if row["teaches"] == "yes"]
+
+
+def read_topics(options: argparse.Namespace) -> dict[str, dict[str, list[str]]]:
+    topics = {"fa": {}, "en": {}}
+    with open(options.word_lists / "left-out-topics.csv", encoding="utf-8", newline="") as file:
+        for row in csv.DictReader(file):
+            topics[row["language"]].setdefault(row["topic"], []).append(row["word"])
+    return topics
 
 
 def need_texts(options: argparse.Namespace, language: str) -> Path:

@@ -186,3 +186,10 @@ def test_a_personal_website_is_on_the_list_once_and_without_www():
     assert len(set(sites)) == len(sites)
     for _, site in sites:
         assert re.fullmatch(r"(?!www\.)[a-z0-9]+(\.[a-z]+)+", site), site
+
+
+def test_no_foreign_publisher_is_a_personal_website():
+    # So the step for personal texts doesn't have to look for foreign publishers.
+    foreign = {row["site"] for row in read("foreign-publishers")}
+
+    assert not foreign & {row["site"] for row in read("personal-sites")}

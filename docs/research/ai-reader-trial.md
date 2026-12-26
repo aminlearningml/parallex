@@ -5,7 +5,8 @@
 ## The Short Answer
 - **Chat models are not good enough at grammar.** We tried four. None passed, alone or as a pair.
 - **A small free program made only for grammar passed our limits,** on two sets of labeled sentences.
-- **On web pages it just missed our limit:** 95 of 100 right, where we asked for 96. So we don't use it on a gap yet.
+- **On web pages it just missed our limit** when it worked alone: 95 of 100 right, where we asked for 96.
+- **Two grammar programs that must agree passed on web pages:** 97 of 100. We use only their "yes".
 
 ## The Question
 Do these two words form one verb here, as in صبر کردن, or do they only stand near each other? Linguists already answered it, in the [labeled sentences](../data/corpora-and-licensing.md) of PerDT and Seraji.
@@ -73,9 +74,26 @@ We wrote the rules of each round before we saw its sentences. The limit was the 
 - **Unsure cases counted against Stanza.**
 - **The known answers:** the reader got 10, 9 and 9 of 10. We allowed one mistake.
 
-We stopped after round 3, because trying until something passes proves nothing.
+We stopped after round 3, because trying until something passes proves nothing. What came next is a different setup, with one test.
 
-**The weak spot of this test:** Claude, an AI, wrote the rules and read the sentences. No linguist has checked them.
+### Two Programs That Must Agree
+The second program is Stanza too, but its model learned from Seraji, so from other linguists. A "yes" counts only when both say it.
+
+**Practice,** on the sentences of rounds 2 and 3: about 96% of the shared "yes" answers were right, but they found only about 77%. A better program won't solve that. The linguists of PerDT label خبر دادن and حضور داشتن as a verb with an object, not as one verb, and the programs learned it from them.
+
+**So the Owner changed the job, before the test:** only a "yes" counts. Without a "yes" we know nothing, and the AI readers get no hint. For this job we report how much is found, without a limit.
+
+**The test,** once, with 100 finds on websites we had not used before:
+
+| | Result | Limit |
+| :--- | ---: | :--- |
+| Shared "yes" that is right | **97 of 100** | 96 |
+| Found, a rough estimate | 84% to 86% | none |
+| Known answers that the reader got right | 10 of 10 | 9 |
+
+With 100 sentences, the real share can be anywhere from about 92% to 99%.
+
+**The weak spot of all these tests:** Claude, an AI, wrote the rules and read the sentences. No linguist has checked them.
 
 ## What This Does Not Show
 - **Nothing about meaning.** Grammar says that دوست داشتن is one verb. It doesn't say that it means love.
@@ -86,7 +104,7 @@ We stopped after round 3, because trying until something passes proves nothing.
 ## Repeat It
 | What | Version |
 | :--- | :--- |
-| Grammar program | Stanza 1.15.1 with PyTorch 2.8.0, Persian package `perdt`, Apache 2.0 |
+| Grammar programs | Stanza 1.15.1 with PyTorch 2.8.0, Persian packages `perdt` and `seraji`, Apache 2.0 |
 | Labeled sentences | Universal Dependencies, `fa_perdt` and `fa_seraji`, CC BY-SA 4.0 |
 | Chat models | `gemma-4-26B_q4_0-it`, Gemma 4 12B, `Qwen3.5-9B-Q4_K_M`, `Ministral-3-8B-Instruct-2512-Q4_K_M`, all Apache 2.0, with llama.cpp |
 

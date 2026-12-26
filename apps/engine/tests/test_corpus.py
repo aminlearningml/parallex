@@ -1,12 +1,14 @@
 """Are the texts cleaned well, and do we always know where they came from?"""
 
 import json
+import random
 from pathlib import Path
 
+import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from parallex.corpus import Source, build_corpus, clean
+from parallex.corpus import Source, build_corpus, clean, fetch
 from parallex.corpus.fetch import pick
 
 SOURCE = Source(dataset="test/texts", version="1", folder="data", license="ODC-By 1.0")
@@ -99,3 +101,28 @@ def test_the_same_seed_picks_the_same_texts():
 
     assert pick(sizes, 50, seed=1) == pick(other_order, 50, seed=1)
     assert pick(sizes, 50, seed=1) != pick(sizes, 50, seed=2)
+
+
+def test_a_big_file_is_read_in_parts_without_losing_or_repeating_a_block(tmp_path, monkeypatch):
+    rows = [{"id": str(n), "url": "u", "file_path": "f", "text": "t"} for n in range(300)]
+    pq.write_table(pa.Table.from_pylist(rows), tmp_path / "a.parquet", row_group_size=1)
+    chance = random.Random(1)
+    positions = [chance.random() for _ in range(200)]  # Some of them hit the same block.
+    monkeypatch.setattr(fetch, "HfFileSystem", lambda: LocalHub(tmp_path))
+    monkeypatch.setattr(fetch, "pick", lambda *_: {"a.parquet": positions})
+    source = Source(dataset="d", version="1", folder="f", license="l")
+    blocks = list(fetch.read_blocks(source, 200, 1))
+
+    assert [int(block[0]["id"]) for block in blocks] == sorted({int(p * 300) for p in positions})
+    assert len(blocks) > fetch.PART
+
+
+class LocalHub:
+    def __init__(self, folder):
+        self.folder = folder
+
+    def ls(self, _, detail):
+        return [{"name": file.name, "size": 1} for file in self.folder.iterdir()]
+
+    def open(self, name):
+        return open(self.folder / name, "rb")

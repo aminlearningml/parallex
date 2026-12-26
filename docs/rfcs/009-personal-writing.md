@@ -60,14 +60,20 @@ So a forum only comes in when it is about people's lives, by name on the list. T
 ### How Much We Must Read
 | | Persian | English |
 | :--- | ---: | ---: |
-| Personal words we keep from one block | about 2,500 | about 2,600 |
-| Blocks for 10 million words | about 4,000 | about 4,000 |
-| Blocks for 20 million words | about 8,000 | about 8,000 |
+| Personal words we keep from one block | about 2,200 | about 2,400 |
+| Blocks for 40 million words | about 20,000 | about 20,000 |
 
-- One block has about 1,000 texts. In our test, reading one took about a quarter of a second. So 8,000 blocks are about half an hour of reading, plus the time to clean. The Owner's computer can be slower.
-- We keep only the personal texts, so the files stay small.
-- **We start with 10 million words**, and then look at how many practice words are clear. If too few are, we read more. We never lower the limit of 0.4.
-- These numbers come from 400 blocks of each language, read while building step 2.
+- One block has about 1,000 texts. Reading 20,000 blocks took 40 minutes for Persian and an hour for English, at the same time. The Owner's computer can be slower.
+- We keep only the personal texts, so the files stay small: less than 1 GB together.
+- We never lower the limit of 0.4 to get more clear words. We read more.
+
+**We started with 10 million words, and that was too little.** We need 100 clear words of 126 in both languages. *Read on 2026-12-26:*
+
+| Blocks per language | Persian words | Clear | English words | Clear |
+| ---: | ---: | ---: | ---: | ---: |
+| 4,000 | 10.0 million | 52 | 9.9 million | 61 |
+| 12,000 | 28.7 million | 94 | 29.2 million | 104 |
+| **20,000** | **43.1 million** | **111** | **47.4 million** | **110** |
 
 ### Where It Lives
 | What | Where |
@@ -96,6 +102,7 @@ It needs no new package.
 | Invented stories say "I" too | The exam counts them as not personal |
 | Words with "I" are more common only because we picked them | No word that we study is on the "I" list, and a test guards that |
 | Some Persian texts are translated, but don't say so | The proof sentences show it (RFC-005). With 3 bad sentences of those we read, we claim nothing |
+| Some Persian blogs have sexual stories that our word list misses | About 1% of the words. Each website counts once, so they weigh little. A longer list for these texts is a later choice |
 | Persian blogs are older | We can't fix it now. We write it with every result |
 | One busy blog decides a result | Each website already counts once |
 
@@ -124,13 +131,22 @@ The five Persian misses were a religious quote, a novel, a maths page, wishes fo
 
 English keeps its result. Its limit is the same as before, and the new rule about novels changes almost nothing there: about 2 of 2,000 texts.
 
+**Second Persian test, 2026-12-26: passed, exactly on the line.** The Owner said yes to 12 of the 15 new texts that we picked, and to 1 of the 5 that we left out. So both languages passed. But about 1 in 5 picked Persian texts may not be personal, and we say so with every result.
+
 | Other tests | Passes when |
 | :--- | :--- |
 | **Enough text** | At least 100 of the 126 practice words are clear in both languages |
 | **Practice run** | It passes its limits of RFC-001 on the personal texts alone |
 | **Small tests** | Each list has examples that must come in and that must stay out |
 
-**What we expect:** Claude read parts of 30 new Persian texts that passed the first two questions, with forums still in. About 20 looked personal. The misses were forums, lessons, religious pages, a joke and a porn story. So the exam can fail.
+**Enough text: passed** with 20,000 blocks.
+
+**Practice run: passes the limits of RFC-001.** But one limit of [RFC-004](004-how-big-a-gap.md) fails: the Engine doesn't notice enough of the jobs that we take away from a word. Between 12,000 and 20,000 blocks this did not get better. So on these texts:
+
+- The Engine opens no exam and no hard idea, because it needs a practice run that passes everything.
+- "We see no big gap" is weak evidence that two words are the same.
+
+**What we expected before the exam:** Claude read parts of 30 new Persian texts that passed the first two questions, with forums still in. About 20 looked personal. The misses were forums, lessons, religious pages, a joke and a porn story. So the exam can fail.
 
 **Non-claims:** "personal" says how a text looks to our rule. It says nothing about who the writer is. And blog writers are not all speakers of a language.
 

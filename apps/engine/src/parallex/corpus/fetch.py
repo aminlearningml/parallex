@@ -11,7 +11,8 @@ import pyarrow.parquet as pq
 from huggingface_hub import HfFileSystem
 
 COLUMNS = ["id", "url", "file_path", "text"]
-AT_ONCE = 4  # Files we read at the same time.
+AT_ONCE = 4  # Parts of files we read at the same time.
+PART = 50  # Blocks. A whole file can have hundreds of our blocks, too many for the memory.
 TRIES = 4
 
 
@@ -37,7 +38,12 @@ def read_blocks(source: Source, blocks: int, seed: int) -> Iterator[list[dict]]:
     sizes = {file["name"]: file["size"] for file in files if file["name"].endswith(".parquet")}
     places = pick(sizes, blocks, seed)
     with ThreadPoolExecutor(AT_ONCE) as pool:
-        for group in batched(places.items(), AT_ONCE, strict=False):
+        parts = [
+            (name, positions, start)
+            for name, positions in places.items()
+            for start in range(0, len(positions), PART)
+        ]
+        for group in batched(parts, AT_ONCE, strict=False):
             for texts in pool.map(lambda place: read_file(hub, *place), group):
                 yield from texts
 
@@ -55,10 +61,10 @@ def pick(sizes: dict[str, int], blocks: int, seed: int) -> dict[str, list[float]
     return places
 
 
-def read_file(hub: HfFileSystem, name: str, positions: list[float]) -> list[list[dict]]:
-    """Reads some blocks of one file. If the network fails, it tries again, then stops.
+def read_file(hub: HfFileSystem, name: str, positions: list[float], start: int) -> list[list[dict]]:
+    """Reads one part of our blocks in a file. If the network fails, it tries again, then stops.
 
-    We open each file only once: Hugging Face makes us wait after too many requests.
+    We open a file only once for each part: Hugging Face makes us wait after too many requests.
     """
     for attempt in range(1, TRIES + 1):
         try:
@@ -66,7 +72,8 @@ def read_file(hub: HfFileSystem, name: str, positions: list[float]) -> list[list
                 parquet = pq.ParquetFile(file)
                 # A set, so the same block is never read twice.
                 numbers = sorted({int(p * parquet.num_row_groups) for p in positions})
-                return [parquet.read_row_group(n, columns=COLUMNS).to_pylist() for n in numbers]
+                part = numbers[start : start + PART]
+                return [parquet.read_row_group(n, columns=COLUMNS).to_pylist() for n in part]
         except Exception:
             if attempt == TRIES:
                 raise

@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
+import type { Marking } from "../src/page/Answer.tsx";
 import { settle } from "../src/page/ask.ts";
-import { About, type Marking } from "../src/page/Popup.tsx";
+import { About } from "../src/page/Popup.tsx";
 import {
   howWasItTested,
   inWords,

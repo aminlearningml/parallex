@@ -5,7 +5,8 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { secureHeaders } from "hono/secure-headers";
 import { ask, readEngine } from "./engine.ts";
-import { type Formats, readDetails, readRuns } from "./runs.ts";
+import { type Formats, readDetails, readEvery, readRuns } from "./runs.ts";
+import { wrongNow } from "./wrong.ts";
 
 const OUR_NAMES = new Set(["localhost", "127.0.0.1"]);
 
@@ -31,6 +32,10 @@ export function makeApp(data: string, formats: Formats, page = "dist"): Hono {
     const found = await readDetails(data, context.req.param("id"), formats);
     if (!found) return context.json({ problem: "There is no such run." }, 404);
     return context.json(found, "problem" in found ? 422 : 200);
+  });
+  app.get("/api/wrong", async (context) => {
+    context.header("Cache-Control", "no-store");
+    return context.json(wrongNow((await readEvery(data, formats)).runs));
   });
   app.get("/api/engine", async (context) => {
     context.header("Cache-Control", "no-store");

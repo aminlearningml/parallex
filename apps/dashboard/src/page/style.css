@@ -458,6 +458,63 @@ dialog p {
   font-weight: 400;
 }
 
+/* The words that are wrong now. */
+.about {
+  margin: 2px 0 12px;
+}
+.square {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: 2px solid var(--color);
+  border-radius: 4px;
+  background: var(--color);
+}
+.square.right {
+  border-color: var(--good-soft);
+  background: var(--good-soft);
+}
+.square.not-enough-text {
+  background: #fff;
+}
+.square.not-tested {
+  border: 2px dotted #8390ab;
+  background: none;
+}
+.legend .square {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+}
+.wrong-now {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.wrong-now li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.wrong-now .asked {
+  flex: 0 0 140px;
+}
+.wrong-now .first {
+  flex: 1 1 320px;
+}
+.history {
+  flex: 0 1 190px;
+}
+.squares {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
 /* The start of a new value of the pressed row. */
 .changed {
   position: relative;

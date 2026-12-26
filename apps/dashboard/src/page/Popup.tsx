@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import type { Engine } from "../shared/engine.ts";
 import type { Answer, Details } from "../shared/run.ts";
-import { ask, type Marks, settle } from "./ask.ts";
+import { Found, LooksOdd, type Marking } from "./Answer.tsx";
 import { Dialog } from "./Dialog.tsx";
 import { dayOf, nameOf, percent, shareOf, timeOf } from "./graph.ts";
+import { useMarking } from "./marking.ts";
 import {
   howWasItTested,
   inWords,
@@ -12,16 +13,13 @@ import {
   whatWasTested,
   whatWeExpected,
 } from "./questions.ts";
-import { chipsOf, columnsOf, samplesAt, shuffle } from "./samples.ts";
-
-/** What the samples need to show and change the marks. */
-export type Marking = Marks & { off: boolean; mark: (answer: number, odd: boolean) => void };
+import { columnsOf, samplesAt, shuffle } from "./samples.ts";
 
 /** Opens over the graph. */
 export function Popup({ id, engine, close }: { id: string; engine: Engine; close: () => void }) {
   const [run, setRun] = useState<Details | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [marks, setMarks] = useState<Marks>({ odd: [], sent: [], problem: null });
+  const { marking, saved } = useMarking(id, engine);
 
   useEffect(() => {
     const stop = new AbortController();
@@ -30,23 +28,14 @@ export function Popup({ id, engine, close }: { id: string; engine: Engine; close
         const found = await answer.json();
         if (!answer.ok) return setProblem(found.problem);
         setRun(found);
-        setMarks({ odd: found.odd, sent: [], problem: null });
+        saved(found.odd);
       })
       .catch(() => {
         if (!stop.signal.aborted) setProblem("The dashboard's server doesn't answer.");
       });
     return () => stop.abort();
-  }, [id]);
-  useEffect(() => setMarks((before) => settle(before, engine.answered)), [engine.answered]);
+  }, [id, saved]);
 
-  const mark = async (answer: number, odd: boolean) => {
-    try {
-      const request = await ask({ kind: "mark", run: id, answer, odd });
-      setMarks((now) => ({ ...now, sent: [...now.sent, { request, answer, odd }], problem: null }));
-    } catch (error) {
-      setMarks((now) => ({ ...now, problem: (error as Error).message }));
-    }
-  };
   return (
     <Dialog
       title={run ? nameOf(run) : "One moment"}
@@ -54,12 +43,7 @@ export function Popup({ id, engine, close }: { id: string; engine: Engine; close
       close={close}
     >
       {problem && <p role="alert">{problem}</p>}
-      {run && (
-        <About
-          run={run}
-          marking={{ ...marks, off: engine.state === "off" || engine.state === "missing", mark }}
-        />
-      )}
+      {run && <About run={run} marking={marking} />}
     </Dialog>
   );
 }
@@ -199,8 +183,6 @@ function Samples({ answers, marking }: { answers: Answer[]; marking: Marking }) 
 
 function Sample(props: { answer: Answer; place: number; marking: Marking }) {
   const { answer, place, marking } = props;
-  const odd = marking.odd.includes(place);
-  const saving = marking.sent.some((mark) => mark.answer === place);
   return (
     <tr className={answer.mark.replaceAll(" ", "-")}>
       <td className="asked">
@@ -212,13 +194,7 @@ function Sample(props: { answer: Answer; place: number; marking: Marking }) {
         </span>
       </td>
       <td>
-        <div className="first">
-          {chipsOf(answer).map(({ place, word, correct }) => (
-            <span key={word} className={correct ? "correct" : undefined}>
-              {place}. <bdi>{word}</bdi>
-            </span>
-          ))}
-        </div>
+        <Found answer={answer} />
       </td>
       <td className="mark">
         {answer.mark}
@@ -229,15 +205,7 @@ function Sample(props: { answer: Answer; place: number; marking: Marking }) {
         )}
       </td>
       <td>
-        <button
-          type="button"
-          className="odd"
-          aria-pressed={odd}
-          disabled={marking.off || saving}
-          onClick={() => marking.mark(place, !odd)}
-        >
-          {saving ? "Saving…" : odd ? "Marked as odd" : "Looks odd"}
-        </button>
+        <LooksOdd place={place} marking={marking} />
       </td>
     </tr>
   );

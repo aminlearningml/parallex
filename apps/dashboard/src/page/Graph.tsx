@@ -16,13 +16,15 @@ import {
 type Shown = {
   runs: Run[];
   open: (id: string) => void;
+  /** The run that the Engine is doing now. */
+  now: string | null;
   /** The attribute whose row is pressed. */
   chosen: Attribute | null;
   choose: (attribute: Attribute) => void;
 };
 
 /** One dot for each run, from old to new, a black line for what we expected, and the attributes. */
-export function Graph({ runs, open, chosen, choose }: Shown) {
+export function Graph({ runs, open, now, chosen, choose }: Shown) {
   const starts = chosen ? partsOf(runs, chosen).map((part) => part.start) : [];
   const low = lowest(runs);
   const box = useRef<HTMLDivElement>(null);
@@ -64,7 +66,7 @@ export function Graph({ runs, open, chosen, choose }: Shown) {
                   onClick={() => open(run.id)}
                 >
                   <span className="column" style={{ height: HEIGHT }}>
-                    <Dot run={run} low={low} />
+                    <Dot run={run} low={low} now={run.id === now} />
                   </span>
                   <span className="under">
                     <span>{timeOf(run.date)}</span>
@@ -109,8 +111,8 @@ function Row(props: { attribute: Attribute; runs: Run[]; on: boolean; choose: ()
   );
 }
 
-function Dot({ run, low }: { run: Run; low: number }) {
-  if (!run.score) return <span className="no-result">no result</span>;
+function Dot({ run, low, now }: { run: Run; low: number; now: boolean }) {
+  if (!run.score) return <span className="no-result">{now ? "running" : "no result"}</span>;
   const share = shareOf(run.score);
   const top = fromTop(share, low);
   const expected = fromTop(run.score.expected.share, low);

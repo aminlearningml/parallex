@@ -1,13 +1,19 @@
 import { useState } from "react";
+import type { Engine } from "../shared/engine.ts";
 import type { Runs } from "../shared/run.ts";
 import { Different } from "./Different.tsx";
 import type { Attribute } from "./different.ts";
+import { EngineNow, NewRun, type Sending } from "./Engine.tsx";
 import { Graph } from "./Graph.tsx";
 import { Popup } from "./Popup.tsx";
 
-/** `found` is null until the first answer of the server. */
-export function Page({ found, lost }: { found: Runs | null; lost: boolean }) {
+type Shown = { found: Runs | null; engine: Engine | null; lost: boolean };
+
+/** `found` and `engine` are null until the first answer of the server. */
+export function Page({ found, engine, lost }: Shown) {
   const [open, setOpen] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [sent, setSent] = useState<Sending | null>(null);
   const [chosen, setChosen] = useState<Attribute | null>(null);
   return (
     <main>
@@ -20,6 +26,9 @@ export function Page({ found, lost }: { found: Runs | null; lost: boolean }) {
           The dashboard's server doesn't answer. Start it again, and this page continues by itself.
         </p>
       )}
+      {engine && !lost && (
+        <EngineNow engine={engine} sent={sent} start={() => setAsking(true)} open={setOpen} />
+      )}
       {found && (
         <>
           <section className="card">
@@ -29,15 +38,14 @@ export function Page({ found, lost }: { found: Runs | null; lost: boolean }) {
                 <Graph
                   runs={found.runs}
                   open={setOpen}
+                  now={engine?.running?.run ?? null}
                   chosen={chosen}
                   choose={(attribute) => setChosen(attribute === chosen ? null : attribute)}
                 />
                 <Different runs={found.runs} chosen={chosen} open={setOpen} />
               </>
             ) : (
-              <p>
-                There are no runs yet. Make one with: <code>parallex run --reason "why"</code>
-              </p>
+              <p>There are no runs yet.</p>
             )}
           </section>
           {found.problems.length > 0 && (
@@ -54,7 +62,13 @@ export function Page({ found, lost }: { found: Runs | null; lost: boolean }) {
           )}
         </>
       )}
-      {open && <Popup key={open} id={open} close={() => setOpen(null)} />}
+      {asking && (
+        <NewRun
+          close={() => setAsking(false)}
+          sent={(request) => setSent({ request, at: Date.now() })}
+        />
+      )}
+      {open && engine && <Popup key={open} id={open} engine={engine} close={() => setOpen(null)} />}
     </main>
   );
 }

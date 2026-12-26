@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
-import { About } from "../src/page/Popup.tsx";
+import { settle } from "../src/page/ask.ts";
+import { About, type Marking } from "../src/page/Popup.tsx";
 import {
   howWasItTested,
   inWords,
@@ -11,6 +12,10 @@ import {
 } from "../src/page/questions.ts";
 import { AT_ONCE, chipsOf, samplesAt, shuffle } from "../src/page/samples.ts";
 import { makeAnswer, makeDetails } from "./example.ts";
+
+function marking(more: Partial<Marking> = {}): Marking {
+  return { odd: [], sent: [], problem: null, off: false, mark: () => {}, ...more };
+}
 
 const exam = makeDetails({
   kind: "exam",
@@ -48,7 +53,9 @@ test("it says what the numbers don't show", () => {
     "The run passed. 1 more had too little text, so they don't count. 1 of its 2 tests passed.",
   );
   // And it names the one that did not pass.
-  expect(renderToStaticMarkup(<About run={run} />)).toContain("two: <strong>can&#x27;t tell");
+  expect(renderToStaticMarkup(<About run={run} marking={marking()} />)).toContain(
+    "two: <strong>can&#x27;t tell",
+  );
 });
 
 test("every order of the samples is about as likely", () => {
@@ -102,16 +109,72 @@ test("the correct word stands at its own place, also when it is far down", () =>
 
 test("a run that broke still says what it was for", () => {
   const page = renderToStaticMarkup(
-    <About run={makeDetails({ score: null, answers: [], tests: [] })} />,
+    <About
+      run={makeDetails({ score: null, answers: [], tests: [], step: "the other tests" })}
+      marking={marking()}
+    />,
   );
 
   expect(page).toContain("to try it");
   expect(page).toContain("There is no result");
+  expect(page).toContain("The last step it reached: the other tests.");
 });
 
 test("words from the web are shown as text, never as part of the page", () => {
   const bad = makeAnswer({ asked: "<img src=x>", first: ["<script>"], correct: "<b>" });
-  const page = renderToStaticMarkup(<About run={makeDetails({ answers: [bad] })} />);
+  const page = renderToStaticMarkup(
+    <About run={makeDetails({ answers: [bad] })} marking={marking()} />,
+  );
 
   expect(page).not.toMatch(/<img|<script|<b>/);
+});
+
+test("a mark shows as saved only when the Engine says so", () => {
+  const sent = [
+    { request: "a", answer: 3, odd: true },
+    { request: "b", answer: 1, odd: false },
+    { request: "c", answer: 7, odd: true },
+  ];
+  const before = { odd: [1], sent, problem: null };
+  const answered = (request: string, status: "done" | "refused", why: string | null = null) => ({
+    request,
+    status,
+    why,
+    run: null,
+    step: null,
+  });
+
+  expect(settle(before, [answered("other", "done")])).toBe(before);
+  expect(settle(before, [answered("b", "done"), answered("a", "done")])).toEqual({
+    odd: [3],
+    sent: [sent[2]],
+    problem: null,
+  });
+  expect(settle(before, [answered("c", "refused", "no such run")])).toEqual({
+    odd: [1],
+    sent: sent.slice(0, 2),
+    problem: "no such run",
+  });
+});
+
+test("the marks stand next to their own sample, in any order", () => {
+  const run = makeDetails({
+    answers: [makeAnswer({ asked: "one" }), makeAnswer({ asked: "two" })],
+  });
+  const show = (more: Partial<Marking>) => {
+    const page = renderToStaticMarkup(<About run={run} marking={marking(more)} />);
+    const samples = page.split("<li").filter((part) => part.includes('class="asked"'));
+    return Object.fromEntries(
+      samples.map((part) => [
+        /<bdi>(\w+)/.exec(part)?.[1],
+        /class="odd".*?>([^<]+)</.exec(part)?.[1],
+      ]),
+    );
+  };
+
+  expect(show({ odd: [1] })).toEqual({ one: "Looks odd", two: "Marked as odd" });
+  expect(show({ sent: [{ request: "a", answer: 0, odd: true }] })).toEqual({
+    one: "Saving…",
+    two: "Looks odd",
+  });
 });

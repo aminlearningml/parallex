@@ -139,6 +139,7 @@ test("the graph gets no answers, so the list stays small", async () => {
     "date",
     "reason",
     "score",
+    "step",
     "tooLittle",
     "attributes",
     "code",

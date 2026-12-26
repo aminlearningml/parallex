@@ -1,8 +1,10 @@
-// The small server. It gives the page its files and the runs, and nothing else.
+// The small server. It gives the page its files and the runs, and leaves requests for the Engine.
 
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { secureHeaders } from "hono/secure-headers";
+import { ask, readEngine } from "./engine.ts";
 import { type Formats, readDetails, readRuns } from "./runs.ts";
 
 const OUR_NAMES = new Set(["localhost", "127.0.0.1"]);
@@ -29,6 +31,20 @@ export function makeApp(data: string, formats: Formats, page = "dist"): Hono {
     const found = await readDetails(data, context.req.param("id"), formats);
     if (!found) return context.json({ problem: "There is no such run." }, 404);
     return context.json(found, "problem" in found ? 422 : 200);
+  });
+  app.get("/api/engine", async (context) => {
+    context.header("Cache-Control", "no-store");
+    return context.json(await readEngine(data, formats));
+  });
+  app.post("/api/requests", bodyLimit({ maxSize: 10_000 }), async (context) => {
+    // Another website can send us a form, but the browser always says where it comes from.
+    if (context.req.header("Origin") !== new URL(context.req.url).origin) {
+      return context.json({ problem: "Only our own page can ask." }, 403);
+    }
+    const wish = await context.req.json().catch(() => null);
+    const asked = await ask(data, formats, wish);
+    if ("problem" in asked) return context.json({ problem: asked.problem }, asked.status);
+    return context.json(asked, 202);
   });
   app.use("*", serveStatic({ root: page }));
   return app;

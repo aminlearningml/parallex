@@ -1,7 +1,8 @@
 """Waits for requests of the dashboard, and does them one by one (RFC-007).
 
-It is a very small message queue: the dashboard leaves a file, and we pick it up. We only start
-practice runs. An exam opens once, so a person types that command.
+It is a very small message queue: the dashboard leaves a file, and we pick it up. A request can ask
+for two things: a practice run, or a mark on a sample that looks odd. An exam opens once, so a
+person types that command.
 """
 
 import json
@@ -12,10 +13,13 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
-FORMAT = 1  # Of the request and of progress.json. The formats are in contracts/.
+FORMAT = 1  # Of the request, of progress.json and of marks.json. The formats are in contracts/.
 OLDEST = 60  # Seconds. An older request came when nobody was waiting, so it must not start now.
 LONGEST_REASON = 300
 REMEMBER = 10  # How many answers to requests we keep in progress.json.
+
+# What a request must say, next to its format, its kind and when it was made.
+FIELDS = {"practice": {"reason"}, "mark": {"run", "answer", "odd"}}
 
 DONE, REFUSED, BROKE = "done", "refused", "broke"
 
@@ -111,6 +115,11 @@ def do_request(file: Path, command: list[str], progress: Progress, every: float)
     asked = read_request(text)
     if why := refusal(asked, now()):
         progress.answer(file.stem, REFUSED, why)
+    elif asked["kind"] == "mark":
+        if why := save_mark(progress.file.parent / "runs", asked):
+            progress.answer(file.stem, REFUSED, why)
+        else:
+            progress.answer(file.stem, DONE, run=asked["run"])
     else:
         start_run(file.stem, " ".join(asked["reason"].split()), command, progress, every)
 
@@ -126,10 +135,15 @@ def refusal(asked: object, at: datetime) -> str | None:
     """Why we don't do this. None: we do it."""
     if not isinstance(asked, dict) or asked.get("format") != FORMAT:
         return "This is not a request that the Engine knows."
-    if asked.get("kind") != "practice":
+    if asked.get("kind") not in tuple(FIELDS):  # A tuple, because a kind can be anything.
         return "Only a practice run can start this way. An exam is opened by typing the command."
-    if set(asked) != {"format", "kind", "reason", "asked"}:
+    if set(asked) != {"format", "kind", "asked"} | FIELDS[asked["kind"]]:
         return "The request asks for something that the Engine doesn't know."
+    if asked["kind"] == "mark":
+        # A mark starts nothing, so it may also be old: we made it wait, during a run.
+        kinds = {"run": str, "answer": int, "odd": bool}
+        fits = all(type(asked[name]) is kind for name, kind in kinds.items())
+        return None if fits else "The mark is not complete."
     reason = asked["reason"]
     if not isinstance(reason, str) or not reason.strip():
         return "Every run needs a reason: what is it for?"
@@ -141,6 +155,27 @@ def refusal(asked: object, at: datetime) -> str | None:
         return "The request doesn't say when it was made."
     if abs(age) > OLDEST:
         return "The request is too old: the Engine was off or busy. Please ask again."
+    return None
+
+
+def save_mark(runs: Path, asked: dict) -> str | None:
+    """Saves in marks.json that a sample looks odd, or takes that back. Says why if it can't."""
+    # The name comes from outside. So we only accept a folder that is really there.
+    folder = next((run for run in runs.glob("*/") if run.name == asked["run"]), None)
+    if folder is None or not (folder / "answers.json").exists():
+        return "There is no such run, or it has no answers."
+    answers = json.loads((folder / "answers.json").read_text(encoding="utf-8"))["answers"]
+    number = asked["answer"]
+    if not 0 <= number < len(answers):
+        return "There is no such sample in this run."
+    file = folder / "marks.json"
+    before = json.loads(file.read_text(encoding="utf-8"))["marks"] if file.exists() else []
+    marks = [mark for mark in before if mark["answer"] != number]
+    if asked["odd"]:
+        words = {name: answers[number][name] for name in ("asked", "correct")}
+        date = now().isoformat(timespec="seconds")
+        marks.append({"answer": number} | words | {"date": date})
+    write_json(file, {"format": FORMAT, "marks": marks})
     return None
 
 

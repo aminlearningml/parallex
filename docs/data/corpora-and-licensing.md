@@ -38,6 +38,9 @@ These are **not** a corpus. We never learn from them or show them as proof sente
 | :--- | :--- | :--- | :--- |
 | [UD Persian PerDT](https://universaldependencies.org/treebanks/fa_perdt/index.html) | Sentences with grammar marked by linguists | 29,107 sentences | CC BY-SA 4.0 |
 | [UD Persian Seraji](https://universaldependencies.org/treebanks/fa_seraji) | The same | 5,997 sentences | CC BY-SA 4.0 |
+| [XL-WiC, Persian](https://huggingface.co/datasets/BramVanroy/xlwic_wn) | Two sentences with the same word. A label says if it means the same in both | 1,000 pairs: 200 used, 800 still closed | CC BY-NC 4.0, so **not for commercial use** |
+
+The Owner agreed to XL-WiC on 2026-12-26, to test the AI reader ([result](../research/ai-reader-trial.md#5-two-meanings-of-one-word)). We don't put its sentences in Git.
 
 ## Persian-Specific Normalization Notes (Verify in Spike)
 - Arabic vs. Persian character variants (e.g., `ي`/`ی`, `ك`/`ک`)

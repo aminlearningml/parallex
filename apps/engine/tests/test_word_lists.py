@@ -95,6 +95,7 @@ def test_the_hard_ideas_that_are_open():
     assert ideas == {
         "fear": ["fear", "scared", "afraid of", "ترس", "وحشت", "هراس"],
         "worry": ["worry", "worried", "نگرانی", "نگران"],
+        "luck": ["luck", "lucky", "unlucky", "خوش شانس", "بد شانس"],
     }
 
 

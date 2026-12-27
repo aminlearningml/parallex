@@ -18,6 +18,7 @@ from parallex.corpus import Card, find_phrases, find_words
 from parallex.evidence import Sentence, write_test_page
 
 PAGE, RECORD = "read-this.html", "look-up.json"
+COMMAND = "docker compose -f apps/engine/compose.yaml run --rm engine parallex films"
 ANSWER = re.compile(r"(\d+)\s*([yn?])")
 SEEN = "seen"
 NOT_SEEN = "not seen"
@@ -77,12 +78,14 @@ class LookUps:
         folder.mkdir(parents=True)
         write_test_page(
             f"{asked.word} in films",
-            f"Does the marked word mean this: {asked.meaning}? For each number, write y (yes), "
-            f"n (no) or ? (unclear), such as: 1y 2n 3?",
+            f"Does the marked word mean this: {asked.meaning}? Choose yes, no or unclear for each "
+            "line. If the word is only a part of a combined word, such as شیر in شیر برنج (rice "
+            "pudding), choose no. At the end, the page shows the command that saves your answers.",
             picked,
             "fa",
             longest,
             folder / PAGE,
+            command=f'{COMMAND} "{asked.word}" --answers "ANSWERS"',
         )
         save(folder, record)
         return folder

@@ -1,9 +1,12 @@
 """Makes one web page with the sentences to read (RFC-005).
 
-The sentences come from strangers. So the page has no scripts, and everything they wrote is shown
-as plain text: a link or code in a sentence does nothing.
+The sentences come from strangers. So everything they wrote is shown as plain text: a link or code
+in a sentence does nothing. Most pages have no scripts. A page with buttons has one, our own, and
+the browser runs only a script with exactly that fingerprint.
 """
 
+import base64
+import hashlib
 from dataclasses import dataclass
 from html import escape
 from pathlib import Path
@@ -18,7 +21,8 @@ START = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy"
+  content="default-src 'none'; style-src 'unsafe-inline'$scripts">
 <title>$title</title>
 <style>
   :root { color-scheme: light dark; }
@@ -30,6 +34,9 @@ START = """<!DOCTYPE html>
   .around, .site { opacity: 0.65; font-size: 0.85em; }
   mark { padding: 0 0.15em; border-radius: 0.2em; background: #ffe08a; color: #000; }
   mark.bridge { background: #a9d8ff; }
+  .choice label { margin-inline-end: 1.2rem; cursor: pointer; }
+  textarea { box-sizing: border-box; width: 100%; font: 14px/1.5 ui-monospace, monospace; }
+  button { font: inherit; padding: 0.3rem 1rem; }
 </style>
 </head>
 <body>
@@ -43,6 +50,27 @@ BOTH_MARKS = (
     "bridge word near it."
 )
 ONE_MARK = "<mark>This</mark> is the word to check."
+CHOICES = (("y", "yes"), ("n", "no"), ("?", "unclear"))
+# Puts the answers into the command. The page can't save anything itself.
+SCRIPT = """
+const list = document.querySelector("ol"), box = document.querySelector("textarea");
+const left = document.querySelector("#left"), copy = document.querySelector("button");
+function update() {
+  const lines = [...list.children].map((line) => line.querySelector("input:checked"));
+  const open = lines.flatMap((chosen, place) => (chosen ? [] : [place + 1]));
+  copy.disabled = box.hidden = open.length > 0;
+  left.textContent = open.length ? "Still to answer: " + open.join(", ") : "All lines answered.";
+  const answers = lines.map((chosen, place) => place + 1 + (chosen ? chosen.value : ""));
+  box.value = box.dataset.command.replace("ANSWERS", answers.join(" "));
+  copy.textContent = "Copy the command";
+}
+list.addEventListener("change", update);
+copy.addEventListener("click", () => {
+  box.select();
+  if (document.execCommand("copy")) copy.textContent = "Copied";
+});
+update();
+"""
 
 
 @dataclass(frozen=True)
@@ -83,16 +111,46 @@ def write_page(
 
 
 def write_test_page(
-    title: str, task: str, sentences: list[Sentence], language: str, longest: int, file: Path
+    title: str,
+    task: str,
+    sentences: list[Sentence],
+    language: str,
+    longest: int,
+    file: Path,
+    command: str = "",
 ) -> None:
-    """One list of sentences, to test a reason or the meaning of a word."""
+    """One list of sentences, to test a reason or the meaning of a word.
+
+    With a `command`, each sentence gets buttons: yes, no and unclear. The page then shows the
+    command to type, with the answers in the place of ANSWERS.
+    """
     bridge = any(one.bridge_start != one.word_start for one in sentences)
-    save([start(title, task, bridge), show_sentences(sentences, language, longest)], file)
+    parts = [
+        start(title, task, bridge, script=SCRIPT if command else ""),
+        show_sentences(sentences, language, longest, buttons=bool(command)),
+    ]
+    if command:
+        parts += [
+            "<h2>Save your answers</h2>",
+            '<p id="left"></p>',
+            f'<textarea dir="ltr" rows="4" readonly data-command="{escape(command)}"></textarea>',
+            "<p><button>Copy the command</button></p>",
+            "<p>Paste it in the terminal, in the project folder. The page doesn't save your "
+            "answers, so do this before you close it.</p>",
+            f"<script>{SCRIPT}</script>",
+        ]
+    save(parts, file)
 
 
-def start(title: str, task: str, bridge: bool = True) -> str:
+def start(title: str, task: str, bridge: bool = True, script: str = "") -> str:
     marks = BOTH_MARKS if bridge else ONE_MARK
-    return Template(START).substitute(title=escape(title), task=escape(task), marks=marks)
+    allowed = ""
+    if script:
+        fingerprint = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
+        allowed = f"; script-src 'sha256-{fingerprint}'"
+    return Template(START).substitute(
+        title=escape(title), task=escape(task), marks=marks, scripts=allowed
+    )
 
 
 def save(parts: list[str], file: Path) -> None:
@@ -112,16 +170,27 @@ def count(language: str, pair: Pair, found: Found) -> str:
     )
 
 
-def show_sentences(sentences: list[Sentence], language: str, longest: int) -> str:
+def show_buttons(number: int) -> str:
+    labels = [
+        f'<label><input type="radio" name="line{number}" value="{value}"> {name}</label>'
+        for value, name in CHOICES
+    ]
+    return f'<p class="choice" lang="en" dir="ltr">{"".join(labels)}</p>'
+
+
+def show_sentences(
+    sentences: list[Sentence], language: str, longest: int, buttons: bool = False
+) -> str:
     direction = "rtl" if language == "fa" else "ltr"
     lines = [f'<ol lang="{language}" dir="{direction}">']
-    for one in sentences:
+    for number, one in enumerate(sentences, start=1):
         lines += [
             "<li>",
             f'<p class="around">{escape(last_words(one.before, longest // 2))}</p>',
             f"<p>{show(one, longest)}</p>",
             f'<p class="around">{escape(first_words(one.after, longest // 2))}</p>',
             f'<p class="site"><bdi>{escape(one.site)}</bdi></p>',
+            *([show_buttons(number)] if buttons else []),
             "</li>",
         ]
     return "\n".join([*lines, "</ol>"])

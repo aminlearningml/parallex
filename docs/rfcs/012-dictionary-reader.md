@@ -128,8 +128,13 @@ The old questions of RFC-006 leave the code. Their results stay in the docs.
 ## Step-by-Step Build Plan
 Each step is one pull request, and we can stop after any of them.
 
-1. **The dictionary.** `parallex dictionary` makes the lists. We report how many of our words it has.
-2. **Read one gap** with the pretend AI: the lists, the question, the counting.
+1. **The dictionary.** `parallex dictionary` makes the lists. We report how many of our words it has. *Done: [the numbers](../data/corpora-and-licensing.md#dictionary-lists-of-meanings-only).*
+2. **Read one gap** with the pretend AI: the lists, the question, the counting. *Built. These details were still open:*
+   - *The reader gets all 20 sentences at once, mixed. The Engine still takes the suggestion only from the first 10.*
+   - *"Most of them" means more than 5 of the first 10.*
+   - *If both words are normal, they must be normal in the same sentences.*
+   - *An idea can have several words. If the dictionary misses one, its sentences agree with nothing. With more than 2 of them in either ten, the answer is "can't tell".*
+   - *Of a sentence with more than 60 words, the reader sees the part around the word.*
 3. **Hidden meanings.** Count how many words can be used, and put the exam words aside. If there are fewer than 60 good words, we stop and talk, because 30 are for practice and 30 for the exam.
 4. **Practice,** at most three times, with the real model on the Owner's computer.
 5. **The exam, once.** We look at the result together.

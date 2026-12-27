@@ -1,4 +1,4 @@
-"""Finds real sentences that show why a big gap is there (RFC-005).
+"""Finds real sentences that show why a big gap is there (RFC-005, RFC-012).
 
 This file is the front door. Other parts of the Engine use only these names.
 """
@@ -6,6 +6,7 @@ This file is the front door. Other parts of the Engine use only these names.
 from parallex.evidence.check import write_sentences
 from parallex.evidence.page import Gap, write_page, write_test_page
 from parallex.evidence.pick import Found, Pair, Sentence, pick_sentences
+from parallex.evidence.picks import Rule, ask_meanings, conclude, look_up, read_picks
 from parallex.evidence.reading import KINDS, Limits, Reading, conclusion, read_sentences
 
 __all__ = [
@@ -15,9 +16,14 @@ __all__ = [
     "Limits",
     "Pair",
     "Reading",
+    "Rule",
     "Sentence",
+    "ask_meanings",
+    "conclude",
     "conclusion",
+    "look_up",
     "pick_sentences",
+    "read_picks",
     "read_sentences",
     "write_page",
     "write_sentences",

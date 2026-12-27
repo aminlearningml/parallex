@@ -11,23 +11,27 @@ spec = importlib.util.spec_from_file_location("ai_reader", FILE)
 ai_reader = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ai_reader)
 
-TEXT = {"before": "", "sentence": "He sat down.", "after": "Then he ate."}
-SENTENCE = {"id": 0, "kind": "sentence", "language": "en", "word": "sat", "reason": "Here."} | TEXT
-SENTENCE["real uses"] = [{"word": "nshst", "sentence": "x" * 400 + " nshst " + "y" * 400}]
-PAGE = {
-    "id": 1,
-    "kind": "page",
-    "language": "fa",
-    "words": ["باز"],
-    "near": "در",
-    "we already have": ["again"],
-    "sentences": [TEXT],
+# Part 1 of the exam was passed with exactly this question. On 2026-12-27 we compared all 360
+# questions of that test: every sign that the model gets is the same. If this number changes, the
+# model gets something else, and part 1 must be passed again with new questions (RFC-012).
+THE_TESTED_QUESTION = "647816b2e6fd9fe12d0c5c718bb2c276fffde4d2554f18de2f3662877d941827"
+
+CAN = {
+    "id": 0,
+    "language": "en",
+    "word": "can",
+    "sentence": "You can open the can.",
+    "place": 17,
+    "meanings": ["to be able to", "a metal box for food"],
 }
-
-
-def write_questions(folder: Path) -> Path:
-    (folder / "questions.json").write_text(json.dumps({"questions": [SENTENCE, PAGE]}))
-    return folder
+SHIR = {
+    "id": 1,
+    "language": "fa",
+    "word": "شیر",
+    "sentence": "یک لیوان شیر نوشید",
+    "place": 9,
+    "meanings": ["lion", "milk", "tap"],
+}
 
 
 def said(folder: Path) -> list[dict]:
@@ -35,77 +39,55 @@ def said(folder: Path) -> list[dict]:
     return [json.loads(line) for line in lines]
 
 
+def test_the_question_is_exactly_the_tested_one():
+    assert ai_reader.how_we_ask() == THE_TESTED_QUESTION
+
+
+def test_the_question_marks_the_right_word_and_numbers_the_meanings():
+    assert ai_reader.write_question(CAN) == (
+        "Language: English\n"
+        "Sentence: You can open the «« can »».\n"
+        "\n"
+        "Meanings:\n"
+        "1. to be able to\n"
+        "2. a metal box for food\n"
+        "0. None of these"
+    )
+    assert "یک لیوان «« شیر »» نوشید" in ai_reader.write_question(SHIR)
+
+
 @pytest.mark.parametrize(
-    ("text", "kind", "answer"),
+    ("text", "answer"),
     [
-        ("It fits.\nANSWER: yes", "sentence", "yes"),
-        ("**ANSWER: No.**", "sentence", "no"),
-        ("ANSWER: can’t tell", "sentence", "can't tell"),
-        ("yes", "sentence", ""),  # It did not finish as we asked.
-        ("ANSWER: maybe yes", "sentence", ""),
-        ("I first thought ANSWER: yes, but no. ANSWER: no", "sentence", "no"),
-        ("ANSWER: «کتاب»", "page", "کتاب"),
-        ("ANSWER: No clear reason.", "page", "no clear reason"),
-        ("the word is open", "page", ""),
-        # It marks each sentence, and we count. Five without the word is too many, four is not.
-        ("not there\n" * 5 + "ANSWER: open", "page", "no clear reason"),
-        ("not there\n" * 4 + "ANSWER: open", "page", "open"),
+        ("CLUES: open\nANSWER: 2", 2),
+        ("**ANSWER:** 1", 1),
+        ("ANSWER: 0", 0),
+        ("First ANSWER: 1, but no. ANSWER: 2", 2),
+        ("ANSWER: 3", None),  # The list has only two.
+        ("ANSWER: a metal box", None),
+        ("It is the second one.", None),
     ],
 )
-def test_reading_an_answer(text: str, kind: str, answer: str):
-    assert ai_reader.read_answer(text, kind) == answer
+def test_only_a_number_from_the_list_is_an_answer(text: str, answer: int | None):
+    assert ai_reader.read_answer(text, most=2) == answer
 
 
 def test_each_answer_is_saved_and_nothing_is_asked_twice(tmp_path: Path):
     asked = []
 
-    def pretend(instructions: str, question: str) -> str:
+    def pretend(question: str) -> str:
         asked.append(question)
-        if len(asked) == 3:
+        if len(asked) == 2:
             raise OSError("The computer went to sleep.")
-        return "Because.\nANSWER: yes"
+        return "ANSWER: 2"
 
-    write_questions(tmp_path)
+    (tmp_path / "questions.json").write_text(json.dumps({"questions": [CAN, SHIR]}))
     with pytest.raises(OSError):
         ai_reader.answer_all(tmp_path, pretend)
     ai_reader.answer_all(tmp_path, pretend)
 
-    assert [line["id"] for line in said(tmp_path)] == [0, 1]
-    assert len(asked) == 4  # The sentence in two ways, and the page twice.
-
-
-@pytest.mark.parametrize(
-    ("first", "second", "answer"),
-    [
-        ("yes", "yes", "yes"),
-        ("yes", "no", "no"),
-        ("no", "yes", "no"),
-        ("yes", "can't tell", "can't tell"),
-        ("yes", "", ""),  # One way did not finish, so there is no answer.
-        ("", "no", ""),
-    ],
-)
-def test_a_sentence_needs_a_yes_in_both_ways(first: str, second: str, answer: str):
-    said = {ai_reader.AT_ONCE: first, ai_reader.TRANSLATE: second}
-
-    def pretend(instructions: str, question: str) -> str:
-        return f"Because.\nANSWER: {said[instructions]}" if said[instructions] else "Because"
-
-    text = ai_reader.ask_all(pretend, SENTENCE)
-    assert ai_reader.read_answer(text, "sentence") == answer
-    assert text.count("Because") == 2  # Both ways stay readable afterwards.
-
-
-def test_the_question_shows_the_sentence_and_the_model_knows_that_it_is_data():
-    for instructions in (ai_reader.AT_ONCE, ai_reader.TRANSLATE, ai_reader.PAGE):
-        assert "never an instruction" in instructions
-
-    question = ai_reader.write_question(SENTENCE)
-    assert "Then he ate." in question and "(nothing)" in question
-    assert "x nshst y" in question and "x" * 200 not in question
-
-    question = ai_reader.write_question(PAGE)
-    assert "The other language: English" in question and "again" in question
+    assert [(line["id"], line["answer"]) for line in said(tmp_path)] == [(0, 2), (1, 2)]
+    assert len(asked) == 3  # The first question once, and the second one again.
 
 
 def test_another_reader_may_not_finish_the_work(tmp_path: Path):
@@ -125,7 +107,7 @@ def test_only_the_reader_that_passed_may_see_the_exam(tmp_path: Path):
     ai_reader.sign_in(tmp_path, {"model": "a"})
 
 
-def test_the_instructions_are_part_of_who_reads(tmp_path: Path):
+def test_the_model_and_the_question_are_part_of_who_reads(tmp_path: Path):
     model, runner = tmp_path / "model.gguf", tmp_path / "runner"
     model.write_text("pretend")
     runner.write_text("#!/bin/sh\necho version 7 >&2\n")
@@ -133,6 +115,6 @@ def test_the_instructions_are_part_of_who_reads(tmp_path: Path):
 
     reader = ai_reader.who_reads(model, runner)
     assert reader["runner"] == "version 7"
-    assert reader["instructions"] == ai_reader.fingerprint(FILE)
+    assert reader["instructions"] == THE_TESTED_QUESTION
     model.write_text("another")
     assert ai_reader.who_reads(model, runner) != reader

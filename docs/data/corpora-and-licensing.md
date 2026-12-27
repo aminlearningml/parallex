@@ -47,7 +47,20 @@ This is **not** a corpus either. It tells the AI reader which meanings a word ca
 
 | Source | What it is | Size | License |
 | :--- | :--- | :--- | :--- |
-| [English Wiktionary](https://dumps.wikimedia.org/enwiktionary/), copy of 2026-12-01 | Meanings of English and Persian words, explained in English | 2.0 GB. About 17,800 Persian entries | CC BY-SA 4.0 |
+| [English Wiktionary](https://dumps.wikimedia.org/enwiktionary/), copy of 2026-12-01 | Meanings of English and Persian words, explained in English | 2.0 GB. We use 16,360 English words that have a Persian translation, and 17,520 Persian words | CC BY-SA 4.0 |
+
+`parallex dictionary` makes the lists. On 2026-12-27 it found this:
+
+| Our words | In the dictionary | With a normal meaning |
+| :--- | :--- | :--- |
+| 173 everyday words, English | 170 | 166 |
+| 173 everyday words, Persian | 173 | 163 |
+| 48 words and phrases of our ideas, English | 42 | 37 |
+| 53 words and phrases of our ideas, Persian | 50 | 43 |
+
+- **A normal meaning** leads to our word in the other language ([RFC-012](../rfcs/012-dictionary-reader.md)). Without one, the AI reader's answer is "can't tell".
+- **Most missing words are forms,** such as *loved* and *children*, or phrases, such as خوش شانس. We don't add them by hand.
+- **A missing link is not a missing word.** *Luck* is there, but not one of its translations is a word that we chose for luck.
 
 ## Sources for "One Word or Two" (Spelling Only)
 These are **not** a corpus. They only say if two parts are one word, and are never proof. Chosen in [ADR-008](../adr/008-one-word-or-two.md). Not in use yet, because the design comes first.

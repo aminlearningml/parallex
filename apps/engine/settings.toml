@@ -88,3 +88,13 @@ license = "Unclear (the uploader says CC0)"
 [look_up]
 lines = 20 # At most so many to read, each from another video.
 needed = 3 # So many must have the meaning. With all lines read and fewer than this: "not seen".
+
+# The dictionary that lists the meanings of a word (RFC-012, ADR-009). It is never counted and never
+# shown as proof. A newer copy is a new version: then the AI reader must practise again.
+
+[dictionary]
+name = "English Wiktionary"
+version = "20261201"
+address = "https://dumps.wikimedia.org/enwiktionary/20261201/enwiktionary-20261201-pages-articles-multistream.xml.bz2"
+sha1 = "ec882a459bacad8369a244245976e0121aa68385"
+license = "CC BY-SA 4.0"

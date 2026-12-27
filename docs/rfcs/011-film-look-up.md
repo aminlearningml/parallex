@@ -3,7 +3,7 @@
 - **Status:** Approved
 - **Related ADRs:** ADR-001, ADR-003, ADR-005
 
-> Merging this page means that the Owner approves this design. Please choose first what we do about the [rights](#1-the-rights-the-owner-decides).
+> The Owner approved this design on 2026-12-27, and chose option A for the [rights](#1-the-rights): the film texts stay on their own computer.
 
 ## Problem & Goal
 Our texts are mostly written, so a list of words can lean formal. For [sadness](../research/sadness-words.md) we left out ناراحت and دلم گرفته. We would like to know: **do people also say it this way when they talk?**
@@ -34,7 +34,7 @@ flowchart LR
   R -->|fewer, and there were<br/>not 20 lines| T[Too few lines to say]
 ```
 
-### 1. The Rights: the Owner Decides
+### 1. The Rights
 **What we know** (checked again on 2026-12-27):
 - The texts are subtitles from Filimo, an Iranian streaming service. Somebody put them on [Hugging Face](https://huggingface.co/datasets/PerSets/filimo-persian-asr) and marked them CC0, which means "free for everyone".
 - The page doesn't say that Filimo or the film makers agreed. The uploader probably doesn't own the films, so the CC0 mark may mean nothing.
@@ -44,18 +44,16 @@ This is what we could find, not legal advice.
 
 | Option | Pros | Cons / Risks | Reversibility |
 | :--- | :--- | :--- | :--- |
-| **A. Use them only on the Owner's computer (proposed)** | Answers the question. No line goes anywhere else | We still make a copy of texts with unclear rights | Easy: delete one folder |
+| **A. Use them only on the Owner's computer (chosen)** | Answers the question. No line goes anywhere else | We still make a copy of texts with unclear rights | Easy: delete one folder |
 | **B. The same, but show only numbers, no lines** | A little less use of the texts | It needs the same copy. And we can't see what a word means: ناراحت can be sad or annoyed | Easy |
 | **C. Don't use them** | No risk with rights | No look at real talk. We keep saying "our words lean formal" | Easy |
 
-With **A**, these rules hold:
+The Owner chose **A** on 2026-12-27. So these rules hold:
 - The texts, the lines and the answers stay in `data/films/`. Nothing from there goes into Git, a public page, a release or an AI model.
 - In public we may write only the word, the answer and how many videos it was in. Never a line, also not a short one.
 - `parallex films --delete` removes everything.
 - If Filimo, a film maker or Hugging Face takes the texts down, we stop and delete our copy.
 - Before the first release, we ask this question again.
-
-If the Owner chooses **B** or **C**, this page changes before it is merged.
 
 ### 2. Finding the Word
 - **Copies count once.** Some videos are in the set twice. After we take them out, 419 videos with 2.2 million words are left.
@@ -117,8 +115,8 @@ The tests use lines that we wrote ourselves, never film lines.
 **Non-claims:** an answer says nothing about all speakers, nothing about how often people say something, and nothing about a difference between the languages.
 
 ## Step-by-Step Build Plan
-Each step is one pull request, with its tests. Nothing is built before this page is merged.
+Each step is one pull request, with its tests.
 
-1. **Get the texts,** take out the copies, and add the delete command.
+1. **Get the texts,** take out the copies, and add the delete command. *Built on 2026-12-27.*
 2. **Find the lines and make the page.** Then the three known words. **We stop here and look at it together.**
 3. **The first real look-ups:** ناراحت and دلم گرفته, both with the meaning "sad", if the Owner still wants them.

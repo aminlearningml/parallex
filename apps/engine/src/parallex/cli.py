@@ -101,6 +101,7 @@ from parallex.evidence import (
     write_sentences,
     write_test_page,
 )
+from parallex.films import delete_films, keep_lines, read_subtitles
 from parallex.learning import count_neighbors
 from parallex.waiting import Steps, wait, write_json
 
@@ -126,6 +127,8 @@ def main(arguments: list[str] | None = None) -> None:
     )
     wikipedia.add_argument("--count-only", action="store_true", help="use the articles we have")
     wikipedia.add_argument("--blocks", type=int, help="read fewer blocks, for a quick try")
+    films = steps.add_parser("films", help="get the lines of films, only to look up a word")
+    films.add_argument("--delete", action="store_true", help="delete everything about films")
     learning = steps.add_parser("learning", help="count which words stand near each other")
     learning.add_argument("--all-texts", action="store_true", help="also texts that are not native")
     run = steps.add_parser("run", help="compare the words and mark the answers (a practice run)")
@@ -173,6 +176,8 @@ def main(arguments: list[str] | None = None) -> None:
         run_personal(options)
     elif options.step == "wikipedia":
         run_wikipedia(options)
+    elif options.step == "films":
+        run_films(options)
     elif options.step == "learning":
         run_learning(options)
     elif options.step == "run":
@@ -293,6 +298,18 @@ def get_articles(options: argparse.Namespace) -> None:
         translated = read_rows(options, "wikipedia-translated", language, "article")
         texts = folder / "texts" / f"{language}.parquet"
         show(mark_articles(texts, translated, signs, folder / "origins"))
+
+
+def run_films(options: argparse.Namespace) -> None:
+    """Gets the lines of Persian films (RFC-011). They stay on this computer, in one folder."""
+    folder = options.data / "films"
+    if options.delete:
+        there = delete_films(folder)
+        return print(f"{folder} is deleted." if there else f"{folder} was not there.")
+    settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
+    source = source_of(settings["films"]["fa"])
+    show(keep_lines(source, read_subtitles(source), folder))
+    print("Keep these lines on this computer. Delete them with: parallex films --delete")
 
 
 def read_arabic_finder(options: argparse.Namespace) -> Callable[[str], list[tuple[int, int]]]:

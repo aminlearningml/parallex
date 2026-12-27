@@ -73,7 +73,7 @@ The Owner first writes the meaning in one sentence, such as "sad, not annoyed". 
 
 **Why the Owner, and not Claude?** Then no film line has to leave the Owner's computer. It costs about 20 short lines per word.
 
-Each word and meaning is looked up **once**. Another try needs a new reason, and we write it down.
+Each word is looked up **once**. Another try, also with another meaning, needs a reason, and we write it down.
 
 ### 4. What an Answer May Change
 **Nothing by itself.** It adds one sentence next to a result, such as "ناراحت is also said this way in films". It never adds a word to a list, never makes or removes a gap, and is never a proof sentence. If the Owner wants to count an idea again with another word, that is a new decision with its own reading test.
@@ -118,5 +118,5 @@ The tests use lines that we wrote ourselves, never film lines.
 Each step is one pull request, with its tests.
 
 1. **Get the texts,** take out the copies, and add the delete command. *Built on 2026-12-27.*
-2. **Find the lines and make the page.** Then the three known words. **We stop here and look at it together.**
+2. **Find the lines and make the page.** Then the three known words: ماه (month, not moon), شیر (milk, not lion or tap) and تیر (a shot, not the month). **We stop here and look at it together.** *Built on 2026-12-27. The three words wait for the Owner.*
 3. **The first real look-ups:** ناراحت and دلم گرفته, both with the meaning "sad", if the Owner still wants them.

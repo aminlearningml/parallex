@@ -6,5 +6,14 @@ This file is the front door. Other parts of the Engine use only these names.
 """
 
 from parallex.films.lines import delete_films, keep_lines, read_subtitles
+from parallex.films.look_up import MEANS, PAGE, Asked, LookUps
 
-__all__ = ["delete_films", "keep_lines", "read_subtitles"]
+__all__ = [
+    "MEANS",
+    "PAGE",
+    "Asked",
+    "LookUps",
+    "delete_films",
+    "keep_lines",
+    "read_subtitles",
+]

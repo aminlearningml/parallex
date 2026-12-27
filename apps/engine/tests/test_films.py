@@ -4,6 +4,7 @@ We wrote all lines here ourselves. No line from a film may be in Git.
 """
 
 import json
+import re
 from pathlib import Path
 
 import pyarrow.parquet as pq
@@ -11,7 +12,8 @@ import pytest
 
 from parallex import cli
 from parallex.corpus import Source
-from parallex.films import keep_lines, lines, read_subtitles
+from parallex.films import PAGE, keep_lines, lines, read_subtitles
+from parallex.films.look_up import judge
 
 SOURCE = Source(dataset="test/films", version="1", folder="lines.csv", license="Unclear")
 TALK = ["فردا با هم به بازار می‌رویم", "نه", "این نان خیلی تازه و گرم است"]
@@ -105,3 +107,127 @@ def test_delete_removes_only_the_films(step: Path, capsys):
 
     cli.main(["--data", str(step), "films", "--delete"])
     assert "was not there" in capsys.readouterr().out
+
+
+MILK = "شیر تازه بخر"
+LION = "شیر در جنگل است"
+
+
+def look(folder: Path, *more: str, word: str = "شیر") -> None:
+    cli.main(["--data", str(folder), "films", word, *more])
+
+
+def own(number: int) -> str:
+    """A long line that only one video has. Otherwise the videos would be copies."""
+    return f"امروز ساعت {number} به خانه می‌آیم"
+
+
+def videos_with(folder: Path, line: str, count: int) -> Path:
+    keep(folder / "films", {f"{n:05}": [f"سلام {n}", line, own(n)] for n in range(count)})
+    return folder
+
+
+def page_of(folder: Path, number: int = 1) -> str:
+    return (folder / "films" / "look-ups" / f"{number:03}" / PAGE).read_text(encoding="utf-8")
+
+
+def record_of(folder: Path, number: int = 1) -> dict:
+    file = folder / "films" / "look-ups" / f"{number:03}" / "look-up.json"
+    return json.loads(file.read_text(encoding="utf-8"))
+
+
+def answers(yes: int, of: int) -> str:
+    return " ".join(f"{n}{'y' if n <= yes else 'n'}" for n in range(1, of + 1))
+
+
+@pytest.mark.parametrize(
+    ("yes", "read", "result"),
+    [
+        (3, 20, "seen"),
+        (2, 20, "not seen"),
+        (3, 3, "seen"),  # Few lines are enough when they all have the meaning.
+        (2, 19, "too few lines to say"),
+        (0, 0, "too few lines to say"),
+    ],
+)
+def test_what_the_answers_mean(yes: int, read: int, result: str):
+    assert judge(yes, read, lines=20, needed=3) == result
+
+
+def test_the_page_shows_20_lines_each_from_another_video(tmp_path: Path):
+    look(videos_with(tmp_path, f"{MILK}، {LION}", 30), "--meaning", "milk")
+    page = page_of(tmp_path)
+    shown = re.findall(r"video (\d+)", page)
+
+    assert len(shown) == len(set(shown)) == 20
+    assert f"سلام {int(shown[0])}<" in page  # The line before it, from the same video
+    assert record_of(tmp_path)["videos with the word"] == 30
+
+
+def test_a_spoken_form_is_found_and_a_longer_word_is_not(tmp_path: Path):
+    keep(tmp_path / "films", {"00001": ["شیرو بذار اینجا"], "00002": ["شیرینی خوشمزه بود"]})
+    look(tmp_path, "--meaning", "milk")
+
+    assert "<mark>شیرو</mark>" in page_of(tmp_path)
+    assert record_of(tmp_path)["lines to read"] == 1
+
+
+def test_a_phrase_is_found_with_its_card(tmp_path: Path):
+    keep(tmp_path / "films", {"00001": ["امشب دلم خیلی گرفته، بیا"], "00002": ["دلم آب شد"]})
+    look(tmp_path, "--meaning", "sad", word="دلم گرفته")
+
+    assert "<mark>دلم خیلی گرفته</mark>" in page_of(tmp_path)
+    assert record_of(tmp_path)["lines to read"] == 1
+
+
+def test_no_lines_before_the_meaning_is_written(tmp_path: Path):
+    videos_with(tmp_path, MILK, 3)
+
+    with pytest.raises(SystemExit, match="First write the meaning"):
+        look(tmp_path)
+    assert not (tmp_path / "films" / "look-ups").exists()
+
+
+def test_a_word_without_checked_forms_can_not_be_looked_up(tmp_path: Path):
+    videos_with(tmp_path, MILK, 3)
+
+    with pytest.raises(SystemExit, match="no forms"):
+        look(tmp_path, "--meaning", "bread", word="نان")
+
+
+def test_a_word_opens_once_and_again_only_with_a_reason(tmp_path: Path):
+    videos_with(tmp_path, MILK, 30)
+    look(tmp_path, "--meaning", "milk")
+    with pytest.raises(SystemExit, match="say why"):
+        look(tmp_path, "--meaning", "milk to drink")
+    look(tmp_path, "--meaning", "milk", "--again", "a form was missing")
+
+    assert record_of(tmp_path, 2)["why again"] == "a form was missing"
+    assert page_of(tmp_path, 2) != page_of(tmp_path, 1)
+
+
+def test_the_answers_are_saved_and_explained(tmp_path: Path, capsys):
+    look(videos_with(tmp_path, LION, 25), "--meaning", "milk")
+    look(tmp_path, "--answers", answers(yes=2, of=20))
+
+    assert "not seen" in capsys.readouterr().out
+    assert record_of(tmp_path)["answers"][0]["yes"] == 2
+
+    look(tmp_path, "--answers", answers(yes=3, of=20))  # A typing mistake: both stay saved.
+    assert [one["result"] for one in record_of(tmp_path)["answers"]] == ["not seen", "seen"]
+
+
+@pytest.mark.parametrize("typed", ["1y 2y", "1y 2y 3y 3n", "1y 2y 3maybe", "yes", "1y 2y 4y"])
+def test_every_line_needs_one_clear_answer(tmp_path: Path, typed: str):
+    look(videos_with(tmp_path, MILK, 3), "--meaning", "milk")
+
+    with pytest.raises(SystemExit):
+        look(tmp_path, "--answers", typed)
+    assert record_of(tmp_path)["answers"] == []
+
+
+def test_a_word_that_nobody_says_gives_no_answer(tmp_path: Path, capsys):
+    look(videos_with(tmp_path, "سلام بر شما", 3), "--meaning", "milk")
+
+    assert record_of(tmp_path)["lines to read"] == 0
+    assert "too few lines to say" in capsys.readouterr().out

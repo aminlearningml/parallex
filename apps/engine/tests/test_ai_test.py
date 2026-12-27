@@ -22,8 +22,8 @@ from parallex.evals import (
     is_for_the_exam,
     prepare,
 )
-from parallex.evals.ai_test import HIDDEN, MIXED, NORMAL_PAGE
-from parallex.evidence import Sentence
+from parallex.evals.ai_test import HIDDEN, MIXED, NORMAL_PAGE, Needed, mark_test
+from parallex.evidence import Rule, Sentence
 
 PAGE = 20
 STONE, SUN = ("stone", "سنگ"), ("sun", "خورشید")
@@ -121,7 +121,8 @@ def data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     folder = tmp_path / "ai-reader/pairs"
     folder.mkdir(parents=True)
     saved = {"pairs": [vars(one) for one in pairs]}
-    (folder / "practice-words.json").write_text(json.dumps(saved), encoding="utf-8")
+    for name in ("practice-words", "exam-words-never-open"):
+        (folder / f"{name}.json").write_text(json.dumps(saved), encoding="utf-8")
     return tmp_path
 
 
@@ -233,6 +234,78 @@ def test_a_reader_that_explains_a_normal_page_away_fails(data: Path):
     assert not marks["passed"]
     assert marks["parts"][NORMAL_PAGE]["right"] == 0
     assert marks["explained away"]["pages"] == 4
+
+
+# The exam
+
+
+def open_exam(data: Path) -> Path:
+    run(data, "ai-practice")
+    answer(data / "ai-reader/practice-1")
+    run(data, "ai-mark", str(data / "ai-reader/practice-1"))
+    run(data, "ai-exam")
+    return data / "ai-reader/exam"
+
+
+def test_the_exam_stays_closed_without_a_passed_practice(data: Path):
+    with pytest.raises(SystemExit, match="stays closed"):
+        run(data, "ai-exam")
+    run(data, "ai-practice")
+    folder = data / "ai-reader/practice-1"
+    answer(folder, lambda question: "ANSWER: 0")
+    run(data, "ai-mark", str(folder))
+
+    with pytest.raises(SystemExit, match="stays closed"):
+        run(data, "ai-exam")
+    assert not (data / "ai-reader/exam").exists()
+
+
+def test_the_exam_opens_once_shows_no_words_and_has_its_own_limits(
+    data: Path, capsys: pytest.CaptureFixture
+):
+    folder = open_exam(data)
+    said = capsys.readouterr().out
+    assert "kept" not in said and "hidden1" not in said
+    with pytest.raises(SystemExit, match="only once"):
+        run(data, "ai-exam")
+    answer(folder)
+    run(data, "ai-mark", str(folder))
+
+    marks = json.loads((folder / "marks.json").read_text("utf-8"))
+    assert marks["passed"]
+    assert marks["parts"] == {
+        HIDDEN: {"right": 30, "of": 30, "needed": 24},
+        MIXED: {"right": 10, "of": 10, "needed": 9},
+        NORMAL_PAGE: {"right": 10, "of": 10, "needed": 7},
+    }
+    assert marks["explained away"] == {"pages": 0, "at most": 1}
+
+
+@pytest.mark.parametrize(("persian", "passes"), [(11, True), (10, False)])
+def test_the_exam_needs_enough_hidden_words_in_each_language(persian: int, passes: bool):
+    """With 15 of 15 in English, 24 of 30 would be enough with only 9 in Persian."""
+    right = [("en", True)] * 15 + [("fa", n < persian) for n in range(15)]
+    pages = []
+    for number, (language, good) in enumerate(right):
+        shows = ["none of these", "a sun"]
+        key = [
+            {
+                "id": number * 40 + place * 20 + n,
+                "sentence": n,
+                "role": role,
+                "shows": shows if good else None,
+            }
+            for place, role in enumerate(("idea", "bridge"))
+            for n in range(20)
+        ]
+        about = {"kind": HIDDEN, "language": language, "words": ["a", "b"]}
+        pages.append(about | {"right meanings": ["a sun"], "key": key})
+    picks = {one["id"]: 1 for page in pages for one in page["key"] if one["shows"]}
+
+    marks = mark_test(pages, picks, Rule(10, 10, 8), Needed(24, 0, 0, 1, 11))
+
+    assert marks["hidden words in each language"]["right"] == {"en": 15, "fa": persian}
+    assert marks["passed"] == passes
 
 
 def test_the_command_shows_only_numbers(

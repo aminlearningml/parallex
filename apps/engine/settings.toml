@@ -122,6 +122,18 @@ hidden_right = 8 # Of 10
 mixed_right = 4 # Of 4
 normal_right = 3 # Of 4
 explained_away = 0 # So many normal pages may say "another meaning".
+hidden_right_in_each_language = 0 # Only the exam has a limit for this.
+
+# The exam for the AI reader (RFC-012, step 5). It opens once, and only the Owner decides when.
+[ai_exam]
+hidden = 15
+mixed = 5
+normal = 5
+hidden_right = 24 # Of 30
+mixed_right = 9 # Of 10
+normal_right = 7 # Of 10
+explained_away = 1
+hidden_right_in_each_language = 11 # Of 15
 
 # The reader that passed part 1 of the exam on 2026-12-27. With another one, part 1 doesn't count.
 [ai_reader]

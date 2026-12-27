@@ -220,5 +220,6 @@ Each step is one pull request, and we can stop after any of them.
    - *Every pair needs enough sentences for all three pages: 30 near each bridge word, from different websites.*
    - *In a practice, the pairs with a mixed page and the pairs with a normal page are different ones.*
    - *A hidden word is only right when the Engine explains the gap with the joined word, not with the bridge word.*
-5. **The exam, once.** We look at the result together.
+   - ***The third and last practice passed on 2026-12-27.** It was a narrow pass. No question, limit or word was changed after it.*
+5. **The exam, once.** We look at the result together. *Built: `parallex ai-exam` makes the questions. It opens only after a passed practice, and only once. `parallex ai-mark` marks it, with the limits of the exam.*
 6. **If it passes:** read the four gaps that wait.

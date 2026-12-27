@@ -150,6 +150,7 @@ class Needed:
     mixed: int
     normal: int
     explained_away: int  # At most so many normal pages may say "another meaning".
+    hidden_in_each_language: int
 
 
 def mark_test(
@@ -169,13 +170,26 @@ def mark_test(
         }
         for kind, least in limits.items()
     }
+    in_each = {
+        language: sum(
+            one["is right"]
+            for one in marked
+            if (one["kind"], one["language"]) == (HIDDEN, language)
+        )
+        for language in sorted({one["language"] for one in marked})
+    }
     away = sum(
         one["kind"] == NORMAL_PAGE and one["found"]["answer"] == ANOTHER_MEANING for one in marked
     )
     return {
         "passed": all(part["right"] >= part["needed"] for part in parts.values())
-        and away <= needed.explained_away,
+        and away <= needed.explained_away
+        and min(in_each.values()) >= needed.hidden_in_each_language,
         "parts": parts,
+        "hidden words in each language": {
+            "right": in_each,
+            "needed": needed.hidden_in_each_language,
+        },
         "explained away": {"pages": away, "at most": needed.explained_away},
         "answers": dict(Counter(f"{one['kind']}: {one['found']['answer']}" for one in marked)),
         "pages": marked,

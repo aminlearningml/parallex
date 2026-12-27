@@ -194,8 +194,9 @@ def main(arguments: list[str] | None = None) -> None:
     kind.add_argument("kind", choices=KINDS)
     steps.add_parser("ai-words", help="find the words that can test the AI reader, once")
     steps.add_parser("ai-practice", help="make the next practice for the AI reader")
+    steps.add_parser("ai-exam", help="open the exam for the AI reader, once")
     ai_mark = steps.add_parser("ai-mark", help="mark what the AI reader answered")
-    ai_mark.add_argument("folder", type=Path, help="the folder of the practice")
+    ai_mark.add_argument("folder", type=Path, help="the folder of the practice or the exam")
     options = parser.parse_args(arguments)
 
     if options.step == "corpus":
@@ -236,6 +237,8 @@ def main(arguments: list[str] | None = None) -> None:
         run_ai_words(options)
     elif options.step == "ai-practice":
         run_ai_practice(options)
+    elif options.step == "ai-exam":
+        run_ai_exam(options)
     elif options.step == "ai-mark":
         run_ai_mark(options)
     else:
@@ -1050,16 +1053,44 @@ def run_ai_practice(options: argparse.Namespace) -> None:
         for page in read_pages(folder)
         for word in page.get("words", [page.get("word")])
     }
-    file = folders / "pairs" / "practice-words.json"
-    if not file.exists():
-        raise SystemExit(f"{file} is not there yet. Run this first: parallex ai-words")
-    saved = [read_joined(one) for one in json.loads(file.read_text(encoding="utf-8"))["pairs"]]
     new = [
-        one for one in saved if used.isdisjoint((one.language, w) for w in (one.kept, one.hidden))
+        one
+        for one in read_joined_pairs(folders / "pairs" / "practice-words.json")
+        if used.isdisjoint((one.language, w) for w in (one.kept, one.hidden))
     ]
-    ready = prepare_pairs(options, settings, new)
-
     chance = np.random.default_rng([settings["seed"], len(before)])
+    make_questions(options, "ai_practice", new, folders / f"practice-{len(before) + 1}", chance)
+
+
+def run_ai_exam(options: argparse.Namespace) -> None:
+    """Opens the exam. It works once, only after a passed practice, and shows no words."""
+    folders = options.data / "ai-reader"
+    folder = folders / "exam"
+    if folder.exists():
+        raise SystemExit(f"The exam is open already, and it opens only once: {folder}")
+    marks = [
+        json.loads(file.read_text(encoding="utf-8"))
+        for file in folders.glob("practice-*/marks.json")
+    ]
+    if not any(one["passed"] for one in marks):
+        raise SystemExit("No practice is passed yet, so the exam stays closed (RFC-012).")
+    settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
+    pairs = read_joined_pairs(folders / "pairs" / "exam-words-never-open.json")
+    chance = np.random.default_rng([settings["seed"], settings["ai_practice"]["most"]])
+    make_questions(options, "ai_exam", pairs, folder, chance)
+
+
+def make_questions(
+    options: argparse.Namespace,
+    test: str,
+    pairs: list[MadeUp],
+    folder: Path,
+    chance: np.random.Generator,
+) -> None:
+    """Chance chooses the pairs. The numbers of the `test` are in the settings."""
+    settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
+    limits = settings[test]
+    ready = prepare_pairs(options, settings, pairs)
     dictionary = read_dictionary(options.data / "dictionary")
     tests = []
     for language in LANGUAGES:
@@ -1070,11 +1101,10 @@ def run_ai_practice(options: argparse.Namespace) -> None:
             make_test(chosen, limits["mixed"], limits["normal"], dictionary, longest, chance)
         )
     questions, pages = number_questions(tests)
-    folder = folders / f"practice-{len(before) + 1}"
     folder.mkdir()
     # The reader looks here first, so a wrong model never answers for an hour in vain.
     write_json(folder / "wanted-reader.json", tested_reader(settings))
-    write_json(folder / "answers-open-later.json", {"pages": pages})
+    write_json(folder / "answers-open-later.json", {"test": test, "pages": pages})
     write_json(folder / "questions.json", {"questions": questions})
     show(dict(Counter(page["kind"] for page in pages)) | {"questions": len(questions)})
     print(f"The questions: {folder / 'questions.json'}")
@@ -1083,6 +1113,12 @@ def run_ai_practice(options: argparse.Namespace) -> None:
 def tested_reader(settings: dict) -> dict[str, str]:
     """The names are the ones that tools/ai_reader.py writes in reader.json."""
     return {name.replace("_", " "): value for name, value in settings["ai_reader"].items()}
+
+
+def read_joined_pairs(file: Path) -> list[MadeUp]:
+    if not file.exists():
+        raise SystemExit(f"{file} is not there yet. Run this first: parallex ai-words")
+    return [read_joined(one) for one in json.loads(file.read_text(encoding="utf-8"))["pairs"]]
 
 
 def read_joined(saved: dict) -> MadeUp:
@@ -1097,7 +1133,7 @@ def read_pages(folder: Path) -> list[dict]:
 def run_ai_mark(options: argparse.Namespace) -> None:
     """Marks what tools/ai_reader.py wrote: said.jsonl, with one line for each question."""
     settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
-    folder, limits, rule = options.folder, settings["ai_practice"], settings["proof"]
+    folder, rule = options.folder, settings["proof"]
     if (folder / "marks.json").exists():
         raise SystemExit(f"Marked already, and a result never changes: {folder / 'marks.json'}")
     if not (folder / "said.jsonl").exists():
@@ -1109,16 +1145,22 @@ def run_ai_mark(options: argparse.Namespace) -> None:
     pages = read_pages(folder)
     said = (folder / "said.jsonl").read_text(encoding="utf-8").splitlines()
     picks = read_picks([line for page in pages for line in page["key"]], map(json.loads, said))
+    answers = json.loads((folder / "answers-open-later.json").read_text(encoding="utf-8"))
+    limits = settings[answers["test"]]
     needed = Needed(
         limits["hidden_right"],
         limits["mixed_right"],
         limits["normal_right"],
         limits["explained_away"],
+        limits["hidden_right_in_each_language"],
     )
     marks = mark_test(pages, picks, Rule(rule["read"], rule["test"], rule["right"]), needed)
     write_json(folder / "marks.json", {"reader": reader} | marks)
     for kind, part in marks["parts"].items():
         print(f"{kind:20} {part['right']} of {part['of']}, needed {part['needed']}")
+    for language, right in marks["hidden words in each language"]["right"].items():
+        least = marks["hidden words in each language"]["needed"]
+        print(f"{f'hidden word, {language}':20} {right}, needed {least}")
     away = marks["explained away"]
     print(f"{'explained away':20} {away['pages']}, at most {away['at most']}")
     show(marks["answers"] | {"all parts together": marks["passed"]})

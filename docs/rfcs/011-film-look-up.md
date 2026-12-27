@@ -61,7 +61,7 @@ The Owner chose **A** on 2026-12-27. So these rules hold:
 - **Phrases use the cards** from [RFC-008](008-phrases.md), so دلم خیلی گرفته is found as well.
 
 ### 3. Reading the Lines
-The Owner first writes the meaning in one sentence, such as "sad, not annoyed". Only then does the page open. It shows up to 20 random lines, each from another video, with the line before and after. For each one the Owner answers yes, no or unclear.
+The Owner first writes the meaning in one sentence, such as "sad, not annoyed". Only then does the page open. It shows up to 20 random lines, each from another video, with the line before and after. For each one the Owner chooses yes, no or unclear. Then the page shows the command that saves the answers.
 
 | Answer | When | What we may write |
 | :--- | :--- | :--- |

@@ -342,8 +342,9 @@ def look_up(options: argparse.Namespace, settings: dict, folder: Path) -> None:
     found = look_ups.start(asked, options.again, limits["lines"], settings["seed"], longest)
     if not json.loads((found / "look-up.json").read_text(encoding="utf-8"))["lines to read"]:
         return print(f"{word} is in no line, so there are too few lines to say.")
-    print(f"The page to read: {found / PAGE}")
-    print(f'Then type your answers: parallex films "{word}" --answers "1y 2n 3?"')
+    # In the container, the data folder has another name than on the Owner's computer.
+    print("Open this page, read the lines and choose an answer for each. In the project folder:")
+    print(f"open data/{(found / PAGE).relative_to(options.data)}")
 
 
 def ask_films(options: argparse.Namespace, word: str) -> Asked:

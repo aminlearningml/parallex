@@ -3,6 +3,8 @@
 We wrote all lines here ourselves. No line from a film may be in Git.
 """
 
+import base64
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -231,3 +233,23 @@ def test_a_word_that_nobody_says_gives_no_answer(tmp_path: Path, capsys):
 
     assert record_of(tmp_path)["lines to read"] == 0
     assert "too few lines to say" in capsys.readouterr().out
+
+
+def test_every_line_has_buttons_and_the_page_gives_the_command(tmp_path: Path, capsys):
+    look(videos_with(tmp_path, MILK, 3), "--meaning", "milk")
+    page = page_of(tmp_path)
+
+    assert page.count('type="radio"') == 3 * 3
+    assert "parallex films &quot;شیر&quot; --answers &quot;ANSWERS&quot;" in page
+    assert "open data/films/look-ups/001/read-this.html" in capsys.readouterr().out
+
+
+def test_only_our_own_script_may_run_on_the_page(tmp_path: Path):
+    look(videos_with(tmp_path, "شیر <script>alert(1)</script>", 3), "--meaning", "milk")
+    page = page_of(tmp_path)
+    script = re.search(r"<script>(.*?)</script>", page, re.S)[1]
+    fingerprint = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
+
+    assert page.count("<script") == 1
+    assert "alert" not in script
+    assert f"script-src 'sha256-{fingerprint}'" in page

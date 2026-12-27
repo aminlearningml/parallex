@@ -42,6 +42,14 @@ These are **not** a corpus. We never learn from them or show them as proof sente
 
 The Owner agreed to XL-WiC on 2026-12-26, to test the AI reader ([result](../research/ai-reader-trial.md#5-two-meanings-of-one-word)). We don't put its sentences in Git.
 
+## Sources for "One Word or Two" (Spelling Only)
+These are **not** a corpus. They only say if two parts are one word, and are never proof. Chosen in [ADR-008](../adr/008-one-word-or-two.md). Not in use yet, because the design comes first.
+
+| Source | What we take | License |
+| :--- | :--- | :--- |
+| [English Wiktionary](https://dumps.wikimedia.org/enwiktionary/) and [Persian Wiktionary](https://dumps.wikimedia.org/fawiktionary/) | If a pair has an entry | CC BY-SA 4.0 |
+| [Persian Wikipedia](https://dumps.wikimedia.org/fawiki/) | How often a pair is joined, or has a half-space or a space | CC BY-SA 4.0 |
+
 ## Persian-Specific Normalization Notes (Verify in Spike)
 - Arabic vs. Persian character variants (e.g., `ي`/`ی`, `ك`/`ک`)
 - **Arabic passages in Persian texts**, such as verses, prayers and advertisements. About 3 in 100 texts have one, and they hold about 0.2% of all words (40,000 texts, 2026-12-25). We don't count them, but the original text keeps them. Persian words that came from Arabic, such as «کتاب», stay. How: [arabic.py](../../apps/engine/src/parallex/corpus/arabic.py)

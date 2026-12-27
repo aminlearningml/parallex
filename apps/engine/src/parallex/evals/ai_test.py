@@ -1,7 +1,7 @@
 """Tests the whole chain of the AI reader on gaps whose reason we know (RFC-012).
 
-- A page with a hidden word: 20 sentences of *door*, written as *blint*. The Engine must say that
-  the gap comes from another meaning, and name a meaning of *door*.
+- A page with a hidden word: 20 sentences of *door*. The Engine counts *door* and *bread* as one
+  word, so it must say that the gap comes from another meaning, and name a meaning of *door*.
 - A mixed page: sentences of both words. The Engine must say "no clear reason".
 - A normal page: 20 sentences of *bread*. The Engine may not explain them away.
 
@@ -15,7 +15,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from parallex.dictionary import Meaning, normal_meaning
-from parallex.evals.hidden_words import MADE_UP, Dictionary
+from parallex.evals.hidden_words import Dictionary
 from parallex.evidence import (
     ANOTHER_MEANING,
     CANDIDATE,
@@ -74,7 +74,7 @@ def draw_pairs(ready: list[Material], count: int, chance: np.random.Generator) -
 
 
 def join_lists(dictionary: Dictionary, pair: Joined) -> Known:
-    """The meanings of both words in one list, as if a dictionary had the made-up word."""
+    """The meanings of both words in one list, as if they were one word in the dictionary."""
     kept, hidden = (dictionary[pair.language, word] for word in (pair.kept, pair.hidden))
     first = 1 + max(meaning.group for meaning in kept)
     moved = [Meaning(one.text, one.page, one.leads_to, one.group + first) for one in hidden]
@@ -111,7 +111,7 @@ def make_test(
         asked, key = ask_meanings(
             [sentence for sentence, _ in sentences],
             language,
-            {MADE_UP[language]: join_lists(dictionary, pair)},
+            dict.fromkeys((pair.kept, pair.hidden), join_lists(dictionary, pair)),
             [bridges[is_hidden] for _, is_hidden in sentences],
             longest,
             chance,

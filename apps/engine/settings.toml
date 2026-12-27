@@ -99,7 +99,7 @@ address = "https://dumps.wikimedia.org/enwiktionary/20261201/enwiktionary-202612
 sha1 = "ec882a459bacad8369a244245976e0121aa68385"
 license = "CC BY-SA 4.0"
 
-# Which words can test the AI reader? (RFC-012, step 3) Two real words get one made-up word.
+# Which words can test the AI reader? (RFC-012, step 3) Two real words count as one.
 [made_up_pairs]
 seed = 20261227 # Puts half of all words aside for the exam.
 word = 20 # Each of the two words: at least so often in a million words.
@@ -109,12 +109,12 @@ part = 20 # We look at 1 in so many texts to see how common a word is.
 pairs = 45 # We make so many pairs, in each language and for each half. Not all have enough sentences.
 tries = 10 # We join a word to so many others, by chance, to find a big gap.
 bridges = 3 # We look for sentences near so many bridge words of each word.
-sentences = 45 # We ask for more than the 30 we need, because some give the real word away.
+sentences = 45 # We ask for more than the 30 we need, because a mixed page can lose some.
 needed = 15 # Pairs that we need in each language, for the exam and also for the practices.
 
 # The practice for the AI reader (RFC-012, step 4), and what a pass needs.
 [ai_practice]
-most = 3 # After so many failed practices we stop. The first one failed on 2026-12-27.
+most = 3 # After so many failed practices we stop. The first two failed on 2026-12-27.
 hidden = 5 # Pages with a hidden word, in each language. New pairs every time.
 mixed = 2 # Pages in each language that mix two words.
 normal = 2 # Pages in each language with the normal meaning.

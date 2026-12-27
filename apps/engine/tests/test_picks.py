@@ -20,6 +20,9 @@ from parallex.evidence.picks import (
     NORMAL,
     NOT_CLEAR,
     NOT_LISTED,
+    NOT_TRANSLATED,
+    UNTRANSLATED,
+    name_of,
 )
 
 RULE = Rule(read=10, test=10, right=8)
@@ -29,6 +32,7 @@ DICTIONARY = {
         Meaning("side of a river", "bank", frozenset({"ساحل"}), 1),
         Meaning("the shore", "bank", frozenset({"ساحل"}), 1),
         Meaning("office of a bank", "bank", frozenset({"بانک"}), 0),
+        Meaning("any place for money", "bank", frozenset(), 2),
     ],
     ("en", "water"): [
         Meaning("the liquid", "water", frozenset({"آب"}), 0),
@@ -37,10 +41,11 @@ DICTIONARY = {
 }
 BANK = look_up(DICTIONARY, "en", "bank", ["بانک"])
 WATER = look_up(DICTIONARY, "en", "water", ["آب"])
-MONEY, RIVER, OFFICE, LIQUID, PLANTS = (
+MONEY, RIVER, OFFICE, ANY_PLACE, LIQUID, PLANTS = (
     "place for money",
     "side of a river",
     "office of a bank",
+    "any place for money",
     "the liquid",
     "to give to plants",
 )
@@ -101,6 +106,12 @@ def read(bank: list[str | None], water: list[str | None]) -> dict:
         ([NONE] * 20, [LIQUID] * 20, NOT_LISTED),
         ([NONE] * 20, [PLANTS] * 20, ANOTHER_MEANING),  # One explanation is enough.
         ([MONEY, RIVER] * 10, [LIQUID] * 20, NOT_CLEAR),
+        # The dictionary has no translation of this one, so it can't reject the gap.
+        ([ANY_PLACE] * 20, [LIQUID] * 20, NOT_TRANSLATED),
+        ([ANY_PLACE] * 20, [PLANTS] * 20, ANOTHER_MEANING),
+        ([RIVER] * 17 + [ANY_PLACE] * 3, [LIQUID] * 20, NOT_CLEAR),  # Only 7 of the new ones
+        ([ANY_PLACE, NONE] * 10, [LIQUID] * 20, NOT_TRANSLATED),  # Both claim nothing.
+        ([ANY_PLACE, MONEY] * 10, [LIQUID] * 20, NOT_CLEAR),
         ([None] * 20, [LIQUID] * 20, NOT_CLEAR),  # A strange answer agrees with nothing.
         ([MONEY] * 9 + [RIVER], [LIQUID] * 9 + [PLANTS], CANT_TELL),  # Not enough sentences
     ],
@@ -125,6 +136,18 @@ def test_we_save_what_the_first_sentences_suggest_and_every_pick():
     assert (result["shown"], result["of"]) == (9, 10)
     assert result["sentences"][19] == {"idea": NORMAL, "bridge": NORMAL}
     assert len(result["sentences"]) == 20
+
+
+def test_one_translation_is_enough_for_a_meaning_that_is_there_twice():
+    twice = [
+        Meaning("place for money", "bank", frozenset({"بانک"}), 0),
+        Meaning("side of a river", "bank", frozenset(), 1),
+        Meaning("the shore", "bank", frozenset({"ساحل"}), 1),
+        Meaning("any place for money", "bank", frozenset(), 2),
+    ]
+    known = look_up({("en", "bank"): twice}, "en", "bank", ["بانک"])
+
+    assert [name_of(one, known) for one in twice] == [NORMAL, RIVER, RIVER, UNTRANSLATED]
 
 
 # When we can't tell

@@ -19,6 +19,7 @@ from parallex.evidence.pick import Sentence
 
 NORMAL = "the normal meaning"  # The one that leads to our word in the other language
 NONE = "none of these"
+UNTRANSLATED = "a meaning that the dictionary doesn't translate"
 UNKNOWN = "not in the dictionary"  # Or no normal meaning there. Then we don't ask.
 STRANGE = "no answer"  # Not a number from the list. It agrees with nothing.
 
@@ -27,8 +28,11 @@ LONGEST_MEANING = 220  # Signs. The question is the same as in the small test, s
 ANOTHER_MEANING = "this gap comes from another meaning, so not from our idea"
 CANDIDATE = "candidate: these texts really bring the two words together"
 NOT_LISTED = "not in the dictionary, so we claim nothing"
+NOT_TRANSLATED = "the dictionary doesn't say if this is another meaning, so we claim nothing"
 NOT_CLEAR = "no clear reason, so we claim nothing"
 CANT_TELL = "can't tell"
+
+NO_CLAIM = {NONE: NOT_LISTED, UNTRANSLATED: NOT_TRANSLATED}
 
 
 @dataclass(frozen=True)
@@ -96,10 +100,15 @@ def ask_meanings(
 
 
 def name_of(meaning: Meaning, known: Known) -> str:
-    """Meanings that are one for us get one name: the text of the first."""
+    """Meanings that are one for us get one name: the text of the first.
+
+    A dictionary can split one meaning in two. Only a translation shows that a meaning is really
+    another one. Without that we could reject a real gap.
+    """
     if meaning.group in known.normal:
         return NORMAL
-    return next(one.text for one in known.meanings if one.group == meaning.group)
+    same = [one for one in known.meanings if one.group == meaning.group]
+    return same[0].text if any(one.leads_to for one in same) else UNTRANSLATED
 
 
 def cut_around(sentence: str, start: int, end: int, longest: int) -> dict:
@@ -147,8 +156,9 @@ def conclude(key: list[dict], picks: dict[int, int | None], rule: Rule) -> dict:
     result |= {"suggested": suggested, "shown": count}
     if count < rule.right:
         return {"answer": NOT_CLEAR} | result
-    if NONE in suggested.values():
-        return {"answer": NOT_LISTED} | result
+    for shows in suggested.values():
+        if shows in NO_CLAIM:
+            return {"answer": NO_CLAIM[shows]} | result
     both_normal = set(suggested.values()) == {NORMAL}
     return {"answer": CANDIDATE if both_normal else ANOTHER_MEANING} | result
 
@@ -170,10 +180,10 @@ def suggest(first: list[dict[str, str]]) -> dict[str, str] | None:
     for role in ("idea", "bridge"):
         shown = Counter(one[role] for one in first)
         others = Counter({shows: count for shows, count in shown.items() if is_another(shows)})
-        if others.total() > len(first) / 2:
-            found.append((True, others.total(), {role: others.most_common(1)[0][0]}))
-        elif shown[NONE] > len(first) / 2:
-            found.append((False, shown[NONE], {role: NONE}))
+        no_claim = Counter({shows: count for shows, count in shown.items() if shows in NO_CLAIM})
+        for explains, some in ((True, others), (False, no_claim)):
+            if some.total() > len(first) / 2:
+                found.append((explains, some.total(), {role: some.most_common(1)[0][0]}))
     if found:
         return max(found, key=lambda one: one[:2])[2]  # The first one, when two are the same.
     normal = {"idea": NORMAL, "bridge": NORMAL}
@@ -181,11 +191,15 @@ def suggest(first: list[dict[str, str]]) -> dict[str, str] | None:
 
 
 def is_another(shows: str) -> bool:
-    return shows not in (NORMAL, NONE, STRANGE, UNKNOWN)
+    return shows not in (NORMAL, STRANGE, UNKNOWN, *NO_CLAIM)
 
 
 def agrees(one: dict[str, str], suggested: dict[str, str]) -> bool:
-    return all(
-        is_another(one[role]) if is_another(shows) else one[role] == shows
-        for role, shows in suggested.items()
-    )
+    return all(kind_of(one[role]) == kind_of(shows) for role, shows in suggested.items())
+
+
+def kind_of(shows: str) -> str:
+    """All other meanings count as one, and so do both reasons to claim nothing."""
+    if is_another(shows):
+        return ANOTHER_MEANING
+    return NONE if shows in NO_CLAIM else shows

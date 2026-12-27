@@ -73,7 +73,6 @@ from parallex.evals import (
     exam_answers,
     find_choices,
     find_known_reasons,
-    hide,
     is_for_the_exam,
     judge_big_gaps,
     judge_made_up_words,
@@ -1010,11 +1009,7 @@ def prepare_pairs(
             **how_we_counted(options, language),
         )
         sentences = {
-            (one.kept, word, bridge): [
-                changed
-                for sentence in gap.sentences
-                if (changed := hide(sentence, language, {one.kept, one.hidden}))
-            ]
+            (one.kept, word, bridge): gap.sentences
             for (one, word, bridge), gap in zip(asked, found, strict=True)
         }
         for one in mine:

@@ -8,7 +8,9 @@ from parallex.evidence.page import Gap, write_page, write_test_page
 from parallex.evidence.pick import Found, Pair, Sentence, pick_sentences
 from parallex.evidence.picks import (
     ANOTHER_MEANING,
+    CANDIDATE,
     NOT_CLEAR,
+    Known,
     Rule,
     ask_meanings,
     conclude,
@@ -19,6 +21,8 @@ from parallex.evidence.reading import KINDS, Limits, Reading, conclusion, read_s
 
 __all__ = [
     "ANOTHER_MEANING",
+    "CANDIDATE",
+    "Known",
     "NOT_CLEAR",
     "Found",
     "Gap",

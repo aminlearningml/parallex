@@ -1,6 +1,6 @@
 """Does a practice test the whole chain of the AI reader? A pretend AI answers here.
 
-Each word has two meanings. Near *sun* it has the one that we hid, and near *stone* the other one.
+The word that we keep stands near *stone*, and the hidden word near *sun*.
 """
 
 import json
@@ -13,83 +13,71 @@ from test_ai_reader import THE_TESTED_QUESTION, ai_reader
 
 from parallex import cli
 from parallex.dictionary import Meaning
-from parallex.evals import HIDDEN, MIXED, Hidden, Material, Usable, draw_words, prepare
+from parallex.evals import (
+    Choices,
+    Joined,
+    MadeUp,
+    Material,
+    draw_pairs,
+    is_for_the_exam,
+    prepare,
+)
+from parallex.evals.ai_test import HIDDEN, MIXED, NORMAL_PAGE
 from parallex.evidence import Sentence
 
-OTHER = {"en": "fa", "fa": "en"}
 PAGE = 20
+BLINT = {"en": "blint", "fa": "زمفور"}
+STONE, SUN = ("stone", "سنگ"), ("sun", "خورشید")
 
 
-def usable(language: str, number: int, can_mix: bool = True) -> Usable:
-    word = f"{language}word{number}"
-    gone = Hidden(language, word, f"{word}-kept", f"{word}-gone", ("sun", "خورشید"))
-    kept = Hidden(language, word, f"{word}-gone", f"{word}-kept", ("stone", "سنگ"), big=False)
-    return Usable(gone, kept if can_mix else None)
+def joined(language: str, number: int) -> Joined:
+    kept, hidden = f"{language}kept{number}", f"{language}hidden{number}"
+    return Joined(language, kept, hidden, f"{kept}-there", STONE, SUN)
 
 
-def sentence(gap: Hidden, number: int, site: str | None = None) -> Sentence:
-    word, bridge = gap.word, gap.near()[1]
-    text = f"{word} {bridge} {number}"
-    site = site or f"{bridge}{number}.com"
-    places = (0, len(word), len(word) + 1, len(word) + 1 + len(bridge))
-    about = (f"id-{site}", site, f"https://{site}", "ODC-By 1.0", "1")
-    return Sentence(word, text, "", "", 0, len(text), *places, *about)
+def sentences(language: str, bridge: tuple[str, str], count: int = 30) -> list[Sentence]:
+    """As they are after hiding: the made-up word stands there already."""
+    return [sentence(language, bridge, number) for number in range(count)]
 
 
-def sentences(gap: Hidden, count: int) -> list[Sentence]:
-    return [sentence(gap, number) for number in range(count)]
+def sentence(
+    language: str, bridge: tuple[str, str], number: int, site: str | None = None
+) -> Sentence:
+    word, near = BLINT[language], bridge[language == "fa"]
+    text = f"{word} {near} {number}"
+    site = site or f"{near}{number}.com"
+    places = (0, len(text), 0, len(word), len(word) + 1, len(word) + 1 + len(near))
+    return Sentence(word, text, "", "", *places, "id", site, f"https://{site}", "ODC-By 1.0", "1")
 
 
-# The sentences of one word
+# The sentences of one pair
 
 
-def test_the_mixed_page_has_half_of_each_meaning_and_only_new_sentences():
-    word = usable("en", 1)
-    near, other = sentences(word.hidden, 30), sentences(word.mix_with, 30)
+def test_the_mixed_page_has_half_of_each_word_and_only_new_sentences():
+    kept, hidden = sentences("en", STONE), sentences("en", SUN)
 
-    ready = prepare(word, near, [near[3], *other], PAGE)
+    ready = prepare(joined("en", 1), kept, hidden, PAGE)
 
-    assert ready.hidden == near[:20]
-    assert ready.mixed == [(one, "sun") for one in near[20:]] + [
-        (one, "stone") for one in other[:10]
-    ]
+    assert (ready.kept, ready.hidden) == (kept[:20], hidden[:20])
+    assert ready.mixed == [(one, True) for one in hidden[20:]] + [(one, False) for one in kept[20:]]
 
 
 def test_a_mixed_page_never_has_a_website_twice():
-    word = usable("en", 1)
-    near = sentences(word.hidden, 30)
-    other = [sentence(word.mix_with, 99, site=near[25].site), *sentences(word.mix_with, 9)]
+    hidden = sentences("en", SUN)
+    kept = [*sentences("en", STONE, 29), sentence("en", STONE, 99, site=hidden[25].site)]
 
-    assert prepare(word, near, other, PAGE).mixed == []  # Only 9 are left.
-
-
-# Which words
+    assert prepare(joined("en", 1), kept, hidden, PAGE) is None  # Only 9 are left.
 
 
-def material(count: int, can_mix: int) -> list[Material]:
-    return [
-        Material(usable("en", n), [], [("a sentence", "sun")] if n < can_mix else [])
-        for n in range(count)
-    ]
+def test_the_pairs_come_by_chance_and_with_too_few_we_stop():
+    ready = [Material(joined("en", number), [], [], []) for number in range(30)]
 
-
-def test_the_words_come_by_chance_and_some_can_make_a_mixed_page():
-    ready = material(30, can_mix=8)
-
-    chosen, again, other = (
-        draw_words(ready, 5, 2, np.random.default_rng(seed)) for seed in (1, 1, 2)
-    )
+    chosen, again, other = (draw_pairs(ready, 5, np.random.default_rng(seed)) for seed in (1, 1, 2))
 
     assert chosen == again != other
-    assert len({one.usable.hidden.word for one in chosen}) == 5
-    # Later practices need these words too, so we take no more than we use.
-    assert [bool(one.mixed) for one in chosen] == [True, True, False, False, False]
-
-
-@pytest.mark.parametrize(("count", "can_mix"), [(4, 4), (30, 1)])
-def test_with_too_few_words_we_stop(count: int, can_mix: int):
+    assert len({one.pair.kept for one in chosen}) == 5
     with pytest.raises(SystemExit, match="Too few words"):
-        draw_words(material(count, can_mix), 5, 2, np.random.default_rng(1))
+        draw_pairs(ready[:4], 5, np.random.default_rng(1))
 
 
 # The commands
@@ -97,31 +85,39 @@ def test_with_too_few_words_we_stop(count: int, can_mix: int):
 
 @pytest.fixture
 def data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    words = [usable(language, number) for language in ("en", "fa") for number in range(16)]
+    pairs = [joined(language, number) for language in ("en", "fa") for number in range(16)]
     dictionary = {}
-    for one in words:
-        gap = one.hidden
-        dictionary[gap.language, gap.word] = [
-            Meaning(f"{gap.word} as a stone", "", frozenset({gap.kept}), 0),
-            Meaning(f"{gap.word} as a sun", "", frozenset({gap.gone}), 1),
-            Meaning(f"{gap.word} as a sun, again", "", frozenset({gap.gone}), 1),
+    for one in pairs:
+        dictionary[one.language, one.kept] = [
+            Meaning(f"{one.kept} as a stone", "", frozenset({one.translation}), 0)
         ]
-    for english, persian in (("sun", "خورشید"), ("stone", "سنگ")):
+        # The dictionary has the first meaning twice, and the reader takes one of them.
+        dictionary[one.language, one.hidden] = [
+            Meaning(f"{one.hidden} as a sun", "", frozenset({"there"}), 0),
+            Meaning(f"{one.hidden} as a sun, again", "", frozenset(), 1),
+            Meaning(f"{one.hidden} as a moon", "", frozenset(), 2),
+        ]
+    for english, persian in (STONE, SUN):
         dictionary["en", english] = [Meaning(english, "", frozenset({persian}), 0)]
         dictionary["fa", persian] = [Meaning(persian, "", frozenset({english}), 0)]
     monkeypatch.setattr(cli, "read_dictionary", lambda folder: dictionary)
-    monkeypatch.setattr(
-        cli,
-        "prepare_words",
-        lambda options, settings, new: [
-            prepare(one, sentences(one.hidden, 30), sentences(one.mix_with, 30), PAGE)
+
+    def prepare_pairs(options, settings, new) -> list[Material]:
+        return [
+            prepare(
+                Joined(one.language, one.kept, one.hidden, one.translation, STONE, SUN),
+                sentences(one.language, STONE),
+                sentences(one.language, SUN),
+                PAGE,
+            )
             for one in new
-        ],
-    )
-    folder = tmp_path / "ai-reader/words"
+        ]
+
+    monkeypatch.setattr(cli, "prepare_pairs", prepare_pairs)
+    folder = tmp_path / "ai-reader/pairs"
     folder.mkdir(parents=True)
-    saved = [{"hidden": vars(one.hidden), "mix_with": vars(one.mix_with)} for one in words]
-    (folder / "practice-words.json").write_text(json.dumps({"words": saved}), encoding="utf-8")
+    saved = {"pairs": [vars(one) for one in pairs]}
+    (folder / "practice-words.json").write_text(json.dumps(saved), encoding="utf-8")
     return tmp_path
 
 
@@ -157,6 +153,7 @@ def test_a_good_reader_passes_and_then_there_is_no_other_practice(data: Path):
     assert marks["parts"] == {
         HIDDEN: {"right": 10, "of": 10, "needed": 8},
         MIXED: {"right": 4, "of": 4, "needed": 4},
+        NORMAL_PAGE: {"right": 4, "of": 4, "needed": 3},
     }
     with pytest.raises(SystemExit, match="passed already"):
         run(data, "ai-practice")
@@ -170,8 +167,8 @@ def test_the_reader_never_sees_what_we_hid(data: Path):
 
     questions = json.loads((folder / "questions.json").read_text("utf-8"))["questions"]
 
-    assert len(questions) == 14 * PAGE * 2
-    assert [one["id"] for one in questions] == list(range(560))
+    assert len(questions) == 18 * PAGE * 2
+    assert [one["id"] for one in questions] == list(range(720))
     assert {name for one in questions for name in one} == {
         *("id", "language", "word", "sentence", "place", "meanings")
     }
@@ -187,11 +184,71 @@ def test_after_three_failed_practices_we_stop_and_each_has_new_words(data: Path)
         answer(folder, lambda question: "ANSWER: 0")  # It never finds a meaning.
         run(data, "ai-mark", str(folder))
         pages = json.loads((folder / "answers-open-later.json").read_text("utf-8"))["pages"]
-        words += {(page["language"], page["word"]) for page in pages}
+        words += {(page["language"], word) for page in pages for word in page["words"]}
 
-    assert len(words) == len(set(words)) == 30
+    assert len(words) == len(set(words)) == 60
     with pytest.raises(SystemExit, match="3 practices failed"):
         run(data, "ai-practice")
+
+
+def test_a_reader_that_explains_a_normal_page_away_fails(data: Path):
+    """The four gaps that wait could be lost like this."""
+
+    def careless(question: str) -> str:
+        page = question.split("Meanings:")[0]
+        is_blint = "«« blint »»" in page or "«« زمفور »»" in page
+        lines = question.split("\n")
+        other = next((line for line in lines if "as a moon" in line), "")
+        # In a third of the sentences near *stone* it is right.
+        if is_blint and other and ("stone" in page or "سنگ" in page) and "1" not in page:
+            return f"ANSWER: {other.split('.')[0]}"
+        return good_reader(question)
+
+    run(data, "ai-practice")
+    folder = data / "ai-reader/practice-1"
+    answer(folder, careless)
+    run(data, "ai-mark", str(folder))
+
+    marks = json.loads((folder / "marks.json").read_text("utf-8"))
+    assert not marks["passed"]
+    assert marks["parts"][NORMAL_PAGE]["right"] < 3
+
+
+def test_the_command_shows_only_numbers(
+    data: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+):
+    """The slow steps are pretend here. They have their own tests."""
+    (data / "ai-reader/pairs/practice-words.json").unlink()
+    choices = [
+        Choices(
+            language,
+            {f"{language}kept{n}": "there" for n in range(80)},
+            [f"{language}hidden{n}" for n in range(80)],
+        )
+        for language in ("en", "fa")
+    ]
+
+    def make_pairs(ideas, half: Choices, *rest, **how):
+        for kept, hidden in zip(half.kept, half.hidden, strict=False):
+            yield MadeUp(half.language, kept, hidden, "there", [STONE], [SUN])
+
+    for name in ("need_texts", "need_origins", "count_common", "count_both_ways", "Ideas"):
+        monkeypatch.setattr(cli, name, lambda *all: None)
+    monkeypatch.setattr(cli, "BothWays", lambda *all: None)
+    monkeypatch.setattr(cli, "find_choices", lambda *all: choices)
+    monkeypatch.setattr(cli, "make_pairs", make_pairs)
+
+    run(data, "ai-words")
+
+    said = capsys.readouterr().out
+    assert "kept" not in said and "hidden" not in said
+    for name, closed in (("practice-words", False), ("exam-words-never-open", True)):
+        file = data / f"ai-reader/pairs/{name}.json"
+        pairs = json.loads(file.read_text("utf-8"))["pairs"]
+        assert len(pairs) > 40
+        for one in pairs:
+            for word in (one["kept"], one["hidden"]):
+                assert is_for_the_exam(one["language"], word, seed=20261227) == closed
 
 
 def test_another_reader_does_not_count(data: Path):

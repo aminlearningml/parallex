@@ -4,12 +4,13 @@ It stands outside, and uses the other parts only through their front door.
 """
 
 from parallex.evals.ai_test import (
-    HIDDEN,
-    MIXED,
+    Joined,
     Material,
-    draw_words,
+    Needed,
+    draw_pairs,
     make_test,
     mark_test,
+    number_questions,
     prepare,
 )
 from parallex.evals.answers import (
@@ -21,14 +22,14 @@ from parallex.evals.answers import (
 )
 from parallex.evals.big_gaps import judge_big_gaps, ordinary, table_of_big_gaps, try_big_gaps
 from parallex.evals.exam import mark_exam, refuse_findings, refuse_seen_words, write_exam_sheet
-from parallex.evals.hidden_meanings import (
+from parallex.evals.hidden_words import (
+    Choices,
     Common,
-    Hidden,
-    Usable,
-    choose_gaps,
-    find_candidates,
-    find_hidden,
+    MadeUp,
+    find_choices,
+    hide,
     is_for_the_exam,
+    make_pairs,
     words_to_count,
 )
 from parallex.evals.known_reasons import KnownReason, find_known_reasons, pick_known_reasons
@@ -55,21 +56,22 @@ from parallex.evals.real import (
 from parallex.evals.second_source import table_of_second_source, try_second_source
 
 __all__ = [
-    "HIDDEN",
-    "MIXED",
     "Material",
-    "Hidden",
-    "Usable",
-    "draw_words",
+    "MadeUp",
+    "Needed",
+    "draw_pairs",
     "make_test",
     "mark_test",
+    "number_questions",
     "prepare",
+    "Choices",
     "Common",
-    "find_candidates",
-    "find_hidden",
+    "find_choices",
+    "hide",
     "is_for_the_exam",
-    "choose_gaps",
+    "make_pairs",
     "words_to_count",
+    "Joined",
     "SELF_MATCH",
     "TOP",
     "ALSO_REPORTED",

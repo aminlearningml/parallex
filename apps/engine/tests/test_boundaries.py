@@ -46,7 +46,9 @@ def test_using_the_front_door_is_allowed(copy: Path):
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-@pytest.mark.parametrize("part", ["corpus", "learning", "comparison", "evidence", "films"])
+@pytest.mark.parametrize(
+    "part", ["corpus", "learning", "comparison", "dictionary", "evidence", "films"]
+)
 def test_reaching_inside_another_part_fails(copy: Path, part: str):
     (copy / f"src/parallex/{part}/secret.py").write_text("")
     (copy / "src/parallex/evals/peek.py").write_text(f"import parallex.{part}.secret\n")
@@ -65,6 +67,16 @@ def test_a_part_that_counts_or_proves_can_not_use_films(copy: Path, part: str):
 
     assert result.returncode == 1
     assert "Films are only for looking BROKEN" in result.stdout
+
+
+@pytest.mark.parametrize("part", ["corpus", "learning", "comparison"])
+def test_a_part_that_counts_can_not_use_the_dictionary(copy: Path, part: str):
+    (copy / f"src/parallex/{part}/peek.py").write_text("import parallex.dictionary\n")
+
+    result = check_boundaries(copy)
+
+    assert result.returncode == 1
+    assert "The parts are used in one direction BROKEN" in result.stdout
 
 
 def test_going_backwards_fails(copy: Path):

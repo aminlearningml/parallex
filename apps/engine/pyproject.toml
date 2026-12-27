@@ -41,11 +41,12 @@ select = ["E", "F", "I", "B", "UP"]
 [tool.importlinter]
 root_package = "parallex"
 
-# Each part may use only the parts below it, so the data flows one way.
+# Each part may use only the parts below it, so the data flows one way. The dictionary stands above
+# the parts that count and compare, so they can't use it (ADR-009).
 [[tool.importlinter.contracts]]
 name = "The parts are used in one direction"
 type = "layers"
-layers = ["parallex.cli", "parallex.films", "parallex.waiting", "parallex.readers", "parallex.evals", "parallex.evidence", "parallex.comparison", "parallex.learning", "parallex.corpus"]
+layers = ["parallex.cli", "parallex.films", "parallex.waiting", "parallex.readers", "parallex.evals", "parallex.evidence", "parallex.dictionary", "parallex.comparison", "parallex.learning", "parallex.corpus"]
 
 # Film lines are only for looking (ADR-005). So only the command line may use them: nothing that
 # counts, compares or proves can reach them, also not through another part.
@@ -79,6 +80,12 @@ name = "The inside of comparison is private"
 type = "protected"
 protected_modules = ["parallex.comparison.*"]
 allowed_importers = ["parallex.comparison"]
+
+[[tool.importlinter.contracts]]
+name = "The inside of dictionary is private"
+type = "protected"
+protected_modules = ["parallex.dictionary.*"]
+allowed_importers = ["parallex.dictionary"]
 
 [[tool.importlinter.contracts]]
 name = "The inside of evidence is private"

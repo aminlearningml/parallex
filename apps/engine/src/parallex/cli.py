@@ -49,6 +49,13 @@ from parallex.corpus import (
     read_blocks,
     read_cards,
 )
+from parallex.dictionary import (
+    Copy,
+    build_dictionary,
+    download,
+    normal_meaning,
+    read_dictionary,
+)
 from parallex.evals import (
     ALSO_REPORTED,
     READ,
@@ -141,6 +148,7 @@ def main(arguments: list[str] | None = None) -> None:
     films.add_argument("--again", metavar="WHY", help="look up the same word again, and say why")
     films.add_argument("--answers", metavar='"1y 2n 3?"', help="what you answered on the page")
     films.add_argument("--delete", action="store_true", help="delete everything about films")
+    steps.add_parser("dictionary", help="get the dictionary that lists the meanings of a word")
     learning = steps.add_parser("learning", help="count which words stand near each other")
     learning.add_argument("--all-texts", action="store_true", help="also texts that are not native")
     run = steps.add_parser("run", help="compare the words and mark the answers (a practice run)")
@@ -190,6 +198,8 @@ def main(arguments: list[str] | None = None) -> None:
         run_wikipedia(options)
     elif options.step == "films":
         run_films(options)
+    elif options.step == "dictionary":
+        run_dictionary(options)
     elif options.step == "learning":
         run_learning(options)
     elif options.step == "run":
@@ -358,6 +368,53 @@ def ask_films(options: argparse.Namespace, word: str) -> Asked:
         if card.phrase == word:
             return Asked(word, meaning, card=card)
     raise SystemExit(f"'{word}' has no forms in film-forms.csv and no card in phrases.csv yet.")
+
+
+def run_dictionary(options: argparse.Namespace) -> None:
+    """Lists the meanings of every word (RFC-012), and says how many of our words are there."""
+    settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
+    folder, copy = options.data / "dictionary", Copy(**settings["dictionary"])
+    print("The first time, this downloads 2 GB. After that, reading it takes some minutes.")
+    show(build_dictionary(copy, download(copy, folder), folder))
+    dictionary = read_dictionary(folder)
+    for name, lists in our_words(options).items():
+        for language, words in lists.items():
+            print(f"{language}, {name}")
+            show(look_for(words, language, dictionary))
+
+
+def our_words(options: argparse.Namespace) -> dict[str, dict[str, dict[str, list[str]]]]:
+    """For each list and language: our words, each with its words in the other language."""
+    pairs = read_pairs(options, "anchors")
+    ideas = {"en": {}, "fa": {}}
+    for _, idea in read_ideas(options).values():
+        sides = {language: [" ".join(word) for word in idea.words(language)] for language in ideas}
+        ideas["en"] |= dict.fromkeys(sides["en"], sides["fa"])
+        ideas["fa"] |= dict.fromkeys(sides["fa"], sides["en"])
+    return {
+        "everyday words": {
+            "en": {english: [persian] for english, persian in pairs},
+            "fa": {persian: [english] for english, persian in pairs},
+        },
+        "words of our ideas": ideas,
+    }
+
+
+def look_for(words: dict[str, list[str]], language: str, dictionary: dict) -> dict:
+    """How many of these words we could use one day. Without a normal meaning we can't tell."""
+    there = {word: found for word in words if (found := dictionary.get((language, word)))}
+    normal = [
+        word
+        for word, meanings in there.items()
+        if any(normal_meaning(meanings, other) is not None for other in words[word])
+    ]
+    return {
+        "words": len(words),
+        "in the dictionary": len(there),
+        "with a normal meaning": len(normal),
+        "not in the dictionary": ", ".join(word for word in words if word not in there) or "none",
+        "no normal meaning": ", ".join(word for word in there if word not in normal) or "none",
+    }
 
 
 def read_arabic_finder(options: argparse.Namespace) -> Callable[[str], list[tuple[int, int]]]:

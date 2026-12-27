@@ -59,16 +59,18 @@ def ask_meanings(
     sentences: list[Sentence],
     language: str,
     words: dict[str, Known | None],
-    bridge: Known | None,
+    bridges: list[Known | None],
     longest: int,
     chance: np.random.Generator,
 ) -> tuple[list[dict], list[dict]]:
     """The questions for the reader, and the key for us. Both have the same ids.
 
-    `words` has every word of the idea in this language. For each sentence we ask about two words.
+    `words` has every word of the idea in this language, and `bridges` the bridge word of each
+    sentence. A gap has one, but a page that we mixed for a test has two. For each sentence we ask
+    about both words.
     """
     asked = []
-    for number, one in enumerate(sentences):
+    for number, (one, bridge) in enumerate(zip(sentences, bridges, strict=True)):
         places = {
             "idea": (words[one.word], one.word_start, one.word_end),
             "bridge": (bridge, one.bridge_start, one.bridge_end),

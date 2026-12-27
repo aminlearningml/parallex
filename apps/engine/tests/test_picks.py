@@ -69,7 +69,7 @@ def sentence(number: int, text: str = "The bank has water here.") -> Sentence:
 
 def ask(sentences: list[Sentence], bank=BANK, water=WATER, seed: int = 1):
     chance = np.random.default_rng(seed)
-    return ask_meanings(sentences, "en", {"bank": bank}, water, 60, chance)
+    return ask_meanings(sentences, "en", {"bank": bank}, [water] * len(sentences), 60, chance)
 
 
 def read(bank: list[str | None], water: list[str | None]) -> dict:

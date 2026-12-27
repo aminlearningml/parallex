@@ -6,10 +6,20 @@ This file is the front door. Other parts of the Engine use only these names.
 from parallex.evidence.check import write_sentences
 from parallex.evidence.page import Gap, write_page, write_test_page
 from parallex.evidence.pick import Found, Pair, Sentence, pick_sentences
-from parallex.evidence.picks import Rule, ask_meanings, conclude, look_up, read_picks
+from parallex.evidence.picks import (
+    ANOTHER_MEANING,
+    NOT_CLEAR,
+    Rule,
+    ask_meanings,
+    conclude,
+    look_up,
+    read_picks,
+)
 from parallex.evidence.reading import KINDS, Limits, Reading, conclusion, read_sentences
 
 __all__ = [
+    "ANOTHER_MEANING",
+    "NOT_CLEAR",
     "Found",
     "Gap",
     "KINDS",

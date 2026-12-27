@@ -109,3 +109,17 @@ most = 1000 # Words such as "in" stand near everything.
 part = 20 # We look at 1 in so many texts to see how common a word is.
 alike = 0.2 # The two words of the other language must be used less alike than this.
 needed = 15 # Words that we need in each language, for the exam and also for the practices.
+
+# The practice for the AI reader (RFC-012, step 4), and what a pass needs.
+[ai_practice]
+most = 3 # After so many failed practices we stop.
+hidden = 5 # Words with a hidden meaning, in each language. New ones every time.
+mixed = 2 # Pages in each language that mix two meanings.
+hidden_right = 8 # Of 10
+mixed_right = 4 # Of 4
+
+# The reader that passed part 1 of the exam on 2026-12-27. With another one, part 1 doesn't count.
+[ai_reader]
+model_file = "3eca3b8f6d7baf218a7dd6bba5fb59a56ee25fe2d567b6f5f589b4f697eca51d"
+runner = "version: 1.2.0-dev (build 13714, commit 26d4e0308)"
+instructions = "647816b2e6fd9fe12d0c5c718bb2c276fffde4d2554f18de2f3662877d941827"

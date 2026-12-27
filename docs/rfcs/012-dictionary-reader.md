@@ -150,6 +150,11 @@ Each step is one pull request, and we can stop after any of them.
    - *Words of our ideas are left out, because we know them too well.*
    - *A gap needs 20 sentences from 20 websites. A mixed page takes 10 new ones, and 10 near a bridge word of the other meaning. That second gap doesn't have to be big.*
    - *The words are not checked by hand, so some pairs are odd. That can make the test harder. We don't take them out by hand.*
-4. **Practice,** at most three times, with the real model on the Owner's computer.
+4. **Practice,** at most three times, with the real model on the Owner's computer. *Built: `parallex ai-practice` makes the questions and `parallex ai-mark` marks them. These details were still open:*
+   - *Each practice has 5 words and 2 mixed pages in each language.*
+   - *A hidden meaning is only right when the Engine names exactly the meaning that we hid. "Another meaning" alone is not enough.*
+   - *A mixed page is only right with "no clear reason". "Can't tell" counts as wrong.*
+   - *The sentences of a mixed page stand in a random order, so its first 10 can have more of one meaning.*
+   - *A practice is marked once, and only for the reader that passed part 1. The next one can't start before that.*
 5. **The exam, once.** We look at the result together.
 6. **If it passes:** read the four gaps that wait.

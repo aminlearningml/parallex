@@ -172,6 +172,38 @@ Only then it answered 200 new pairs, once, on 2026-12-26. They were taken by cha
 
 This doesn't replace the exam. These 200 pairs are now seen too, and 600 stay closed.
 
+## 6. Picking a Meaning From a Dictionary
+After the exam [failed](real-runs.md#exam-the-ai-reader-2026-12-26), we tried an easier question. The AI gets a sentence, one marked word, and the meanings that [Wiktionary](../adr/009-dictionary.md) gives for it, in a random order. It only picks a number, or 0 for "none of these".
+
+The right answer comes from Wiktionary's editors: they put that example sentence under that meaning. We wrote the limits down before each test, and ran each model once.
+
+### First Test: Failed
+Close meanings were joined before the test, from the meanings alone. Needed: 90 of 100 in both languages. 2026-12-27.
+
+| | English | Persian | Right meaning removed: noticed |
+| :--- | ---: | ---: | ---: |
+| Always the first meaning | 59 of 100 | 66 of 100 | |
+| Gemma 4 26B | 89 of 100 | 89 of 100 | 41 of 60 |
+| Qwen3.8 27B | 88 of 100 | 84 of 100 | 42 of 60 |
+
+Claude read the mistakes afterwards. Of Gemma's 22, about 10 were real mistakes. About 11 were doubtful questions, such as "a rise of nearly two degrees" with the label "moving upwards", when "increase" was on the list too.
+
+### Second and Last Test: Passed
+The Owner chose one more test with only Gemma, more and cleaner questions, and all new words. The limit of 90% stayed. We added a limit for missing meanings, because that was the weak point.
+
+| | English | Persian | Needed, in each language |
+| :--- | ---: | ---: | ---: |
+| Always the first meaning | 72 of 150 | 75 of 150 | |
+| **Picks the right meaning** | **138 of 150** | **137 of 150** | 135 |
+| **Notices that the right meaning is missing** | **25 of 30** | **24 of 30** | 24 |
+
+- **It is a narrow pass.** Persian has exactly the 24 it needed.
+- **It was the second try.** The first one failed by one sentence in each language, so luck may have helped.
+- **Claude, an AI, checked the questions before the test.** It read 465 and left out 104: 31 for a word that was used before, 61 because more than half of the meanings fit, and 12 for another reason, such as a wrong label or rude words. When a second meaning fitted as well, both counted as right. That can make the test easier for another AI.
+- **The model may have read Wiktionary before,** and dictionary sentences are cleaner than web pages.
+
+So this only allows the next step, the design in [RFC-012](../rfcs/012-dictionary-reader.md). It doesn't show that Gemma reads web texts well.
+
 ## What This Does Not Show
 - **Grammar says nothing about meaning.** It says that دوست داشتن is one verb. It doesn't say that it means love.
 - **Nothing about other languages.** Each language needs its own test.
@@ -183,7 +215,7 @@ This doesn't replace the exam. These 200 pairs are now seen too, and 600 stay cl
 | What | Version |
 | :--- | :--- |
 | Grammar programs | Stanza 1.15.1 with PyTorch 2.8.0, Persian packages `perdt` and `seraji`, Apache 2.0 |
-| Labeled sentences | Universal Dependencies, `fa_perdt` and `fa_seraji`, CC BY-SA 4.0. For part 5: XL-WiC, Persian, the 200 `valid` pairs and 200 by chance from `test`, CC BY-NC 4.0 |
-| Chat models | `gemma-4-26B_q4_0-it`, Gemma 4 12B, `Qwen3.5-9B-Q4_K_M`, `Ministral-3-8B-Instruct-2512-Q4_K_M`, all Apache 2.0, with llama.cpp |
+| Labeled sentences | Universal Dependencies, `fa_perdt` and `fa_seraji`, CC BY-SA 4.0. For part 5: XL-WiC, Persian, the 200 `valid` pairs and 200 by chance from `test`, CC BY-NC 4.0. For part 6: examples from English Wiktionary, copy of 2026-12-01, CC BY-SA 4.0 |
+| Chat models | `gemma-4-26B_q4_0-it`, Gemma 4 12B, `Qwen3.5-9B-Q4_K_M`, `Ministral-3-8B-Instruct-2512-Q4_K_M`, all Apache 2.0, with llama.cpp. For part 6 also `Qwen3.8-27B-UD-Q4_K_S` |
 
 The scripts and answers are not in Git, because they hold the sentences.

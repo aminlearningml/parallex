@@ -42,6 +42,13 @@ These are **not** a corpus. We never learn from them or show them as proof sente
 
 The Owner agreed to XL-WiC on 2026-12-26, to test the AI reader ([result](../research/ai-reader-trial.md#5-two-meanings-of-one-word)). We don't put its sentences in Git.
 
+## Dictionary (Lists of Meanings Only)
+This is **not** a corpus either. It tells the AI reader which meanings a word can have. We never count its sentences or show them as proof. Chosen in [ADR-009](../adr/009-dictionary.md).
+
+| Source | What it is | Size | License |
+| :--- | :--- | :--- | :--- |
+| [English Wiktionary](https://dumps.wikimedia.org/enwiktionary/), copy of 2026-12-01 | Meanings of English and Persian words, explained in English | 2.0 GB. About 17,800 Persian entries | CC BY-SA 4.0 |
+
 ## Sources for "One Word or Two" (Spelling Only)
 These are **not** a corpus. They only say if two parts are one word, and are never proof. Chosen in [ADR-008](../adr/008-one-word-or-two.md). Not in use yet, because the design comes first.
 

@@ -7,7 +7,7 @@
 >
 > **Changed on 2026-12-26,** after the [trial](../research/ai-reader-trial.md): a grammar program does the grammar, not a chat model ([ADR-006](../adr/006-grammar-tool.md)). **One specialist, Gemma, does meaning and context together** ([ADR-007](../adr/007-reading-model.md)), because a second vote did not help in practice. Below, "the panel" means these two.
 >
-> **The exam failed on 2026-12-26.** No AI reader judges a gap for now ([result](../research/real-runs.md#exam-the-ai-reader-2026-12-26)).
+> **The exam failed on 2026-12-26.** No AI reader judges a gap for now ([result](../research/real-runs.md#exam-the-ai-reader-2026-12-26)). **The next try is [RFC-012](012-dictionary-reader.md).** It replaces the reader and the exam on this page.
 
 ## Problem & Goal
 Today one person, the Owner, reads the sentences behind every gap, writes the reason, names forgotten words and chooses the kind of reason ([RFC-005](005-proof-sentences.md)). That has three problems:

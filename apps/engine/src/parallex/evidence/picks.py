@@ -163,18 +163,29 @@ def meaning_of(one: dict, picks: dict[int, int | None]) -> str:
 def suggest(first: list[dict[str, str]]) -> dict[str, str] | None:
     """What more than half of the first sentences show.
 
-    Another meaning of one word is enough to explain a gap. So we look for that first.
+    Another meaning of one word is enough to explain a gap. So we look for that first. We name the
+    one that we see most, but all of them count: a dictionary can have the same meaning twice.
     """
     found = []
     for role in ("idea", "bridge"):
-        shows, count = Counter(one[role] for one in first).most_common(1)[0]
-        if count > len(first) / 2 and shows not in (NORMAL, STRANGE, UNKNOWN):
-            found.append((shows != NONE, count, {role: shows}))
+        shown = Counter(one[role] for one in first)
+        others = Counter({shows: count for shows, count in shown.items() if is_another(shows)})
+        if others.total() > len(first) / 2:
+            found.append((True, others.total(), {role: others.most_common(1)[0][0]}))
+        elif shown[NONE] > len(first) / 2:
+            found.append((False, shown[NONE], {role: NONE}))
     if found:
         return max(found, key=lambda one: one[:2])[2]  # The first one, when two are the same.
     normal = {"idea": NORMAL, "bridge": NORMAL}
     return normal if sum(agrees(one, normal) for one in first) > len(first) / 2 else None
 
 
+def is_another(shows: str) -> bool:
+    return shows not in (NORMAL, NONE, STRANGE, UNKNOWN)
+
+
 def agrees(one: dict[str, str], suggested: dict[str, str]) -> bool:
-    return all(one[role] == shows for role, shows in suggested.items())
+    return all(
+        is_another(one[role]) if is_another(shows) else one[role] == shows
+        for role, shows in suggested.items()
+    )

@@ -182,6 +182,20 @@ Each step is one pull request, and we can stop after any of them.
    - *The sentences of a mixed page stand in a random order, so its first 10 can have more of one meaning.*
    - *A practice is marked once, and only for the reader that passed part 1. The next one can't start before that.*
    - ***The first practice failed on 2026-12-27.** It counts as one of the three.*
-   - *Next: the made-up words. One pull request replaces `parallex ai-words` and the pages of step 4. The Owner says yes before each practice.*
+   - ***The new test with made-up words is built.** `parallex ai-words` now finds the pairs, and the table in step 3 is about the old test. It found 147 pairs, and 60 were needed.*
+
+   | Pairs that can be used | English | Persian | Needed in each language |
+   | :--- | :--- | :--- | :--- |
+   | For practice | 26 | 39 | 15 |
+   | Put aside for the exam | 39 | 43 | 15 |
+
+   *These details were still open:*
+   - *Each word that we keep is joined to at most 10 others, by chance, until there is a big gap. No word is used twice. The Engine stops at 45 pairs for each language and half.*
+   - *The bridge words stand near only one of the two words. The reader sees sentences near the hidden word's bridge word where that word really stood.*
+   - *The made-up words are "blint" and «زمفور». They also replace every other use of the two words in the sentence.*
+   - *A sentence that gives the word away, such as one with "doors" next to "door", is not used.*
+   - *Every pair needs enough sentences for all three pages: 30 near each bridge word, from different websites.*
+   - *In a practice, the pairs with a mixed page and the pairs with a normal page are different ones.*
+   - *A hidden word is only right when the Engine explains the gap with the made-up word, not with the bridge word.*
 5. **The exam, once.** We look at the result together.
 6. **If it passes:** read the four gaps that wait.

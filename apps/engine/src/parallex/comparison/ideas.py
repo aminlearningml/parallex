@@ -87,11 +87,6 @@ class Ideas:
             self.strength("en", en_word), self.strength("fa", fa_word), self.usable(idea)
         )
 
-    def alike(self, idea: Idea, language: str, one: str, other: str) -> float:
-        """How alike two words of one language are used, on the anchors that this idea can use."""
-        words = (self.strength(language, [word]) for word in (one, other))
-        return similarity(*words, self.usable(idea))
-
     def gaps(self, idea: Idea, has: str) -> np.ndarray:
         """For each anchor: how much stronger is it in the language `has` than in the other one?
 

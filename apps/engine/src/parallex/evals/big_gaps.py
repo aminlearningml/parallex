@@ -86,7 +86,6 @@ class Job:
     idea: Idea  # Without the word
     gone: str
     noticed: list[int]  # The bridge words of the job with a big gap now, the biggest first
-    others: list[int]  # Its other bridge words, in the same order
 
 
 def find_jobs(ideas: BothWays, idea: Idea, size: float, draws: int) -> list[Job]:
@@ -107,12 +106,9 @@ def find_jobs(ideas: BothWays, idea: Idea, size: float, draws: int) -> list[Job]
         job &= ideas.strength(one, idea.words(one)[0]) > WEAK
         if job.any():
             gaps = ideas.gaps(cut, one)
-            big = ideas.big_gaps(cut, one, size, draws)
-            noticed, others = (
-                sorted(map(int, np.flatnonzero(places)), key=lambda n: -gaps[n])
-                for places in (big & job, ~big & job)
-            )
-            found.append(Job(one, cut, " + ".join(gone), noticed, others))
+            noticed = np.flatnonzero(ideas.big_gaps(cut, one, size, draws) & job)
+            biggest_first = sorted(map(int, noticed), key=lambda n: -gaps[n])
+            found.append(Job(one, cut, " + ".join(gone), biggest_first))
     return found
 
 

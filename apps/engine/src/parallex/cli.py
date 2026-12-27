@@ -16,6 +16,7 @@ from dataclasses import asdict, replace
 from datetime import UTC, datetime
 from functools import partial
 from importlib.metadata import version
+from itertools import product
 from math import isnan
 from pathlib import Path
 
@@ -60,29 +61,30 @@ from parallex.dictionary import (
 )
 from parallex.evals import (
     ALSO_REPORTED,
-    HIDDEN,
-    MIXED,
     SELF_MATCH,
     TOP,
+    Choices,
     Common,
-    Hidden,
+    Joined,
+    MadeUp,
     Material,
-    Usable,
-    choose_gaps,
-    draw_words,
+    Needed,
+    draw_pairs,
     exam_answers,
-    find_candidates,
-    find_hidden,
+    find_choices,
     find_known_reasons,
+    hide,
     is_for_the_exam,
     judge_big_gaps,
     judge_made_up_words,
+    make_pairs,
     make_test,
     mark,
     mark_exam,
     mark_pair,
     mark_real,
     mark_test,
+    number_questions,
     old_answers,
     ordinary,
     pick_known_reasons,
@@ -920,13 +922,13 @@ def make_known_reasons(
 
 
 def run_ai_words(options: argparse.Namespace) -> None:
-    """Finds the words whose meaning we can hide, and puts half of them aside (RFC-012).
+    """Finds pairs of words that we can join, and puts half of all words aside (RFC-012).
 
     It shows only numbers. Nobody may look at the words for the exam, also not Claude.
     """
     settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
-    limits = settings["hidden_meanings"]
-    folder = options.data / "ai-reader" / "words"
+    limits = settings["made_up_pairs"]
+    folder = options.data / "ai-reader" / "pairs"
     if (folder / "report.json").exists():
         raise SystemExit(f"The words are put aside already: {folder}")
     folder.mkdir(parents=True, exist_ok=True)
@@ -941,46 +943,42 @@ def run_ai_words(options: argparse.Namespace) -> None:
         for language in LANGUAGES
     }
     common = Common(limits["word"], limits["translation"], limits["most"])
-    candidates = find_candidates(dictionary, how_common, seen_words(options), common)
-    count_both_ways(options, words_to_count(candidates), folder / "links")
+    choices = find_choices(dictionary, how_common, seen_words(options), common)
+    count_both_ways(options, words_to_count(choices), folder / "links")
 
     ideas = BothWays(Ideas(folder / "links", settings["seed"]))
-    hidden = list(
-        find_hidden(ideas, candidates, dictionary, limits["alike"], **settings["big_gaps"])
-    )
-    half = settings["proof"]["read"]
-    page = half + settings["proof"]["test"]
-    usable = []
-    for language in LANGUAGES:
-        mine = [one for one in hidden if one.language == language]
-        gaps = pick_sentences(
-            **text_files(options, language),
-            pairs=[Pair(*one.near()) for one in mine],
-            most=page + half,
-            seed=settings["seed"],
-            **how_we_counted(options, language),
-        )
-        usable += choose_gaps(mine, [len(gap.sentences) for gap in gaps], page, half)
-
-    report = {
-        "words to try": len(candidates),
-        "words with a gap": len({(one.language, one.word) for one in hidden if one.big}),
-    }
+    report = {}
     for use in ("practice", "exam"):
-        words = [
-            one
-            for one in usable
-            if is_for_the_exam(one.hidden.language, one.hidden.word, limits["seed"])
-            == (use == "exam")
-        ]
-        for language in LANGUAGES:
-            mine = [one for one in words if one.hidden.language == language]
-            report[f"{use}, {language}"] = len(mine)
-            report[f"{use}, {language}, also for a mixed page"] = sum(
-                one.mix_with is not None for one in mine
+        pairs = []
+        for one in choices:
+            mine = [
+                word
+                for word in [*one.kept, *one.hidden]
+                if is_for_the_exam(one.language, word, limits["seed"]) == (use == "exam")
+            ]
+            half = Choices(
+                one.language,
+                {word: one.kept[word] for word in mine if word in one.kept},
+                [word for word in mine if word not in one.kept],
             )
+            pairs += make_pairs(
+                ideas,
+                half,
+                dictionary,
+                **settings["big_gaps"],
+                tries=limits["tries"],
+                bridges=limits["bridges"],
+                most=limits["pairs"],
+                chance=np.random.default_rng(limits["seed"]),
+            )
+        ready = prepare_pairs(options, settings, pairs)
+        for language in LANGUAGES:
+            report[f"{use}, {language}, with a gap"] = sum(
+                one.language == language for one in pairs
+            )
+            report[f"{use}, {language}"] = sum(one.pair.language == language for one in ready)
         name = "exam-words-never-open.json" if use == "exam" else "practice-words.json"
-        write_json(folder / name, {"words": [asdict(one) for one in words]})
+        write_json(folder / name, {"pairs": [asdict(one.pair) for one in ready]})
     report["enough"] = all(
         report[f"{use}, {language}"] >= limits["needed"]
         for use in ("practice", "exam")
@@ -988,6 +986,52 @@ def run_ai_words(options: argparse.Namespace) -> None:
     )
     write_json(folder / "report.json", report)
     show(report)
+
+
+def prepare_pairs(
+    options: argparse.Namespace, settings: dict, pairs: list[MadeUp]
+) -> list[Material]:
+    """Finds the sentences of both words. A pair without enough of them is left out."""
+    page = settings["proof"]["read"] + settings["proof"]["test"]
+    ready = []
+    for language in LANGUAGES:
+        mine = [one for one in pairs if one.language == language]
+        asked = [
+            (one, word, bridge)
+            for one in mine
+            for word, bridges in ((one.kept, one.near_kept), (one.hidden, one.near_hidden))
+            for bridge in bridges
+        ]
+        found = pick_sentences(
+            **text_files(options, language),
+            pairs=[Pair((word,), bridge[language == "fa"]) for _, word, bridge in asked],
+            most=settings["made_up_pairs"]["sentences"],
+            seed=settings["seed"],
+            **how_we_counted(options, language),
+        )
+        sentences = {
+            (one.kept, word, bridge): [
+                changed
+                for sentence in gap.sentences
+                if (changed := hide(sentence, language, {one.kept, one.hidden}))
+            ]
+            for (one, word, bridge), gap in zip(asked, found, strict=True)
+        }
+        for one in mine:
+            for near_hidden, near_kept in product(one.near_hidden, one.near_kept):
+                joined = Joined(
+                    language, one.kept, one.hidden, one.translation, near_kept, near_hidden
+                )
+                material = prepare(
+                    joined,
+                    sentences[one.kept, one.kept, near_kept],
+                    sentences[one.kept, one.hidden, near_hidden],
+                    page,
+                )
+                if material:
+                    ready.append(material)
+                    break
+    return ready
 
 
 def run_ai_practice(options: argparse.Namespace) -> None:
@@ -1000,35 +1044,37 @@ def run_ai_practice(options: argparse.Namespace) -> None:
         if not (folder / "marks.json").exists():
             raise SystemExit(f"This practice is not marked yet: {folder}")
         if json.loads((folder / "marks.json").read_text(encoding="utf-8"))["passed"]:
-            raise SystemExit(
-                "A practice is passed already. The exam is next, and only the Owner decides when."
-            )
+            raise SystemExit("A practice is passed already. Only the Owner opens the exam.")
     if len(before) >= limits["most"]:
         raise SystemExit(f"{len(before)} practices failed, so we stop here (RFC-012).")
 
-    used = {(page["language"], page["word"]) for folder in before for page in read_pages(folder)}
-    file = folders / "words" / "practice-words.json"
+    # The pages of the first practice had one word each.
+    used = {
+        (page["language"], word)
+        for folder in before
+        for page in read_pages(folder)
+        for word in page.get("words", [page.get("word")])
+    }
+    file = folders / "pairs" / "practice-words.json"
     if not file.exists():
         raise SystemExit(f"{file} is not there yet. Run this first: parallex ai-words")
-    words = [read_usable(one) for one in json.loads(file.read_text(encoding="utf-8"))["words"]]
-    new = [one for one in words if (one.hidden.language, one.hidden.word) not in used]
-    ready = prepare_words(options, settings, new)
+    saved = [read_joined(one) for one in json.loads(file.read_text(encoding="utf-8"))["pairs"]]
+    new = [
+        one for one in saved if used.isdisjoint((one.language, w) for w in (one.kept, one.hidden))
+    ]
+    ready = prepare_pairs(options, settings, new)
 
     chance = np.random.default_rng([settings["seed"], len(before)])
     dictionary = read_dictionary(options.data / "dictionary")
-    chosen = [
-        one
-        for language in LANGUAGES
-        for one in draw_words(
-            [one for one in ready if one.usable.hidden.language == language],
-            limits["hidden"],
-            limits["mixed"],
-            chance,
+    tests = []
+    for language in LANGUAGES:
+        mine = [one for one in ready if one.pair.language == language]
+        chosen = draw_pairs(mine, limits["hidden"], chance)
+        longest = settings["proof"]["longest"]
+        tests.append(
+            make_test(chosen, limits["mixed"], limits["normal"], dictionary, longest, chance)
         )
-    ]
-    questions, pages = make_test(
-        chosen, limits["mixed"], dictionary, settings["proof"]["longest"], chance
-    )
+    questions, pages = number_questions(tests)
     folder = folders / f"practice-{len(before) + 1}"
     folder.mkdir()
     # The reader looks here first, so a wrong model never answers for an hour in vain.
@@ -1044,38 +1090,13 @@ def tested_reader(settings: dict) -> dict[str, str]:
     return {name.replace("_", " "): value for name, value in settings["ai_reader"].items()}
 
 
-def read_usable(saved: dict) -> Usable:
-    hidden, mix_with = (
-        Hidden(**(gap | {"bridge": tuple(gap["bridge"])})) if gap else None
-        for gap in (saved["hidden"], saved["mix_with"])
-    )
-    return Usable(hidden, mix_with)
+def read_joined(saved: dict) -> MadeUp:
+    near = {name: [tuple(saved[name])] for name in ("near_kept", "near_hidden")}
+    return MadeUp(**(saved | near))
 
 
 def read_pages(folder: Path) -> list[dict]:
     return json.loads((folder / "answers-open-later.json").read_text(encoding="utf-8"))["pages"]
-
-
-def prepare_words(
-    options: argparse.Namespace, settings: dict, words: list[Usable]
-) -> list[Material]:
-    """Finds the sentences of each word, near the bridge words of both meanings."""
-    half = settings["proof"]["read"]
-    page = half + settings["proof"]["test"]
-    ready = []
-    for language in LANGUAGES:
-        mine = [one for one in words if one.hidden.language == language]
-        gaps = [gap for one in mine for gap in (one.hidden, one.mix_with) if gap]
-        found = pick_sentences(
-            **text_files(options, language),
-            pairs=[Pair(*gap.near()) for gap in gaps],
-            most=page + half,
-            seed=settings["seed"],
-            **how_we_counted(options, language),
-        )
-        near = {gap: one.sentences for gap, one in zip(gaps, found, strict=True)}
-        ready += [prepare(one, near[one.hidden], near.get(one.mix_with, []), page) for one in mine]
-    return ready
 
 
 def run_ai_mark(options: argparse.Namespace) -> None:
@@ -1093,12 +1114,19 @@ def run_ai_mark(options: argparse.Namespace) -> None:
     pages = read_pages(folder)
     said = (folder / "said.jsonl").read_text(encoding="utf-8").splitlines()
     picks = read_picks([line for page in pages for line in page["key"]], map(json.loads, said))
-    needed = {HIDDEN: limits["hidden_right"], MIXED: limits["mixed_right"]}
+    needed = Needed(
+        limits["hidden_right"],
+        limits["mixed_right"],
+        limits["normal_right"],
+        limits["explained_away"],
+    )
     marks = mark_test(pages, picks, Rule(rule["read"], rule["test"], rule["right"]), needed)
     write_json(folder / "marks.json", {"reader": reader} | marks)
     for kind, part in marks["parts"].items():
         print(f"{kind:20} {part['right']} of {part['of']}, needed {part['needed']}")
-    show(marks["answers"] | {"both parts together": marks["passed"]})
+    away = marks["explained away"]
+    print(f"{'explained away':20} {away['pages']}, at most {away['at most']}")
+    show(marks["answers"] | {"all parts together": marks["passed"]})
 
 
 def seen_words(options: argparse.Namespace) -> dict[str, set[str]]:

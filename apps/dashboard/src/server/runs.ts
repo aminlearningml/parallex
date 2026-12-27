@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { Ajv2020, type ValidateFunction } from "ajv/dist/2020.js";
 import type { Answered, Running } from "../shared/engine.ts";
 import type { Notes } from "../shared/followed.ts";
+import type { IdeasFile } from "../shared/ideas.ts";
 import type {
   Answer,
   Attributes,
@@ -52,6 +53,7 @@ export type Formats = {
   readers: ValidateFunction<ReadersFile>;
   followed: ValidateFunction<FollowedFile>;
   notes: ValidateFunction<Notes>;
+  ideas: ValidateFunction<IdeasFile>;
   request: ValidateFunction<object>;
 };
 
@@ -68,6 +70,7 @@ export async function readFormats(contracts: string): Promise<Formats> {
     readers: ajv.compile<ReadersFile>((await read("readers")) as object),
     followed: ajv.compile<FollowedFile>((await read("followed")) as object),
     notes: ajv.compile<Notes>((await read("word-notes")) as object),
+    ideas: ajv.compile<IdeasFile>((await read("ideas")) as object),
     request: ajv.compile<object>((await read("request")) as object),
   };
 }

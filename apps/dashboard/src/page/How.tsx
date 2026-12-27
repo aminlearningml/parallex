@@ -1,12 +1,41 @@
-import { type ReactNode, useRef, useState } from "react";
+import { useState } from "react";
 import type { Followed, FollowedRun, Notes, Word } from "../shared/followed.ts";
+import { Fa } from "./bars.tsx";
 import { dayOf, timeOf } from "./graph.ts";
+import { Ideas } from "./Ideas.tsx";
 import { useLatest } from "./latest.ts";
-import { Fa, isRight, type Seen, STEPS } from "./steps.tsx";
+import { isRight, type Seen, STEPS } from "./steps.tsx";
+import { show } from "./view.ts";
+import { Walk } from "./Walk.tsx";
 import "./how.css";
 
-/** The third view: one word, followed through the six steps of the Engine. */
-export function How() {
+type Part = "how" | "ideas";
+
+/** Opens a part from its top. */
+function open(part: Part): void {
+  show(part);
+  window.scrollTo(0, 0);
+}
+
+/** The third view. Part 1 follows a known word through the Engine, and part 2 an idea. */
+export function How({ part }: { part: Part }) {
+  return (
+    <>
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset can't stand in one line */}
+      <div className="pick parts-of-how" role="group" aria-label="Part">
+        <button type="button" aria-pressed={part === "how"} onClick={() => open("how")}>
+          1. Does it find known words?
+        </button>
+        <button type="button" aria-pressed={part === "ideas"} onClick={() => open("ideas")}>
+          2. What does it say about an idea?
+        </button>
+      </div>
+      {part === "how" ? <KnownWords /> : <Ideas />}
+    </>
+  );
+}
+
+function KnownWords() {
   const { found, lost } = useLatest<Followed>("/api/followed", 10_000);
   return (
     <>
@@ -73,26 +102,15 @@ function Flow({ run, notes }: FlowShown) {
   const [asked, setAsked] = useState(run.words[0]?.asked);
   const [at, setAt] = useState(0);
   const [chosen, choose] = useState<string | null>(null);
-  const panel = useRef<HTMLElement>(null);
   const place = run.words.findIndex((each) => each.asked === asked);
   const word = run.words[place] ?? run.words[0];
-  const step = STEPS[at];
-  if (!word || !step) return null;
+  if (!word) return null;
 
   const seen: Seen = { run, word, notes, note: noteOf(word, run, notes), chosen, choose };
-  const next = STEPS[at + 1];
   const other = run.words[(Math.max(place, 0) + 1) % run.words.length];
   const follow = (to: Word) => {
     setAsked(to.asked);
     choose(null);
-  };
-  const go = (to: number, fromPanel: boolean) => {
-    setAt(to);
-    // On a phone, the opened step can be below what you see.
-    const top = panel.current?.getBoundingClientRect().top ?? 0;
-    if (fromPanel || top > window.innerHeight * 0.75) {
-      panel.current?.scrollIntoView({ block: "start" });
-    }
   };
   return (
     <>
@@ -110,63 +128,41 @@ function Flow({ run, notes }: FlowShown) {
           </button>
         ))}
       </div>
-      <ol className="flow">
-        {STEPS.map(({ title, short }, n) => (
-          <li key={title}>
-            <button
-              type="button"
-              aria-current={n === at ? "step" : undefined}
-              onClick={() => go(n, false)}
-            >
-              <b>
-                {n + 1}. {title}
-              </b>
-              <small className={endOf(n, seen)}>{short(seen)}</small>
-            </button>
-          </li>
-        ))}
-      </ol>
-      <section className="card step" ref={panel} aria-live="polite">
-        <h2>{step.question}</h2>
-        <div className="two">
-          <div>{step.show(seen)}</div>
-          <div className="reasons">
-            <Reason title="What goes in">{step.goesIn(seen)}</Reason>
-            <Reason title="What comes out">{step.comesOut(seen)}</Reason>
-            <Reason title="Why do we do this?">{step.why(seen)}</Reason>
-            <Reason title="What can go wrong?">{step.wrong(seen)}</Reason>
-            <p className="small">
-              In the code, this part is called <b>{step.code}</b>.
-            </p>
-          </div>
-        </div>
-        <div className="onward">
-          {at > 0 && (
-            <button type="button" className="plain" onClick={() => go(at - 1, true)}>
-              Back
-            </button>
-          )}
-          {next ? (
-            <button type="button" className="plain main" onClick={() => go(at + 1, true)}>
-              Next: {next.title.toLowerCase()}
-            </button>
-          ) : (
-            other &&
-            other !== word && (
+      <Walk
+        steps={STEPS.map((step, n) => ({
+          title: step.title,
+          short: step.short(seen),
+          look: endOf(n, seen),
+          question: step.question,
+          show: step.show(seen),
+          goesIn: step.goesIn(seen),
+          comesOut: step.comesOut(seen),
+          why: step.why(seen),
+          wrong: step.wrong(seen),
+          code: step.code,
+        }))}
+        at={at}
+        onStep={setAt}
+        end={
+          <span className="last">
+            {other && other !== word && (
               <button
                 type="button"
-                className="plain main"
+                className="plain"
                 onClick={() => {
                   follow(other);
-                  go(0, true);
+                  setAt(0);
                 }}
               >
                 Now follow “{other.asked}”
               </button>
-            )
-          )}
-        </div>
-      </section>
+            )}
+            <button type="button" className="plain main" onClick={() => open("ideas")}>
+              Now follow a real idea
+            </button>
+          </span>
+        }
+      />
     </>
   );
 }
@@ -182,13 +178,4 @@ export function noteOf(word: Word, run: FollowedRun, notes: Notes | null) {
   const first = word.compared[0]?.word;
   if (!note || note.when.first !== first) return null;
   return note.when.right === isRight(word, run) ? note : null;
-}
-
-function Reason({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div>
-      <h3>{title}</h3>
-      <p>{children}</p>
-    </div>
-  );
 }

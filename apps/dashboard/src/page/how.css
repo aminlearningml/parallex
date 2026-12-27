@@ -128,6 +128,27 @@
 .how-bar {
   display: contents;
 }
+.how-bar > div {
+  position: relative;
+}
+.how-bar .thin {
+  height: 8px;
+  margin: 2px 0;
+}
+.how-bar .is-big {
+  font-weight: 600;
+}
+/* The limit. The bars share their columns, so it is at the same place in every row. */
+.how-bar u {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  border-left: 2px dashed var(--ink);
+}
+.how-bars h3 {
+  grid-column: 1 / -1;
+  margin: 6px 0 0;
+}
 .how-bar i,
 .twin i {
   display: block;
@@ -210,15 +231,161 @@
 .how-foot p {
   margin: 0;
 }
+.parts-of-how {
+  margin-bottom: 18px;
+}
+.onward .last {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+.flow .far {
+  opacity: 0.75;
+}
+.flow .waits {
+  color: var(--good);
+}
+/* Part 2: the ideas. */
+.board {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 30px;
+}
+.board > button {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 300px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1.5px solid #c3cddf;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.board > [aria-pressed="true"] {
+  border-color: var(--good);
+  background: #e3ecfd;
+  box-shadow: 0 0 0 1.5px var(--good);
+}
+.board > p,
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+}
+.way {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+.way i {
+  display: block;
+  box-sizing: border-box;
+  height: 24px;
+  border: 1.5px solid #c3cddf;
+  border-radius: 5px;
+  font:
+    600 13px / 21px system-ui,
+    sans-serif;
+  text-align: center;
+}
+.way .done {
+  border-color: var(--good);
+  background: var(--good);
+  color: #fff;
+}
+.way .stops {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+.way .waits {
+  border: 2px dashed var(--good);
+  color: var(--good);
+  line-height: 18px;
+}
+.key i {
+  display: inline-block;
+  width: 18px;
+  height: 9px;
+  background: var(--good);
+}
+.key .other {
+  background: #8390ab;
+}
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 12px 0;
+}
+.box {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1.5px solid #c3cddf;
+  border-radius: 10px;
+}
+.split .box {
+  margin: 0;
+}
+.box > p:last-child {
+  margin: 0;
+}
+.checks {
+  padding: 0;
+  list-style: none;
+}
+.checks li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.news {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 14px 0 28px;
+  padding: 0;
+  list-style: none;
+}
+.news li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+.news button {
+  align-self: start;
+  margin-top: auto;
+}
 @media (max-width: 900px) {
   .flow {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .two {
+  .two,
+  .news {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 560px) {
+  .board > button {
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 4px 12px;
+  }
+  .board > button > :last-child {
+    grid-column: 1 / -1;
+  }
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .flow {
     grid-template-columns: minmax(0, 1fr);
     gap: 22px;

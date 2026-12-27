@@ -30,12 +30,16 @@ export function Page({ found, engine, lost }: Shown) {
         <button type="button" aria-pressed={view === "models"} onClick={() => show("models")}>
           AI models
         </button>
-        <button type="button" aria-pressed={view === "how"} onClick={() => show("how")}>
+        <button
+          type="button"
+          aria-pressed={view === "how" || view === "ideas"}
+          onClick={() => show("how")}
+        >
           How it works
         </button>
       </nav>
       {view === "models" && <Models engine={engine} />}
-      {view === "how" && <How />}
+      {(view === "how" || view === "ideas") && <How part={view} />}
       {view === "engine" && (
         <>
           <h1>What did we expect, and what happened?</h1>

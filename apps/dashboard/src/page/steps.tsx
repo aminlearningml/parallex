@@ -3,6 +3,7 @@
 
 import type { ReactNode } from "react";
 import type { FollowedRun, Notes, Word, WordNotes } from "../shared/followed.ts";
+import { Bar, Bars, Fa, roughly } from "./bars.tsx";
 
 export type Seen = {
   run: FollowedRun;
@@ -32,31 +33,7 @@ export function isRight(word: Word, run: FollowedRun): boolean {
   return word.place <= run.needed_place;
 }
 
-export const Fa = ({ children }: { children: string }) => <bdi lang="fa">{children}</bdi>;
-
 const count = (number: number) => number.toLocaleString("en-US");
-
-/** 213,750,767 becomes "214 million". */
-const roughly = (number: number) =>
-  number >= 1e6 ? `${Math.round(number / 1e6)} million` : count(number);
-
-type BarShown = { name: ReactNode; part: number; color?: "other" | "wrong"; children: ReactNode };
-
-/** Bars that share their columns, so you can compare their lengths. */
-const Bars = ({ children }: { children: ReactNode }) => <div className="how-bars">{children}</div>;
-
-/** `part`: how much of the bar is filled, from 0 to 1. */
-function Bar({ name, part, color, children }: BarShown) {
-  return (
-    <div className="how-bar">
-      <span>{name}</span>
-      <div>
-        <i className={color} style={{ width: `${part * 100}%` }} />
-      </div>
-      <span>{children}</span>
-    </div>
-  );
-}
 
 /** Made-up sentences. The third part stands too far away to count. */
 const EXAMPLES: Record<string, { before: string; after: string; far: string; near: string[] }> = {
@@ -333,6 +310,9 @@ export const STEPS: Step[] = [
         <p>
           It only counts <b>{run.bridge_words} bridge words</b>. For those we already know the
           Persian word, such as cat and <Fa>گربه</Fa>. They are the bridge between the languages.
+        </p>
+        <p>
+          A phrase such as <Fa>دوست داشتن</Fa> (to love) counts as one word.
         </p>
         <p>
           It did this for {count(word.en.uses)} uses of <b>{word.asked}</b> on{" "}

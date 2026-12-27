@@ -79,7 +79,8 @@ class LookUps:
         write_test_page(
             f"{asked.word} in films",
             f"Does the marked word mean this: {asked.meaning}? Choose yes, no or unclear for each "
-            "line. At the end, the page shows the command that saves your answers.",
+            "line. If the word is only a part of a combined word, such as شیر in شیر برنج (rice "
+            "pudding), choose no. At the end, the page shows the command that saves your answers.",
             picked,
             "fa",
             longest,

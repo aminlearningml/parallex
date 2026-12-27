@@ -63,6 +63,8 @@ The Owner chose **A** on 2026-12-27. So these rules hold:
 ### 3. Reading the Lines
 The Owner first writes the meaning in one sentence, such as "sad, not annoyed". Only then does the page open. It shows up to 20 random lines, each from another video, with the line before and after. For each one the Owner chooses yes, no or unclear. Then the page shows the command that saves the answers.
 
+**Combined words are a no.** In شیر برنج (rice pudding), شیر is only a part of another word. It doesn't show that people say شیر by itself. Written together or with a half-space, it is its own word, and the look-up doesn't find it. The Owner noticed this in the first test, and chose this rule on 2026-12-27.
+
 | Answer | When | What we may write |
 | :--- | :--- | :--- |
 | **Seen** | At least 3 lines have the meaning | "People in Iranian films also say it this way" |

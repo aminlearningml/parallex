@@ -253,3 +253,16 @@ def test_only_our_own_script_may_run_on_the_page(tmp_path: Path):
     assert page.count("<script") == 1
     assert "alert" not in script
     assert f"script-src 'sha256-{fingerprint}'" in page
+
+
+def test_a_combined_word_is_its_own_word_unless_it_has_a_space(tmp_path: Path):
+    said = {
+        "00001": ["شیر\u200cبرنج داریم"],
+        "00002": ["شیربرنج پختم"],
+        "00003": ["شیر برنج خوردم"],
+    }
+    keep(tmp_path / "films", said)
+    look(tmp_path, "--meaning", "milk")
+
+    assert record_of(tmp_path)["videos with the word"] == 1
+    assert "choose no" in page_of(tmp_path)  # Only a person can see that this one is no milk.

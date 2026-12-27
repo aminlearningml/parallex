@@ -205,7 +205,7 @@ Each step is one pull request, and we can stop after any of them.
    - ***The first practice failed on 2026-12-27.** It counts as one of the three.*
    - ***The new test with made-up words is built.** `parallex ai-words` now finds the pairs, and the table in step 3 is about the old test. It found 147 pairs, and 60 were needed.*
 
-   - ***The second practice failed on 2026-12-27.** The made-up words leave the test, and the rule about translations comes in. That is not built yet.*
+   - ***The second practice failed on 2026-12-27.** The made-up words left the test, and the rule about translations is built.*
 
    | Pairs that can be used | English | Persian | Needed in each language |
    | :--- | :--- | :--- | :--- |
@@ -215,10 +215,10 @@ Each step is one pull request, and we can stop after any of them.
    *These details were still open:*
    - *Each word that we keep is joined to at most 10 others, by chance, until there is a big gap. No word is used twice. The Engine stops at 45 pairs for each language and half.*
    - *The bridge words stand near only one of the two words. The reader sees sentences near the hidden word's bridge word where that word really stood.*
-   - *The made-up words are "blint" and «زمفور». They also replace every other use of the two words in the sentence.*
-   - *A sentence that gives the word away, such as one with "doors" next to "door", is not used.*
+   - *When a meaning is listed twice and joined by our rule, one translation is enough for both.*
+   - *A meaning without a translation and "none of these" count together, because both claim nothing. The Engine names the one that it saw most.*
    - *Every pair needs enough sentences for all three pages: 30 near each bridge word, from different websites.*
    - *In a practice, the pairs with a mixed page and the pairs with a normal page are different ones.*
-   - *A hidden word is only right when the Engine explains the gap with the made-up word, not with the bridge word.*
+   - *A hidden word is only right when the Engine explains the gap with the joined word, not with the bridge word.*
 5. **The exam, once.** We look at the result together.
 6. **If it passes:** read the four gaps that wait.

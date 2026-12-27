@@ -1,7 +1,7 @@
-"""Finds words for testing the AI reader: two real words behind one made-up word (RFC-012).
+"""Finds words for testing the AI reader: two real words that count as one (RFC-012).
 
-We act as if *bread* and *door* were one word, *blint*, and compare it with the Persian word for
-*bread* only. Then a gap appears near words about doors. We know the reason for sure, because the
+We act as if *bread* and *door* were one word, and compare it with the Persian word for *bread*
+only. Then a gap appears near words about doors. We know the reason for sure, because the
 text says which word stood there.
 
 Nobody chooses the words. The dictionary, the texts and chance do. Half of all words is put aside
@@ -10,21 +10,17 @@ for the exam before we know which ones we can use, and nobody looks at those.
 
 import zlib
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 import numpy as np
 
 from parallex.comparison import BothWays, Idea
-from parallex.corpus import find_words
 from parallex.dictionary import Meaning, normal_meaning
 from parallex.evals.made_up import STRONG, WEAK
 from parallex.evals.practice import SELF_MATCH
-from parallex.evidence import Sentence
 
 OTHER = {"en": "fa", "fa": "en"}
-MADE_UP = {"en": "blint", "fa": "زمفور"}  # They mean nothing. A test looks in the dictionary.
 LEAST_MEANINGS = 3  # Of the hidden word. With fewer, the list for the reader is too easy.
-SHORT = 3  # Persian words such as «در» are the start of too many others.
 Dictionary = dict[tuple[str, str], list[Meaning]]
 
 
@@ -172,46 +168,3 @@ def knows(dictionary: Dictionary, language: str, bridge: tuple[str, str]) -> boo
     """The reader is asked about the bridge word too, so it needs a normal meaning."""
     mine, theirs = bridge if language == "en" else reversed(bridge)
     return leads(dictionary.get((language, mine), []), theirs)
-
-
-def hide(one: Sentence, language: str, words: set[str]) -> Sentence | None:
-    """The sentence with the made-up word in place of every one of the two real `words`.
-
-    Nothing when something else gives the real word away, such as *doors* next to *door*.
-    """
-    found = find_words(one.sentence, language)
-    places = [(start, end) for word, start, end in found if word in words]
-    others = [word for word, _, _ in found if word not in words]
-    if (one.word_start - one.start, one.word_end - one.start) not in places:
-        return None  # It stands there in another form, so its form could give it away.
-    if any(other.startswith(word) for word in words if len(word) >= SHORT for other in others):
-        return None
-
-    text, last, moved = "", 0, {}
-    for start, end in places:
-        text += one.sentence[last:start]
-        moved[start] = len(text)
-        text += MADE_UP[language]
-        last = end
-    text += one.sentence[last:]
-
-    def move(place: int) -> int:
-        """Where a place in the old sentence is now."""
-        before = [(start, end) for start, end in places if end <= place]
-        return place + sum(len(MADE_UP[language]) - (end - start) for start, end in before)
-
-    start = moved[one.word_start - one.start]
-    bridge = [move(place - one.start) for place in (one.bridge_start, one.bridge_end)]
-    return replace(
-        one,
-        word=MADE_UP[language],
-        sentence=text,
-        before="",
-        after="",
-        start=0,
-        end=len(text),
-        word_start=start,
-        word_end=start + len(MADE_UP[language]),
-        bridge_start=bridge[0],
-        bridge_end=bridge[1],
-    )

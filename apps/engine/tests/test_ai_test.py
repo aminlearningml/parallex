@@ -26,7 +26,6 @@ from parallex.evals.ai_test import HIDDEN, MIXED, NORMAL_PAGE
 from parallex.evidence import Sentence
 
 PAGE = 20
-BLINT = {"en": "blint", "fa": "زمفور"}
 STONE, SUN = ("stone", "سنگ"), ("sun", "خورشید")
 
 
@@ -35,15 +34,20 @@ def joined(language: str, number: int) -> Joined:
     return Joined(language, kept, hidden, f"{kept}-there", STONE, SUN)
 
 
-def sentences(language: str, bridge: tuple[str, str], count: int = 30) -> list[Sentence]:
-    """As they are after hiding: the made-up word stands there already."""
-    return [sentence(language, bridge, number) for number in range(count)]
+def sentences(
+    language: str, bridge: tuple[str, str], count: int = 30, word: str = "word"
+) -> list[Sentence]:
+    return [sentence(language, bridge, number, word=word) for number in range(count)]
 
 
 def sentence(
-    language: str, bridge: tuple[str, str], number: int, site: str | None = None
+    language: str,
+    bridge: tuple[str, str],
+    number: int,
+    site: str | None = None,
+    word: str = "word",
 ) -> Sentence:
-    word, near = BLINT[language], bridge[language == "fa"]
+    near = bridge[language == "fa"]
     text = f"{word} {near} {number}"
     site = site or f"{near}{number}.com"
     places = (0, len(text), 0, len(word), len(word) + 1, len(word) + 1 + len(near))
@@ -94,8 +98,8 @@ def data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         # The dictionary has the first meaning twice, and the reader takes one of them.
         dictionary[one.language, one.hidden] = [
             Meaning(f"{one.hidden} as a sun", "", frozenset({"there"}), 0),
-            Meaning(f"{one.hidden} as a sun, again", "", frozenset(), 1),
-            Meaning(f"{one.hidden} as a moon", "", frozenset(), 2),
+            Meaning(f"{one.hidden} as a sun, again", "", frozenset({"over there"}), 1),
+            Meaning(f"{one.hidden} as a moon", "", frozenset({"elsewhere"}), 2),
         ]
     for english, persian in (STONE, SUN):
         dictionary["en", english] = [Meaning(english, "", frozenset({persian}), 0)]
@@ -106,8 +110,8 @@ def data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         return [
             prepare(
                 Joined(one.language, one.kept, one.hidden, one.translation, STONE, SUN),
-                sentences(one.language, STONE),
-                sentences(one.language, SUN),
+                sentences(one.language, STONE, word=one.kept),
+                sentences(one.language, SUN, word=one.hidden),
                 PAGE,
             )
             for one in new
@@ -174,6 +178,24 @@ def test_the_reader_never_sees_what_we_hid(data: Path):
     }
 
 
+def test_the_reader_sees_the_real_word_and_the_meanings_of_both(data: Path):
+    """A made-up word in its place made the reader say "none of these" (RFC-012)."""
+    run(data, "ai-practice")
+    folder = data / "ai-reader/practice-1"
+    questions = json.loads((folder / "questions.json").read_text("utf-8"))["questions"]
+    pages = json.loads((folder / "answers-open-later.json").read_text("utf-8"))["pages"]
+
+    page = next(page for page in pages if page["kind"] == HIDDEN)
+    kept, hidden = page["words"]
+    ids = {one["id"] for one in page["key"] if one["role"] == "idea"}
+    asked = [one for one in questions if one["id"] in ids]
+
+    assert {one["word"] for one in asked} == {hidden}
+    assert all(one["sentence"][one["place"] :].startswith(hidden) for one in asked)
+    assert all(f"{kept} as a stone" in one["meanings"] for one in asked)
+    assert all(len(one["meanings"]) == 4 for one in asked)
+
+
 def test_after_three_failed_practices_we_stop_and_each_has_new_words(data: Path):
     words = []
     for number in (1, 2, 3):
@@ -196,11 +218,9 @@ def test_a_reader_that_explains_a_normal_page_away_fails(data: Path):
 
     def careless(question: str) -> str:
         page = question.split("Meanings:")[0]
-        is_blint = "«« blint »»" in page or "«« زمفور »»" in page
         lines = question.split("\n")
         other = next((line for line in lines if "as a moon" in line), "")
-        # In a third of the sentences near *stone* it is right.
-        if is_blint and other and ("stone" in page or "سنگ" in page) and "1" not in page:
+        if other and ("stone" in page or "سنگ" in page):
             return f"ANSWER: {other.split('.')[0]}"
         return good_reader(question)
 
@@ -211,7 +231,8 @@ def test_a_reader_that_explains_a_normal_page_away_fails(data: Path):
 
     marks = json.loads((folder / "marks.json").read_text("utf-8"))
     assert not marks["passed"]
-    assert marks["parts"][NORMAL_PAGE]["right"] < 3
+    assert marks["parts"][NORMAL_PAGE]["right"] == 0
+    assert marks["explained away"]["pages"] == 4
 
 
 def test_the_command_shows_only_numbers(

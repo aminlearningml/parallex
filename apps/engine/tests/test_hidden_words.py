@@ -1,4 +1,4 @@
-"""Do we join two real words by chance, and hide them so well that nothing gives them away?"""
+"""Do we join two real words by chance, and put half of them aside for the exam?"""
 
 from pathlib import Path
 
@@ -9,19 +9,16 @@ from test_exam import make_world
 
 from parallex import cli
 from parallex.comparison import BothWays, Ideas
-from parallex.corpus import find_words
 from parallex.dictionary import Meaning
 from parallex.evals import (
     Choices,
     Common,
     MadeUp,
     find_choices,
-    hide,
     is_for_the_exam,
     make_pairs,
     words_to_count,
 )
-from parallex.evidence import Sentence
 from parallex.learning import count_common
 
 COMMON = Common(word=20, translation=10, most=1000)
@@ -113,50 +110,6 @@ def test_a_word_without_a_big_gap_is_not_joined(tmp_path: Path):
 
 def test_we_stop_when_there_are_enough_pairs(tmp_path: Path):
     assert join(tmp_path, most=0) == []
-
-
-# How we hide them
-
-
-def sentence(text: str, word: str = "door", bridge: str = "handle") -> Sentence:
-    places = (text.index(word), text.index(word) + len(word))
-    near = (text.index(bridge), text.index(bridge) + len(bridge))
-    about = ("id", "a.com", "https://a.com", "ODC-By 1.0", "1")
-    start = 100  # A sentence is a part of a text, so its places don't start at 0.
-    moved = [start + place for place in (0, len(text), *places, *near)]
-    return Sentence(word, text, "before", "after", *moved, *about)
-
-
-@pytest.mark.parametrize(
-    ("text", "hidden"),
-    [
-        ("The door has a handle.", "The blint has a handle."),
-        ("A handle, a door, bread and a door.", "A handle, a blint, blint and a blint."),
-    ],
-)
-def test_the_made_up_word_stands_in_place_of_both_words(text: str, hidden: str):
-    one = hide(sentence(text), "en", {"door", "bread"})
-
-    assert one.sentence == hidden
-    assert one.sentence[one.word_start : one.word_end] == one.word == "blint"
-    assert one.sentence[one.bridge_start : one.bridge_end] == "handle"
-    assert (one.before, one.after) == ("", "")  # They could give the word away.
-
-
-def test_a_persian_sentence():
-    one = hide(sentence("دستگیره این خانه مثل نان است", "خانه", "دستگیره"), "fa", {"خانه", "نان"})
-
-    assert one.sentence == "دستگیره این زمفور مثل زمفور است"
-    assert one.sentence[one.bridge_start : one.bridge_end] == "دستگیره"
-
-
-def test_a_sentence_that_gives_the_word_away_is_not_used():
-    assert hide(sentence("The door and other doors have a handle."), "en", {"door"}) is None
-
-
-def test_the_made_up_words_are_one_word_for_the_engine():
-    for language, word in (("en", "blint"), ("fa", "زمفور")):
-        assert [found for found, _, _ in find_words(word, language)] == [word]
 
 
 # What is put aside

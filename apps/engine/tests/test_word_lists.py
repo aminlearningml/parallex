@@ -210,3 +210,11 @@ def test_the_solved_puzzles_are_words_of_past_exams():
     assert set(solved) <= past
     assert {row["idea"] for row in read("close-meanings")} <= {idea for idea, _ in past}
     assert {(row["idea"], row["word"]) for row in read("third-meanings")} <= past
+
+
+def test_a_form_in_films_belongs_to_one_word_and_has_the_spelling_we_look_for():
+    rows = read("film-forms")
+
+    assert len({row["form"] for row in rows}) == len(rows)
+    assert all(clean(row["form"], "fa") == row["form"] for row in rows)
+    assert {row["word"] for row in rows} <= {row["form"] for row in rows}

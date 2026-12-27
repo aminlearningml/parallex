@@ -83,3 +83,8 @@ dataset = "PerSets/filimo-persian-asr"
 version = "8cd2a1eed3e032b81e7e75e3cf70a701193e881e"
 folder = "unvalidated.csv" # One file
 license = "Unclear (the uploader says CC0)"
+
+# When is a word "seen" in films? Chosen in RFC-011, before anyone looked up a word.
+[look_up]
+lines = 20 # At most so many to read, each from another video.
+needed = 3 # So many must have the meaning. With all lines read and fewer than this: "not seen".

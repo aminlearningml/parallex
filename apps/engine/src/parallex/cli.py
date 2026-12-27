@@ -101,7 +101,15 @@ from parallex.evidence import (
     write_sentences,
     write_test_page,
 )
-from parallex.films import delete_films, keep_lines, read_subtitles
+from parallex.films import (
+    MEANS,
+    PAGE,
+    Asked,
+    LookUps,
+    delete_films,
+    keep_lines,
+    read_subtitles,
+)
 from parallex.learning import count_neighbors
 from parallex.waiting import Steps, wait, write_json
 
@@ -127,7 +135,11 @@ def main(arguments: list[str] | None = None) -> None:
     )
     wikipedia.add_argument("--count-only", action="store_true", help="use the articles we have")
     wikipedia.add_argument("--blocks", type=int, help="read fewer blocks, for a quick try")
-    films = steps.add_parser("films", help="get the lines of films, only to look up a word")
+    films = steps.add_parser("films", help="get the lines of films, or look up a word in them")
+    films.add_argument("word", nargs="?", help="without it: get the lines")
+    films.add_argument("--meaning", help="the meaning you ask about, before you see a line")
+    films.add_argument("--again", metavar="WHY", help="look up the same word again, and say why")
+    films.add_argument("--answers", metavar='"1y 2n 3?"', help="what you answered on the page")
     films.add_argument("--delete", action="store_true", help="delete everything about films")
     learning = steps.add_parser("learning", help="count which words stand near each other")
     learning.add_argument("--all-texts", action="store_true", help="also texts that are not native")
@@ -307,9 +319,44 @@ def run_films(options: argparse.Namespace) -> None:
         there = delete_films(folder)
         return print(f"{folder} is deleted." if there else f"{folder} was not there.")
     settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
+    if options.word:
+        return look_up(options, settings, folder)
     source = source_of(settings["films"]["fa"])
     show(keep_lines(source, read_subtitles(source), folder))
     print("Keep these lines on this computer. Delete them with: parallex films --delete")
+
+
+def look_up(options: argparse.Namespace, settings: dict, folder: Path) -> None:
+    """First a page with lines to read, and then what the answers mean."""
+    word = " ".join(word for word, _, _ in find_words(options.word, "fa"))
+    limits, look_ups = settings["look_up"], LookUps(folder)
+    if options.answers:
+        result = look_ups.answer(word, options.answers, **limits)
+        return print(f"{word}: {result}. {MEANS[result]}")
+    if not (options.meaning or "").strip():
+        raise SystemExit('First write the meaning you ask about: --meaning "milk, not a lion"')
+    if not (folder / "lines.json").exists():
+        raise SystemExit(f"{folder} is not ready yet. Run this first: parallex films")
+    longest = settings["proof"]["longest"]
+    asked = ask_films(options, word)
+    found = look_ups.start(asked, options.again, limits["lines"], settings["seed"], longest)
+    if not json.loads((found / "look-up.json").read_text(encoding="utf-8"))["lines to read"]:
+        return print(f"{word} is in no line, so there are too few lines to say.")
+    print(f"The page to read: {found / PAGE}")
+    print(f'Then type your answers: parallex films "{word}" --answers "1y 2n 3?"')
+
+
+def ask_films(options: argparse.Namespace, word: str) -> Asked:
+    """The Owner checks how a word is spelled in films before we look, by merging the list."""
+    meaning = options.meaning.strip()
+    with open(options.word_lists / "film-forms.csv", encoding="utf-8", newline="") as file:
+        forms = frozenset(row["form"] for row in csv.DictReader(file) if row["word"] == word)
+    if forms:
+        return Asked(word, meaning, forms)
+    for card in read_cards(options.word_lists, "fa"):
+        if card.phrase == word:
+            return Asked(word, meaning, card=card)
+    raise SystemExit(f"'{word}' has no forms in film-forms.csv and no card in phrases.csv yet.")
 
 
 def read_arabic_finder(options: argparse.Namespace) -> Callable[[str], list[tuple[int, int]]]:

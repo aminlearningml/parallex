@@ -1,6 +1,6 @@
 # RFC-009: Pick Personal Writing
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Related ADRs:** ADR-001, ADR-002, ADR-003, ADR-005
 
 ## Problem & Goal

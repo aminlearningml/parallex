@@ -27,6 +27,29 @@ In the last row, each part of an episode counts as one website. Parts of one epi
 
 **Rights:** the pages say CC0 and MIT. The uploaders probably don't own the films, so these labels may not cover the text.
 
+## Looking Up Words in Films
+Added on 2026-12-27 for [RFC-011](../rfcs/011-film-look-up.md). We only counted, with the 126 practice words and no hard idea. Copies are out, so there are 419 Persian videos.
+
+**Single words are easy to find.** 125 of 126 are in at least 5 videos, and 104 in at least 20. This says nothing about their meaning.
+
+**Films use spoken spelling.** Number of videos with each form:
+
+| | Written | Spoken | One of the two |
+| :--- | ---: | ---: | ---: |
+| house | خانه: 103 | خونه: 361 | 379 |
+| street | خیابان: 20 | خیابون: 131 | 145 |
+| bread | نان: 27 | نون: 124 | 141 |
+| sky | آسمان: 19 | آسمون: 61 | 76 |
+
+**Two words close together are hard to find.** For each practice word we took the 3 anchor words that are most special to it in our web texts. Then we looked for them at most 5 words apart in the films.
+
+| In two or more videos | Persian | English |
+| :--- | ---: | ---: |
+| 378 pairs that are strong on the web | 29% | 56% |
+| About 735 random pairs | 6% | 16% |
+
+So if a pair is missing in films, that tells us almost nothing.
+
 ## Blogs and Forums
 We read 96,000 random texts per language from FineWeb2 and FineWeb, and looked at the known blog and forum websites.
 

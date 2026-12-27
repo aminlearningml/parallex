@@ -45,7 +45,21 @@ root_package = "parallex"
 [[tool.importlinter.contracts]]
 name = "The parts are used in one direction"
 type = "layers"
-layers = ["parallex.cli", "parallex.waiting", "parallex.readers", "parallex.evals", "parallex.evidence", "parallex.comparison", "parallex.learning", "parallex.corpus"]
+layers = ["parallex.cli", "parallex.films", "parallex.waiting", "parallex.readers", "parallex.evals", "parallex.evidence", "parallex.comparison", "parallex.learning", "parallex.corpus"]
+
+# Film lines are only for looking (ADR-005). So only the command line may use them: nothing that
+# counts, compares or proves can reach them, also not through another part.
+[[tool.importlinter.contracts]]
+name = "Films are only for looking"
+type = "forbidden"
+source_modules = ["parallex.corpus", "parallex.learning", "parallex.comparison", "parallex.evidence", "parallex.evals", "parallex.readers", "parallex.waiting"]
+forbidden_modules = ["parallex.films"]
+
+[[tool.importlinter.contracts]]
+name = "The inside of films is private"
+type = "protected"
+protected_modules = ["parallex.films.*"]
+allowed_importers = ["parallex.films"]
 
 # Files inside a part are private. Others use its front door, the __init__.py.
 [[tool.importlinter.contracts]]

@@ -73,3 +73,13 @@ share = 0.03
 [personal.en]
 blocks = 20000
 share = 0.03
+
+# Film talk (RFC-011): only to look up a word, never to count or prove. The page of the texts says
+# CC0, but the uploader probably doesn't own the films. So the Owner decided on 2026-12-27: the
+# lines stay on their own computer. Never put one in Git, on a public page or in an AI model.
+
+[films.fa]
+dataset = "PerSets/filimo-persian-asr"
+version = "8cd2a1eed3e032b81e7e75e3cf70a701193e881e"
+folder = "unvalidated.csv" # One file
+license = "Unclear (the uploader says CC0)"

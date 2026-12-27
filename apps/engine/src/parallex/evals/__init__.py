@@ -3,6 +3,15 @@
 It stands outside, and uses the other parts only through their front door.
 """
 
+from parallex.evals.ai_test import (
+    HIDDEN,
+    MIXED,
+    Material,
+    draw_words,
+    make_test,
+    mark_test,
+    prepare,
+)
 from parallex.evals.answers import (
     exam_answers,
     old_answers,
@@ -14,6 +23,8 @@ from parallex.evals.big_gaps import judge_big_gaps, ordinary, table_of_big_gaps,
 from parallex.evals.exam import mark_exam, refuse_findings, refuse_seen_words, write_exam_sheet
 from parallex.evals.hidden_meanings import (
     Common,
+    Hidden,
+    Usable,
     choose_gaps,
     find_candidates,
     find_hidden,
@@ -44,6 +55,15 @@ from parallex.evals.real import (
 from parallex.evals.second_source import table_of_second_source, try_second_source
 
 __all__ = [
+    "HIDDEN",
+    "MIXED",
+    "Material",
+    "Hidden",
+    "Usable",
+    "draw_words",
+    "make_test",
+    "mark_test",
+    "prepare",
     "Common",
     "find_candidates",
     "find_hidden",

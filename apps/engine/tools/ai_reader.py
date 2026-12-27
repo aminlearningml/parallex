@@ -133,9 +133,10 @@ def fingerprint(file: Path) -> str:
 
 def sign_in(folder: Path, reader: dict) -> None:
     """Another reader may not finish what this one started."""
-    exam = folder / "exam.json"
-    if exam.exists() and json.loads(exam.read_text(encoding="utf-8"))["reader"] != reader:
-        raise SystemExit("This is not the reader that passed the practice. Nothing was asked.")
+    file = folder / "wanted-reader.json"
+    wanted = json.loads(file.read_text(encoding="utf-8")) if file.exists() else {}
+    if wrong := [name for name, value in wanted.items() if reader.get(name) != value]:
+        raise SystemExit(f"Not the reader that was tested: {', '.join(wrong)}. Nothing was asked.")
     file = folder / "reader.json"
     if file.exists() and json.loads(file.read_text(encoding="utf-8")) != reader:
         raise SystemExit("Another reader, or other instructions, started here. Use a new folder.")

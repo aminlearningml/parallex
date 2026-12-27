@@ -98,8 +98,8 @@ def test_another_reader_may_not_finish_the_work(tmp_path: Path):
         ai_reader.sign_in(tmp_path, {"model": "b"})
 
 
-def test_only_the_reader_that_passed_may_see_the_exam(tmp_path: Path):
-    (tmp_path / "exam.json").write_text(json.dumps({"reader": {"model": "a"}}))
+def test_only_the_reader_that_was_tested_may_start(tmp_path: Path):
+    (tmp_path / "wanted-reader.json").write_text(json.dumps({"model": "a"}))
 
     with pytest.raises(SystemExit, match="Nothing was asked"):
         ai_reader.sign_in(tmp_path, {"model": "b"})

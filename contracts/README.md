@@ -12,6 +12,7 @@ The files that the parts of Parallex share. The Engine writes them and the dashb
 | `readers.schema.json` | `readers.json`: how the AI models do that may read sentences for us one day, with every answer |
 | `followed.schema.json` | `followed.json`: how a practice run came to its answer for two practice words |
 | `word-notes.schema.json` | `word-notes.json`: notes about those two words, written by hand. They tell how practice went, so they stay in `data/` |
+| `ideas.schema.json` | `ideas.json`: how far each idea came, written by hand. It holds results, so it stays in `data/` |
 | `examples/` | One of each. **All words and results in them are made up** |
 
 The formats are written in [JSON Schema](https://json-schema.org/). Both sides are tested against them, so a change that breaks one side fails in the same pull request.

@@ -1,0 +1,364 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ideas.json",
+  "description": "How far each idea came in the Engine. Written by hand, and it stays in data/, because it holds results. In a text, **two stars** make words bold.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "ideas",
+    "power",
+    "reader",
+    "since",
+    "news",
+    "tell",
+    "source"
+  ],
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "ideas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "stop",
+          "result",
+          "words",
+          "left_out",
+          "texts"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "stop": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6,
+            "description": "The step where it stopped, or where it waits."
+          },
+          "result": {
+            "type": "string"
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "word",
+                "about",
+                "read",
+                "self_match",
+                "clear"
+              ],
+              "properties": {
+                "word": {
+                  "type": "string"
+                },
+                "about": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Uses that were about the idea."
+                },
+                "read": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "Uses that we read."
+                },
+                "self_match": {
+                  "type": "number"
+                },
+                "clear": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "left_out": {
+            "type": "string"
+          },
+          "texts": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "en",
+              "strict",
+              "simple"
+            ],
+            "properties": {
+              "en": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "strict": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "simple": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "description": "How many words are left. Persian has two filters."
+          },
+          "gaps": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "big",
+              "persian",
+              "english"
+            ],
+            "properties": {
+              "big": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "How many big gaps there are."
+              },
+              "persian": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "en",
+                    "fa",
+                    "strict",
+                    "simple",
+                    "mark"
+                  ],
+                  "properties": {
+                    "en": {
+                      "type": "string"
+                    },
+                    "fa": {
+                      "type": "string"
+                    },
+                    "strict": {
+                      "type": "number"
+                    },
+                    "simple": {
+                      "type": "number"
+                    },
+                    "mark": {
+                      "enum": [
+                        "big",
+                        "maybe luck",
+                        null
+                      ],
+                      "description": "The Engine decided this. null: it does not count."
+                    }
+                  }
+                }
+              },
+              "english": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "en",
+                    "fa",
+                    "strict",
+                    "simple",
+                    "mark"
+                  ],
+                  "properties": {
+                    "en": {
+                      "type": "string"
+                    },
+                    "fa": {
+                      "type": "string"
+                    },
+                    "strict": {
+                      "type": "number"
+                    },
+                    "simple": {
+                      "type": "number"
+                    },
+                    "mark": {
+                      "enum": [
+                        "big",
+                        "maybe luck",
+                        null
+                      ],
+                      "description": "The Engine decided this. null: it does not count."
+                    }
+                  }
+                }
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "description": "Leave it out when the idea did not come this far."
+          },
+          "note": {
+            "type": "string",
+            "description": "What we think about the step where it stopped."
+          },
+          "today": {
+            "type": "string",
+            "description": "What we can say about it today."
+          },
+          "checks": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "How many of the four last checks a gap got through. Without it: 1 for an idea with a big gap."
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "power": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "seen",
+          "of"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "seen": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "of": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "description": "How often the Engine sees a difference that we made on purpose."
+    },
+    "gap_warning": {
+      "type": "string",
+      "description": "Why a big gap is not a finding."
+    },
+    "reader": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "short",
+        "next",
+        "tests"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "waiting",
+            "may read",
+            "stopped"
+          ]
+        },
+        "short": {
+          "type": "string",
+          "description": "One line in the flowchart."
+        },
+        "next": {
+          "type": "string",
+          "description": "What happens next."
+        },
+        "tests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "right",
+              "of",
+              "needed",
+              "result"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "right": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "of": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "needed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "result": {
+                "enum": [
+                  "passed",
+                  "failed"
+                ]
+              }
+            }
+          }
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "description": "The AI that reads sentences. After its exam: add one test, and change the state, `short` and `next`."
+    },
+    "since": {
+      "type": "string",
+      "description": "What changed since this day?"
+    },
+    "news": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "date",
+          "title",
+          "text",
+          "idea",
+          "step"
+        ],
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "idea": {
+            "type": "string"
+          },
+          "step": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          }
+        }
+      },
+      "description": "Newest first."
+    },
+    "tell": {
+      "type": "string",
+      "description": "May we tell this to others?"
+    },
+    "source": {
+      "type": "string",
+      "description": "Where the numbers come from, with the license."
+    }
+  }
+}

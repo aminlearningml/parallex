@@ -1,0 +1,186 @@
+{
+  "format": 1,
+  "ideas": [
+    {
+      "name": "silence",
+      "stop": 3,
+      "result": "We can't tell",
+      "words": [
+        {
+          "word": "silence",
+          "about": 20,
+          "read": 20,
+          "self_match": 0.9,
+          "clear": true
+        },
+        {
+          "word": "سکوت",
+          "about": 16,
+          "read": 20,
+          "self_match": 0.1,
+          "clear": false
+        }
+      ],
+      "left_out": "**Quiet** is a made-up example.",
+      "texts": {
+        "en": 100000000,
+        "strict": 200000000,
+        "simple": 1200000000
+      },
+      "note": "**We can't tell.** A made-up note."
+    },
+    {
+      "name": "boredom",
+      "stop": 4,
+      "result": "No big gap",
+      "words": [
+        {
+          "word": "boredom",
+          "about": 17,
+          "read": 20,
+          "self_match": 0.5,
+          "clear": true
+        },
+        {
+          "word": "ملال",
+          "about": 18,
+          "read": 20,
+          "self_match": 0.6,
+          "clear": true
+        }
+      ],
+      "left_out": "Nothing is left out.",
+      "texts": {
+        "en": 100000000,
+        "strict": 200000000,
+        "simple": 1200000000
+      },
+      "gaps": {
+        "big": 0,
+        "persian": [
+          {
+            "en": "table",
+            "fa": "میز",
+            "strict": 0.5,
+            "simple": 0.4,
+            "mark": null
+          }
+        ],
+        "english": [
+          {
+            "en": "river",
+            "fa": "رودخانه",
+            "strict": 2.1,
+            "simple": 0.3,
+            "mark": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "surprise",
+      "stop": 5,
+      "result": "1 big gap, not explained",
+      "words": [
+        {
+          "word": "surprise",
+          "about": 19,
+          "read": 20,
+          "self_match": 0.8,
+          "clear": true
+        },
+        {
+          "word": "تعجب",
+          "about": 15,
+          "read": 20,
+          "self_match": 0.7,
+          "clear": true
+        }
+      ],
+      "left_out": "Nothing is left out.",
+      "texts": {
+        "en": 100000000,
+        "strict": 200000000,
+        "simple": 1200000000
+      },
+      "gaps": {
+        "big": 1,
+        "persian": [
+          {
+            "en": "chair",
+            "fa": "صندلی",
+            "strict": 3.5,
+            "simple": 2.5,
+            "mark": "big"
+          },
+          {
+            "en": "lamp",
+            "fa": "چراغ",
+            "strict": 2.2,
+            "simple": 2.3,
+            "mark": "maybe luck"
+          }
+        ],
+        "english": [
+          {
+            "en": "river",
+            "fa": "رودخانه",
+            "strict": 0.4,
+            "simple": 0.3,
+            "mark": null
+          }
+        ],
+        "note": "A made-up note about **lamp**."
+      },
+      "note": "A made-up note about chair, صندلی.",
+      "today": "we see one made-up gap."
+    }
+  ],
+  "power": [
+    {
+      "name": "completely different",
+      "seen": 9,
+      "of": 10
+    },
+    {
+      "name": "not at all different",
+      "seen": 1,
+      "of": 10
+    }
+  ],
+  "gap_warning": "A made-up warning.",
+  "reader": {
+    "state": "waiting",
+    "short": "Waits for the exam",
+    "next": "**Waiting.** A made-up next step.",
+    "tests": [
+      {
+        "name": "Practice A",
+        "right": 3,
+        "of": 10,
+        "needed": 9,
+        "result": "failed"
+      },
+      {
+        "name": "Practice B",
+        "right": 9,
+        "of": 10,
+        "needed": 9,
+        "result": "passed"
+      }
+    ],
+    "note": "A made-up note about the tests."
+  },
+  "since": "1 January",
+  "news": [
+    {
+      "date": "2 Jan",
+      "title": "A made-up change",
+      "text": "Something changed.",
+      "idea": "boredom",
+      "step": 2
+    }
+  ],
+  "tell": "Not yet.",
+  "source": "Everything here is made up."
+}

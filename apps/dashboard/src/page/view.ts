@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-const VIEWS = ["engine", "models", "how"] as const;
+const VIEWS = ["engine", "models", "how", "ideas"] as const;
 export type View = (typeof VIEWS)[number];
 
 /** The view is in the address, so reload and the back button work, and you can keep a link to it. */

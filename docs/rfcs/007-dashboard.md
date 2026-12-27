@@ -86,6 +86,7 @@ All of them are in `data/`, which Git ignores.
 | `readers.json` | Engine | **New.** How the AI models do that may read sentences for us one day |
 | `runs/<run>/followed.json` | Engine | **New.** How the run came to its answer for two practice words, for "How it works" |
 | `word-notes.json` | Claude, by hand | **New.** Notes about those two words. Nobody has to write it |
+| `ideas.json` | Claude, by hand | **New.** How far each idea came, and the state of the AI reader. For part 2 of "How it works" |
 | `runs/<run>/marks.json` | Engine | **New.** The samples that the Owner marked as odd |
 
 **Why `answers.json`:** today the full answers are in a Parquet file, and the marks are made while the Engine runs. If the page worked them out again, there would be two judges, and they could disagree. So the Engine writes down what it decided, and the page only shows it.
@@ -136,6 +137,12 @@ A third view, "How it works": a flowchart with the six steps of the Engine. The 
 - **Only practice words.** The Engine never writes this file for an exam, so it can't show a word of an exam or a hard idea.
 - **The code says nothing about the results,** because the code is public. Notes that explain a result are in `word-notes.json`, in `data/`. Each note says when it is true. If another Persian word comes first in a later run, the page doesn't show the note.
 - **A note is an explanation, not evidence.** The page says "what we think happened".
+
+*Part 2 added on 2026-12-27, also after a drawing that the Owner agreed to.* Part 1 is the page above. Part 2 asks what the Engine says about an idea, such as fear. It shows how far each idea came in six steps, why it stopped there, and what changed in the Engine.
+
+- **Every result comes from `ideas.json`,** which stays in `data/`. The code only has the fixed explanations of the steps. The Engine decided what is big, clear or passed, and the page never decides it again.
+- **A new result needs no new build.** After the exam of the AI reader, somebody adds one row to the file and changes its state.
+- **The page says "no big gap", never "the same",** and it says that a big gap is not a finding.
 
 ### New Packages
 All are free and open source.

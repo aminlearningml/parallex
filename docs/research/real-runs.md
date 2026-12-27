@@ -261,3 +261,30 @@ We took one word away from an old exam idea, and that made a big gap. The Owner,
 **What happens now:** no gap of a hard idea is explained by this reader. These exam words are used up, so another exam needs new words.
 
 **Settings:** the exam made its questions with the code of pull request 114, on web texts from the older, smaller settings (1,200 Persian and 400 English blocks). Model file `3eca3b8f6d7b`, llama.cpp build 13714, reader file `5f382b9659a0`, questions `a9295f8243d6`, answers `9e037069e6ff`.
+
+## Exam: The Second AI Reader, 2026-12-27
+**Failed: it found 21 of 30 hidden words, and 24 were needed.** This is the exam of [RFC-012](../rfcs/012-dictionary-reader.md). A dictionary lists the meanings of a word, a free AI model on the Owner's computer picks one, and the Engine counts. It was opened once, by the Owner's choice. Nobody read the questions before the marking.
+
+| Part | Right | Needed | Result |
+| :--- | ---: | ---: | :--- |
+| 1. Pick a meaning ([small test](ai-reader-trial.md#6-picking-a-meaning-from-a-dictionary)) | 138 and 137 of 150 | 135 in each language | Passed before |
+| 2. Hidden word | 21 of 30 | 24 | **FAILED** |
+| 2. Of these, in English | 8 of 15 | 11 | **FAILED** |
+| 2. Of these, in Persian | 13 of 15 | 11 | Passed |
+| 3a. No reason: say so for a mixed page | 10 of 10 | 9 | Passed |
+| 3b. The normal meaning: don't explain it away | 8 of 10 | 7 | Passed |
+| 3b. Gaps rejected by mistake | 1 | at most 1 | Passed |
+
+**So this reader may not judge gaps either.** The gaps that wait stay "seen, not explained". With 21 of 30, the real share is probably between 52% and 83% (95%, Wilson).
+
+**What we saw in the mistakes,** after the marking. Claude looked at the counts, and no linguist checked this:
+- **All 9 missed words are the careful kind of mistake.** The Engine claimed nothing. It never gave a wrong reason for a hidden word.
+- **English was the weak side.** In 4 of the 7 English mistakes, many picks were meanings that the dictionary doesn't translate to Persian. Our rule claims nothing then. We added that rule to protect real gaps, and this is its price.
+- **One normal page was explained away.** That is the dangerous mistake. The exam allowed one, but on only 10 pages we can't say how rare it is.
+- **We changed no limit, word or rule** after we saw the answers.
+
+**Good to know:** we changed the design of this test twice, after two failed practices. The third practice was a narrow pass. The reader also saw the real words, so this exam was easier than telling close meanings apart. It still failed.
+
+**What happens now:** we stop with this reader. All its practice and exam words are used up. Another try needs a new design, new words and the Owner's yes. A better free model or a dictionary with more translations could be a reason for that.
+
+**Settings:** the exam made its questions with the code of pull request 130. Model file `3eca3b8f6d7b`, llama.cpp build 13714, reader file `ca3a8c11429c`, questions `1370dd0f37e6`, answers `673147769d53`.

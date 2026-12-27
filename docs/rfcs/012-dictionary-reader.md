@@ -5,6 +5,8 @@
 
 *The Owner agrees with this design by merging its pull request.*
 
+> **The exam failed on 2026-12-27:** 21 of 30 hidden words, and 24 were needed ([result](../research/real-runs.md#exam-the-second-ai-reader-2026-12-27)). No AI reader judges a gap for now, and step 6 does not start.
+
 > **Changed on 2026-12-27:** the first practice failed, and part of its answer key was wrong. Parts 2 and 3 of the exam now use [two real words that count as one](#parts-2-and-3-two-real-words-that-count-as-one).
 >
 > **Changed again on 2026-12-27:** the second practice failed too. The reader now sees [the real words](#why-the-reader-sees-the-real-words), and a gap is rejected only when [the dictionary shows that the meaning is another one](#when-is-it-another-meaning). One practice is left. If it fails, we stop.
@@ -221,5 +223,5 @@ Each step is one pull request, and we can stop after any of them.
    - *In a practice, the pairs with a mixed page and the pairs with a normal page are different ones.*
    - *A hidden word is only right when the Engine explains the gap with the joined word, not with the bridge word.*
    - ***The third and last practice passed on 2026-12-27.** It was a narrow pass. No question, limit or word was changed after it.*
-5. **The exam, once.** We look at the result together. *Built: `parallex ai-exam` makes the questions. It opens only after a passed practice, and only once. `parallex ai-mark` marks it, with the limits of the exam.*
+5. **The exam, once.** We look at the result together. *Built: `parallex ai-exam` makes the questions. It opens only after a passed practice, and only once. `parallex ai-mark` marks it, with the limits of the exam. Opened on 2026-12-27: **failed**, so step 6 does not start.*
 6. **If it passes:** read the four gaps that wait.

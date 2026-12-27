@@ -173,7 +173,7 @@ Only then it answered 200 new pairs, once, on 2026-12-26. They were taken by cha
 This doesn't replace the exam. These 200 pairs are now seen too, and 600 stay closed.
 
 ## 6. Picking a Meaning From a Dictionary
-After the exam [failed](real-runs.md#exam-the-ai-reader-2026-12-26), we tried an easier question. The AI gets a sentence, one marked word, and the meanings that [Wiktionary](../adr/008-dictionary.md) gives for it, in a random order. It only picks a number, or 0 for "none of these".
+After the exam [failed](real-runs.md#exam-the-ai-reader-2026-12-26), we tried an easier question. The AI gets a sentence, one marked word, and the meanings that [Wiktionary](../adr/009-dictionary.md) gives for it, in a random order. It only picks a number, or 0 for "none of these".
 
 The right answer comes from Wiktionary's editors: they put that example sentence under that meaning. We wrote the limits down before each test, and ran each model once.
 

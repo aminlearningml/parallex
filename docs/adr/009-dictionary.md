@@ -1,9 +1,9 @@
-# ADR-008: Which Dictionary Lists the Meanings
+# ADR-009: Which Dictionary Lists the Meanings
 
 - **Status:** Accepted
 - **Date:** 2026-12-27
 - **Decision Owner:** You
-- **Related ADRs:** ADR-001, ADR-003, ADR-007
+- **Related ADRs:** ADR-001, ADR-003, ADR-007, ADR-008
 
 *The Owner accepts this decision by merging its pull request.*
 
@@ -30,7 +30,8 @@ In a [small test](../research/ai-reader-trial.md#6-picking-a-meaning-from-a-dict
 3. **A missing word or meaning means "can't tell",** never a guess. We don't fill the hole by hand for one gap.
 4. **The license** is [CC BY-SA 4.0](https://dumps.wikimedia.org/legal.html). If we publish a meaning, we name Wiktionary, link to the word's page, and share that part under the same license.
 5. **The file and everything made from it stay in `data/`,** not in Git.
-6. **A newer copy is a new version.** The reader then practises again before we use it.
+6. **[ADR-008](008-one-word-or-two.md) also uses Wiktionary,** for spelling only. Both should read the same copy of the English edition.
+7. **A newer copy is a new version.** The reader then practises again before we use it.
 
 **Why:** it is the only option that is free, can be checked by anyone, and doesn't depend on the Owner's Persian.
 

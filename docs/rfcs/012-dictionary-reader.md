@@ -1,7 +1,7 @@
 # RFC-012: An AI Reader That Picks From a Dictionary
 
 - **Status:** Approved
-- **Related ADRs:** ADR-006, ADR-007, ADR-008
+- **Related ADRs:** ADR-006, ADR-007, ADR-009
 
 *The Owner agrees with this design by merging its pull request.*
 
@@ -58,7 +58,7 @@ flowchart TD
 ### Who Does What
 | Job | Who |
 | :--- | :--- |
-| List the meanings | The dictionary ([ADR-008](../adr/008-dictionary.md)) |
+| List the meanings | The dictionary ([ADR-009](../adr/009-dictionary.md)) |
 | Join meanings that are the same for us | The Engine, with one fixed rule |
 | Know which meaning is the normal one | The Engine, from our word pairs |
 | Pick a number for one word in one sentence | The AI |

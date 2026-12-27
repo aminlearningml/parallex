@@ -5,6 +5,8 @@
 
 *The Owner agrees with this design by merging its pull request.*
 
+> **Changed on 2026-12-27:** the first practice failed, and part of its answer key was wrong. Parts 2 and 3 of the exam now use [two real words behind one made-up word](#parts-2-and-3-two-real-words-behind-one-made-up-word).
+
 > It replaces the reader of [RFC-006](006-ai-reader.md), which failed its exam. The rules of RFC-006 about people, history, money and new languages stay.
 
 ## Problem & Goal
@@ -39,7 +41,7 @@ flowchart TD
   D --> A[First 10 sentences: the reader picks a number for each word]
   A --> S[The Engine saves what most of them show]
   S --> B[10 new sentences: the reader picks again]
-  B -->|fewer than 8 of 10 show the same| N[No clear reason. We claim nothing]
+  B -->|fewer than 8 of 10 agree| N[No clear reason. We claim nothing]
   B -->|8 or more: another meaning| O[Explained: not about this idea]
   B -->|8 or more: the normal meaning of both| C[Candidate]
   C --> W[Does it come back in Wikipedia?]
@@ -77,19 +79,41 @@ That test counts as **part 1 of the exam**, but only while the model file, the p
 | Part | Question | Where the answers come from | Passes when |
 | :--- | :--- | :--- | :--- |
 | **1. Pick a meaning** | 150 sentences per language, and 30 per language without the right meaning | The editors of Wiktionary | 135 of 150 and 24 of 30, in each language. **Passed on 2026-12-27** |
-| **2. Hidden meaning** | 30 gaps that we made ourselves, 15 per language. Which meaning is behind it? | We took that translation away | 24 of 30, and at least 11 of 15 in each language |
-| **3. No reason** | 10 pages that mix sentences of two different meanings. Does the Engine say "no clear reason"? | We mixed them ourselves | 9 of 10 |
+| **2. Hidden word** | 30 gaps that we made ourselves, 15 per language. Which word is behind it? | The text itself: we know which word stood there | 24 of 30, and at least 11 of 15 in each language |
+| **3a. No reason** | 10 pages that mix the sentences of two words. Does the Engine say "no clear reason"? | We mixed them ourselves | 9 of 10 |
+| **3b. The normal meaning** | 10 pages of a word that has only one meaning. Does the Engine say "candidate"? | The text itself | At least 7 of 10, and at most 1 may say "another meaning" |
 
-**How part 2 works.** *Seat* is a chair and also a place in parliament. Persian has two words for that: صندلی and کرسی. We compare *seat* with صندلی only. Then a gap appears near words about parliament. The reader gets those real web sentences. The right answer is the meaning whose Persian word we took away.
+#### Parts 2 and 3: Two Real Words Behind One Made-Up Word
+**What was wrong before.** We took away one Persian word and expected sentences with that meaning. Sometimes the sentences had the other meaning. The reader said so, and that counted as a mistake. So even a perfect reader could fail. The dictionary also lists some meanings twice, for example once as a noun and once as a verb.
 
-- **Why this part matters most:** it uses real web texts and the whole chain, not clean dictionary sentences.
-- **Why 30 and not 16:** with more words, luck matters less.
-- **Why a limit per language:** otherwise good English could hide bad Persian.
-- **Are there enough words?** A first count found about 250 English words with two meanings that have different, common Persian words, and more in Persian. Not all of them will make a clear gap. Step 3 counts that before anyone practises.
+**How it works now.** We take two real words, such as *bread* and *door*, and act as if they were one word, *blint*.
+
+1. The Engine counts what stands near *blint*. That is everything near *bread* and everything near *door*.
+2. We compare *blint* with the Persian word for *bread* only. Then a gap appears near words about doors.
+3. The reader gets those real web sentences, with *blint* in place of the real word. Its list has the meanings of both words, mixed.
+4. The right answer is a meaning of *door*. We know that for sure, because *door* stood in the text.
+
+| Rule | Why |
+| :--- | :--- |
+| The word that we keep (*bread*) has only one meaning in the dictionary | Then "the normal meaning" is certain too |
+| The word that we hide (*door*) has at least 3 meanings | Otherwise the list is too short and too easy. All its meanings are right answers |
+| Chance chooses the words and the pairs. Half are put aside for the exam, before anyone looks | Same as before |
+| The made-up word is always the same, one per language | The reader can't learn anything from it |
+| The question to the reader doesn't change | Part 1 of the exam still counts |
+
+**Part 3b is new.** The four gaps that wait could be explained away by mistake. The old exam never tested that. This makes the exam harder, not easier.
+
+**Researchers know this method** as *pseudowords*, since 1992. Its weak side is known too: [real words are harder](https://web.stanford.edu/~jurafsky/chambers-acl2010-pseudowords.pdf), because their meanings can be close, and *bread* and *door* are far apart. Part 1 tests close meanings, but only in short dictionary examples. So after a pass we may not say that the reader can tell close meanings apart in web texts.
+
+**One rule for counting changes too,** for tests and for real gaps. "Another meaning" now needs 8 of 10 new sentences that show *any* meaning except the normal one. Before, all 8 had to show the same one, so a list with double meanings gave "no clear reason". "None of these" and a strange answer never count as another meaning. The Engine still names the meaning that it saw most.
+
+- **It would not have turned the failed practice into a pass.** We checked.
+- **Its risk:** if the list has the normal meaning twice, the Engine can say "another meaning" by mistake. That loses a real difference, but it never invents one.
 
 ### Practice
-- **At most three practices.** Each one gets 10 hidden meanings with new words, and 4 mixed pages of those same words with other sentences. The exam makes its mixed pages in the same way. A practice passes with 8 of 10 and 4 of 4.
+- **At most three practices.** The first one failed on 2026-12-27, so two are left. Each one has 10 hidden words with new pairs (8 needed), 4 mixed pages (4 needed) and 4 pages with the normal meaning (at least 3 "candidate", and none may say "another meaning").
 - **What may change between practices:** how the Engine makes the lists, picks the sentences and counts. The question to the AI doesn't change.
+- **If fewer than 60 pairs can be used, we stop and talk,** as before.
 - **The words for the exam are put aside first,** by chance, before the first practice. Nobody looks at them.
 - **After three failed practices we stop.** The gaps then stay "seen, not explained", and we wait for a better free model.
 
@@ -98,7 +122,7 @@ That test counts as **part 1 of the exam**, but only while the model file, the p
 | :--- | :--- |
 | `dictionary` (new) | Downloads the fixed copy, checks it, and makes a list of meanings for each word |
 | `evidence` | Picks 10 and 10 sentences for a gap, as today, and counts the picks |
-| `evals` | Makes hidden meanings and mixed pages, and marks them |
+| `evals` | Makes hidden words and mixed pages, and marks them |
 | `tools/ai_reader.py` | Asks the new question. It still runs next to the container and shares only files |
 | `cli.py` | `parallex dictionary` is new. `ai-practice`, `ai-mark` and `ai-exam` use the new parts |
 
@@ -113,13 +137,14 @@ The old questions of RFC-006 leave the code. Their results stay in the docs.
 | **The Engine joins too few or too many meanings** | Likely at first. In part 1, Claude also accepted a second meaning when it fitted as well, and here only the Engine's rule joins them. Practice shows it. We change the rule for all words, never for one |
 | **The right meaning is missing from the list** | The reader noticed it in 49 of 60. The rest is a wrong pick, but one wrong pick can't reach 8 of 10 |
 | **Mistakes add up, because both words must be right** | Likely. Some real reasons get lost and end as "no clear reason". A missing claim is better than a wrong one |
+| **Two far words are too easy** | Likely. So a pass only shows that the chain works, and that the reader reads real sentences. We say no more than that |
 | **"The normal meaning" sounds like a finding** | It isn't. A candidate only says that the gap is not a mix-up of meanings |
 
 ## Verification & Eval Plan
 | Test | Passes when | Runs |
 | :--- | :--- | :--- |
 | **Small tests,** with a pretend AI | The reader never sees the idea or the gap, a strange answer counts as wrong, saved picks can't change, and a missing word gives "can't tell" | Every pull request |
-| **Practice** | 8 of 10 and 4 of 4 | At most three times |
+| **Practice** | 8 of 10, 4 of 4 and 3 of 4 | At most three times |
 | **The exam** | All three parts | Once. The Owner decides when |
 | **Two people (eval E)** | Both say yes to at least 12 of 15 | Before we publish anything |
 
@@ -156,5 +181,7 @@ Each step is one pull request, and we can stop after any of them.
    - *A mixed page is only right with "no clear reason". "Can't tell" counts as wrong.*
    - *The sentences of a mixed page stand in a random order, so its first 10 can have more of one meaning.*
    - *A practice is marked once, and only for the reader that passed part 1. The next one can't start before that.*
+   - ***The first practice failed on 2026-12-27.** It counts as one of the three.*
+   - *Next: the made-up words. One pull request replaces `parallex ai-words` and the pages of step 4. The Owner says yes before each practice.*
 5. **The exam, once.** We look at the result together.
 6. **If it passes:** read the four gaps that wait.

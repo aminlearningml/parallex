@@ -12,7 +12,7 @@ import time
 import tomllib
 from collections import Counter
 from collections.abc import Callable
-from dataclasses import replace
+from dataclasses import asdict, replace
 from datetime import UTC, datetime
 from functools import partial
 from importlib.metadata import version
@@ -60,8 +60,13 @@ from parallex.evals import (
     ALSO_REPORTED,
     SELF_MATCH,
     TOP,
+    Common,
+    choose_gaps,
     exam_answers,
+    find_candidates,
+    find_hidden,
     find_known_reasons,
+    is_for_the_exam,
     judge_big_gaps,
     judge_made_up_words,
     mark,
@@ -85,6 +90,7 @@ from parallex.evals import (
     try_big_gaps,
     try_made_up_words,
     try_second_source,
+    words_to_count,
     write_answer_sheet,
     write_exam_sheet,
     write_real_sheet,
@@ -111,7 +117,7 @@ from parallex.films import (
     keep_lines,
     read_subtitles,
 )
-from parallex.learning import count_neighbors
+from parallex.learning import count_common, count_neighbors
 from parallex.waiting import Steps, wait, write_json
 
 LANGUAGES = ("en", "fa")
@@ -172,6 +178,7 @@ def main(arguments: list[str] | None = None) -> None:
     meaning.add_argument("word")
     meaning.add_argument("--right", type=int, required=True, help="how many mean the idea")
     kind.add_argument("kind", choices=KINDS)
+    steps.add_parser("ai-words", help="find the words that can test the AI reader, once")
     options = parser.parse_args(arguments)
 
     if options.step == "corpus":
@@ -208,6 +215,8 @@ def main(arguments: list[str] | None = None) -> None:
         run_meaning(options)
     elif options.step == "kind":
         run_kind(options)
+    elif options.step == "ai-words":
+        run_ai_words(options)
     else:
         parser.print_help()
 
@@ -888,6 +897,87 @@ def make_known_reasons(
         json.dumps(answers, indent=2, ensure_ascii=False), encoding="utf-8"
     )
     print(f"The page to read: {page}")
+
+
+def run_ai_words(options: argparse.Namespace) -> None:
+    """Finds the words whose meaning we can hide, and puts half of them aside (RFC-012).
+
+    It shows only numbers. Nobody may look at the words for the exam, also not Claude.
+    """
+    settings = tomllib.loads(options.settings.read_text(encoding="utf-8"))
+    limits = settings["hidden_meanings"]
+    folder = options.data / "ai-reader" / "words"
+    if (folder / "report.json").exists():
+        raise SystemExit(f"The words are put aside already: {folder}")
+    folder.mkdir(parents=True, exist_ok=True)
+    dictionary = read_dictionary(options.data / "dictionary")
+    how_common = {
+        language: count_common(
+            need_texts(options, language),
+            need_origins(options, language),
+            sorted({word for its, word in dictionary if its == language}),
+            limits["part"],
+        )
+        for language in LANGUAGES
+    }
+    common = Common(limits["word"], limits["translation"], limits["most"])
+    candidates = find_candidates(dictionary, how_common, seen_words(options), common)
+    count_both_ways(options, words_to_count(candidates), folder / "links")
+
+    ideas = BothWays(Ideas(folder / "links", settings["seed"]))
+    hidden = list(
+        find_hidden(ideas, candidates, dictionary, limits["alike"], **settings["big_gaps"])
+    )
+    half = settings["proof"]["read"]
+    page = half + settings["proof"]["test"]
+    usable = []
+    for language in LANGUAGES:
+        mine = [one for one in hidden if one.language == language]
+        gaps = pick_sentences(
+            **text_files(options, language),
+            pairs=[Pair(*one.near()) for one in mine],
+            most=page + half,
+            seed=settings["seed"],
+            **how_we_counted(options, language),
+        )
+        usable += choose_gaps(mine, [len(gap.sentences) for gap in gaps], page, half)
+
+    report = {
+        "words to try": len(candidates),
+        "words with a gap": len({(one.language, one.word) for one in hidden if one.big}),
+    }
+    for use in ("practice", "exam"):
+        words = [
+            one
+            for one in usable
+            if is_for_the_exam(one.hidden.language, one.hidden.word, limits["seed"])
+            == (use == "exam")
+        ]
+        for language in LANGUAGES:
+            mine = [one for one in words if one.hidden.language == language]
+            report[f"{use}, {language}"] = len(mine)
+            report[f"{use}, {language}, also for a mixed page"] = sum(
+                one.mix_with is not None for one in mine
+            )
+        name = "exam-words-never-open.json" if use == "exam" else "practice-words.json"
+        write_json(folder / name, {"words": [asdict(one) for one in words]})
+    report["enough"] = all(
+        report[f"{use}, {language}"] >= limits["needed"]
+        for use in ("practice", "exam")
+        for language in LANGUAGES
+    )
+    write_json(folder / "report.json", report)
+    show(report)
+
+
+def seen_words(options: argparse.Namespace) -> dict[str, set[str]]:
+    """Words of our ideas, which we know too well, and other forms, which count as another word."""
+    seen = {language: set(forms) for language, forms in read_forms(options).items()}
+    for _, idea in read_ideas(options).values():
+        for language in LANGUAGES:
+            for part in idea.all_parts(language):
+                seen[language] |= {part, *part.split()}
+    return seen
 
 
 def make_reading(

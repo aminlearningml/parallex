@@ -40,6 +40,10 @@ class BothWays:
         """The strength with the strict filter. It is there to show, not to decide."""
         return self.strict.strength(language, parts)
 
+    def alike(self, idea: Idea, language: str, one: str, other: str) -> float:
+        """The higher of the two. So two words are only different when both ways say so."""
+        return max(way.alike(idea, language, one, other) for way in self.ways.values())
+
     def gaps(self, idea: Idea, has: str) -> np.ndarray:
         """The smaller gap of the two. So we never show more than both ways agree on."""
         return np.minimum(*(way.gaps(idea, has) for way in self.ways.values()))

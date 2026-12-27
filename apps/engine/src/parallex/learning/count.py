@@ -189,6 +189,27 @@ def count_neighbors(
     return report
 
 
+COUNT_COMMON = """
+    WITH words AS (
+        SELECT unnest(string_split(clean_text, ' ')) AS word
+        FROM all_chosen
+        WHERE hash(text_id) % $part = 0
+    )
+    SELECT word, count(*) * 1e6 / (SELECT count(*) FROM words)
+    FROM words
+    SEMI JOIN asked USING (word)
+    GROUP BY word
+"""
+
+
+def count_common(texts: Path, origins: Path, words: list[str], part: int) -> dict[str, float]:
+    """How often each word stands in a million words. One in `part` texts is enough to know that."""
+    with duckdb.connect() as db:
+        db.execute("CREATE TEMP TABLE asked AS SELECT unnest($words) AS word", {"words": words})
+        choose_texts(db, texts, origins)
+        return dict(db.execute(COUNT_COMMON, {"part": part}).fetchall())
+
+
 def count_phrases(db: duckdb.DuckDBPyConnection) -> tuple[int, int]:
     return db.execute(
         "SELECT count(*) FILTER (counts), count(*) FILTER (NOT counts) FROM phrases"

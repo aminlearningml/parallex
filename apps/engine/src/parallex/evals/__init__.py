@@ -12,6 +12,14 @@ from parallex.evals.answers import (
 )
 from parallex.evals.big_gaps import judge_big_gaps, ordinary, table_of_big_gaps, try_big_gaps
 from parallex.evals.exam import mark_exam, refuse_findings, refuse_seen_words, write_exam_sheet
+from parallex.evals.hidden_meanings import (
+    Common,
+    choose_gaps,
+    find_candidates,
+    find_hidden,
+    is_for_the_exam,
+    words_to_count,
+)
 from parallex.evals.known_reasons import KnownReason, find_known_reasons, pick_known_reasons
 from parallex.evals.made_up import (
     judge_made_up_words,
@@ -36,6 +44,12 @@ from parallex.evals.real import (
 from parallex.evals.second_source import table_of_second_source, try_second_source
 
 __all__ = [
+    "Common",
+    "find_candidates",
+    "find_hidden",
+    "is_for_the_exam",
+    "choose_gaps",
+    "words_to_count",
     "SELF_MATCH",
     "TOP",
     "ALSO_REPORTED",

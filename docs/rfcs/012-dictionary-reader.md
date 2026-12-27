@@ -5,7 +5,9 @@
 
 *The Owner agrees with this design by merging its pull request.*
 
-> **Changed on 2026-12-27:** the first practice failed, and part of its answer key was wrong. Parts 2 and 3 of the exam now use [two real words behind one made-up word](#parts-2-and-3-two-real-words-behind-one-made-up-word).
+> **Changed on 2026-12-27:** the first practice failed, and part of its answer key was wrong. Parts 2 and 3 of the exam now use [two real words that count as one](#parts-2-and-3-two-real-words-that-count-as-one).
+>
+> **Changed again on 2026-12-27:** the second practice failed too. The reader now sees [the real words](#why-the-reader-sees-the-real-words), and a gap is rejected only when [the dictionary shows that the meaning is another one](#when-is-it-another-meaning). One practice is left. If it fails, we stop.
 
 > It replaces the reader of [RFC-006](006-ai-reader.md), which failed its exam. The rules of RFC-006 about people, history, money and new languages stay.
 
@@ -42,7 +44,8 @@ flowchart TD
   A --> S[The Engine saves what most of them show]
   S --> B[10 new sentences: the reader picks again]
   B -->|fewer than 8 of 10 agree| N[No clear reason. We claim nothing]
-  B -->|8 or more: another meaning| O[Explained: not about this idea]
+  B -->|8 or more: another meaning, with another translation| O[Explained: not about this idea]
+  B -->|8 or more: a meaning without a translation| U[Can't be sure. We claim nothing]
   B -->|8 or more: the normal meaning of both| C[Candidate]
   C --> W[Does it come back in Wikipedia?]
   W --> P[Two people check before we publish]
@@ -50,7 +53,8 @@ flowchart TD
 
 | What at least 8 of 10 new sentences show | What we say |
 | :--- | :--- |
-| Another meaning of one of the words | "This gap comes from another meaning." It is not a difference about this idea |
+| Another meaning of one of the words, and the dictionary translates it with another word | "This gap comes from another meaning." It is not a difference about this idea |
+| A meaning that the dictionary doesn't translate | "The dictionary doesn't say if this is another meaning." We claim nothing |
 | The normal meaning of both words | **Candidate:** these texts really bring the two together. We don't say why |
 | "None of these" | "Not in the dictionary." It can be a name, an expression or a missing meaning. We claim nothing |
 | No agreement | "No clear reason." We claim nothing |
@@ -83,14 +87,14 @@ That test counts as **part 1 of the exam**, but only while the model file, the p
 | **3a. No reason** | 10 pages that mix the sentences of two words. Does the Engine say "no clear reason"? | We mixed them ourselves | 9 of 10 |
 | **3b. The normal meaning** | 10 pages of a word that has only one meaning. Does the Engine say "candidate"? | The text itself | At least 7 of 10, and at most 1 may say "another meaning" |
 
-#### Parts 2 and 3: Two Real Words Behind One Made-Up Word
+#### Parts 2 and 3: Two Real Words That Count as One
 **What was wrong before.** We took away one Persian word and expected sentences with that meaning. Sometimes the sentences had the other meaning. The reader said so, and that counted as a mistake. So even a perfect reader could fail. The dictionary also lists some meanings twice, for example once as a noun and once as a verb.
 
-**How it works now.** We take two real words, such as *bread* and *door*, and act as if they were one word, *blint*.
+**How it works now.** We take two real words, such as *bread* and *door*, and the Engine acts as if they were one word.
 
-1. The Engine counts what stands near *blint*. That is everything near *bread* and everything near *door*.
-2. We compare *blint* with the Persian word for *bread* only. Then a gap appears near words about doors.
-3. The reader gets those real web sentences, with *blint* in place of the real word. Its list has the meanings of both words, mixed.
+1. The Engine counts what stands near this joined word. That is everything near *bread* and everything near *door*.
+2. We compare it with the Persian word for *bread* only. Then a gap appears near words about doors.
+3. The reader gets those real web sentences, just as they were written. Its list has the meanings of both words, mixed.
 4. The right answer is a meaning of *door*. We know that for sure, because *door* stood in the text.
 
 | Rule | Why |
@@ -98,23 +102,40 @@ That test counts as **part 1 of the exam**, but only while the model file, the p
 | The word that we keep (*bread*) has only one meaning in the dictionary | Then "the normal meaning" is certain too |
 | The word that we hide (*door*) has at least 3 meanings | Otherwise the list is too short and too easy. All its meanings are right answers |
 | Chance chooses the words and the pairs. Half are put aside for the exam, before anyone looks | Same as before |
-| The made-up word is always the same, one per language | The reader can't learn anything from it |
 | The question to the reader doesn't change | Part 1 of the exam still counts |
+
+##### Why the Reader Sees the Real Words
+In the second practice, the reader saw a made-up word, *blint*, in place of both words. Several times it wrote down the right meaning, and then still answered "none of these", because it doesn't know a word *blint*. So we tested something that never happens with a real gap.
+
+We asked the same questions again with the real words. That run could not count as a pass. "None of these" became much rarer, but the test would still have failed, though by less.
+
+**The price: this test is easier.** The reader sees which of the two words stands there. So parts 2 and 3 now test the whole chain: the dictionary, the reader and the counting together. They don't test if the reader can tell close meanings apart.
 
 **Part 3b is new.** The four gaps that wait could be explained away by mistake. The old exam never tested that. This makes the exam harder, not easier.
 
-**Researchers know this method** as *pseudowords*, since 1992. Its weak side is known too: [real words are harder](https://web.stanford.edu/~jurafsky/chambers-acl2010-pseudowords.pdf), because their meanings can be close, and *bread* and *door* are far apart. Part 1 tests close meanings, but only in short dictionary examples. So after a pass we may not say that the reader can tell close meanings apart in web texts.
+**Researchers know this method** as *pseudowords*, since 1992. We use only half of it: the Engine joins the words, but the reader sees the real ones. The weak side of the method is known too: [real words are harder](https://web.stanford.edu/~jurafsky/chambers-acl2010-pseudowords.pdf), because their meanings can be close, and *bread* and *door* are far apart. Part 1 tests close meanings, but only in short dictionary examples. So after a pass we may not say that the reader can tell close meanings apart in web texts.
 
-**One rule for counting changes too,** for tests and for real gaps. "Another meaning" now needs 8 of 10 new sentences that show *any* meaning except the normal one. Before, all 8 had to show the same one, so a list with double meanings gave "no clear reason". "None of these" and a strange answer never count as another meaning. The Engine still names the meaning that it saw most.
+##### When Is It Another Meaning?
+The most dangerous mistake is to reject a real gap. It happened in both runs, and each time the dictionary had no translation for the meaning that the reader picked. A dictionary can split one meaning in two. A made-up example: *shop* can be "a place that sells things" and "a business that sells things". Only the first one has a Persian translation. The reader picks the second, and the Engine says "another meaning". But nothing shows that Persian has another word for it.
+
+**So a meaning counts as "another meaning" only when the dictionary translates it, and not with our word.** Without a translation we claim nothing. The rule is the same for tests and for real gaps, and for every word.
+
+- **Its price:** some gaps that really come from another meaning now end as "we claim nothing".
+- **It helps mostly for English words.** In our lists, about 8 in 10 Persian meanings link to an English word, but only 4 in 10 English meanings have a Persian translation. So a Persian word that is split too finely can still cause this mistake. The limits for it stay: none in a practice, at most 1 in the exam.
+- **We found this rule by looking at pages that went wrong.** So only new words can show if it works.
+
+##### Counting
+**One rule for counting changed too,** for tests and for real gaps. "Another meaning" now needs 8 of 10 new sentences that show *any* other meaning. Before, all 8 had to show the same one, so a list with double meanings gave "no clear reason". "None of these" and a strange answer never count as another meaning. The Engine still names the meaning that it saw most.
 
 - **It would not have turned the failed practice into a pass.** We checked.
-- **Its risk:** if the list has the normal meaning twice, the Engine can say "another meaning" by mistake. That loses a real difference, but it never invents one.
+- **Its risk:** if the list has the normal meaning twice, the Engine can say "another meaning" by mistake. That loses a real difference, but it never invents one. The rule about translations makes this rarer.
 
 ### Practice
-- **At most three practices.** The first one failed on 2026-12-27, so two are left. Each one has 10 hidden words with new pairs (8 needed), 4 mixed pages (4 needed) and 4 pages with the normal meaning (at least 3 "candidate", and none may say "another meaning").
+- **At most three practices.** The first two failed on 2026-12-27, so one is left. Each one has 10 hidden words with new pairs (8 needed), 4 mixed pages (4 needed) and 4 pages with the normal meaning (at least 3 "candidate", and none may say "another meaning").
 - **What may change between practices:** how the Engine makes the lists, picks the sentences and counts. The question to the AI doesn't change.
 - **If fewer than 60 pairs can be used, we stop and talk,** as before.
 - **The words for the exam are put aside first,** by chance, before the first practice. Nobody looks at them.
+- **No limit is lowered,** and we change the test no more. Two designs of it failed, and a test that changes until it passes proves nothing.
 - **After three failed practices we stop.** The gaps then stay "seen, not explained", and we wait for a better free model.
 
 ### Files and Parts
@@ -137,7 +158,7 @@ The old questions of RFC-006 leave the code. Their results stay in the docs.
 | **The Engine joins too few or too many meanings** | Likely at first. In part 1, Claude also accepted a second meaning when it fitted as well, and here only the Engine's rule joins them. Practice shows it. We change the rule for all words, never for one |
 | **The right meaning is missing from the list** | The reader noticed it in 49 of 60. The rest is a wrong pick, but one wrong pick can't reach 8 of 10 |
 | **Mistakes add up, because both words must be right** | Likely. Some real reasons get lost and end as "no clear reason". A missing claim is better than a wrong one |
-| **Two far words are too easy** | Likely. So a pass only shows that the chain works, and that the reader reads real sentences. We say no more than that |
+| **Two far words are too easy, and the reader sees which one it is** | Likely. So a pass only shows that the chain works, and that the reader reads real sentences. We say no more than that |
 | **"The normal meaning" sounds like a finding** | It isn't. A candidate only says that the gap is not a mix-up of meanings |
 
 ## Verification & Eval Plan
@@ -183,6 +204,8 @@ Each step is one pull request, and we can stop after any of them.
    - *A practice is marked once, and only for the reader that passed part 1. The next one can't start before that.*
    - ***The first practice failed on 2026-12-27.** It counts as one of the three.*
    - ***The new test with made-up words is built.** `parallex ai-words` now finds the pairs, and the table in step 3 is about the old test. It found 147 pairs, and 60 were needed.*
+
+   - ***The second practice failed on 2026-12-27.** The made-up words leave the test, and the rule about translations comes in. That is not built yet.*
 
    | Pairs that can be used | English | Persian | Needed in each language |
    | :--- | :--- | :--- | :--- |

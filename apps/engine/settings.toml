@@ -98,3 +98,14 @@ version = "20261201"
 address = "https://dumps.wikimedia.org/enwiktionary/20261201/enwiktionary-20261201-pages-articles-multistream.xml.bz2"
 sha1 = "ec882a459bacad8369a244245976e0121aa68385"
 license = "CC BY-SA 4.0"
+
+# Which words can test the AI reader? (RFC-012, step 3) Chosen before anyone looked at a word that
+# is put aside for the exam.
+[hidden_meanings]
+seed = 20261227 # Puts half of all words aside for the exam.
+word = 20 # The word with two meanings: at least so often in a million words.
+translation = 10 # Its words in the other language: at least so often.
+most = 1000 # Words such as "in" stand near everything.
+part = 20 # We look at 1 in so many texts to see how common a word is.
+alike = 0.2 # The two words of the other language must be used less alike than this.
+needed = 15 # Words that we need in each language, for the exam and also for the practices.

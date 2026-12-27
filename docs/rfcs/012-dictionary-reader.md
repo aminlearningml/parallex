@@ -135,7 +135,21 @@ Each step is one pull request, and we can stop after any of them.
    - *If both words are normal, they must be normal in the same sentences.*
    - *An idea can have several words. If the dictionary misses one, its sentences agree with nothing. With more than 2 of them in either ten, the answer is "can't tell".*
    - *Of a sentence with more than 60 words, the reader sees the part around the word.*
-3. **Hidden meanings.** Count how many words can be used, and put the exam words aside. If there are fewer than 60 good words, we stop and talk, because 30 are for practice and 30 for the exam.
+3. **Hidden meanings.** Count how many words can be used, and put the exam words aside. If there are fewer than 60 good words, we stop and talk, because 30 are for practice and 30 for the exam. *Done: `parallex ai-words` found 155 usable words.*
+
+   | | English | Persian | Needed in each language |
+   | :--- | :--- | :--- | :--- |
+   | For practice | 30 | 52 | 15 |
+   | Put aside for the exam | 29 | 44 | 15 |
+   | Of those for the exam, also good for a mixed page | 10 | 16 | 5 |
+
+   *These details were still open:*
+   - *Chance puts half of all words aside before the Engine knows which ones it can use. Only its file has them, and the command shows only numbers. The rules were chosen on the other half.*
+   - *The dictionary must connect a word and its translation from both sides. With one side, many pairs were wrong.*
+   - *The two words in the other language must not be used alike (at most 0.2). If they are, a sentence can fit both meanings.*
+   - *Words of our ideas are left out, because we know them too well.*
+   - *A gap needs 20 sentences from 20 websites. A mixed page takes 10 new ones, and 10 near a bridge word of the other meaning. That second gap doesn't have to be big.*
+   - *The words are not checked by hand, so some pairs are odd. That can make the test harder. We don't take them out by hand.*
 4. **Practice,** at most three times, with the real model on the Owner's computer.
 5. **The exam, once.** We look at the result together.
 6. **If it passes:** read the four gaps that wait.
